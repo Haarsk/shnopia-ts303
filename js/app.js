@@ -98,6 +98,7 @@ class TS303Engine {
     this.lastNote = { note: 0, octave: 0 }; // dernière note jouée (C2 au départ)
     this._applied = {};                     // dernières valeurs envoyées aux nœuds audio
     this._driveCurveFor = null;
+    this._fEnv = null; // descente d'enveloppe du filtre en cours { t0, t1, v0, v1 }
   }
 
   /**
@@ -120,6 +121,27 @@ class TS303Engine {
       return resumed && resumed.catch ? resumed.catch(() => {}) : Promise.resolve();
     }
     return Promise.resolve();
+  }
+
+  /**
+   * Fige la fréquence du filtre à sa valeur de l'instant `time` et retire ce qui était prévu après.
+   * Annuler simplement une descente d'enveloppe en cours ferait remonter le filtre à son pic.
+   */
+  _holdFilterAt(time) {
+    const env = this._fEnv;
+    [this.filter1.frequency, this.filter2.frequency].forEach((f) => {
+      if (typeof f.cancelAndHoldAtTime === 'function') {
+        f.cancelAndHoldAtTime(time);
+      } else {
+        // Firefox : on reprogramme la même descente, tronquée à `time`
+        f.cancelScheduledValues(time);
+        if (env && time > env.t0 && time < env.t1) {
+          const v = env.v0 * Math.pow(env.v1 / env.v0, (time - env.t0) / (env.t1 - env.t0));
+          f.exponentialRampToValueAtTime(v, time);
+        }
+      }
+    });
+    this._fEnv = null;
   }
 
   /** Réveille le son s'il existe déjà et qu'il a été suspendu */
@@ -194,6 +216,15 @@ class TS303Engine {
     this.drivePre.gain.value = DIODE_GAIN; // même point de saturation qu'avant
     this.driveShaper = ctx.createWaveShaper();
     this.driveShaper.oversample = '4x';
+    // La voie directe traverse le même suréchantillonneur 4x (courbe linéaire) : même retard
+    // que la voie saturée. Sans ça, le mélange des deux voies décalées creuse un filtre en peigne.
+    this.driveDryIn = ctx.createGain();
+    this.driveDryIn.gain.value = 1 / 64;
+    this.driveDryAlign = ctx.createWaveShaper();
+    this.driveDryAlign.curve = new Float32Array([-1, 1]);
+    this.driveDryAlign.oversample = '4x';
+    this.driveDryOut = ctx.createGain();
+    this.driveDryOut.gain.value = 64;
 
     // Delay calé sur le tempo
     this.delayNode = ctx.createDelay(2.0);
@@ -242,7 +273,10 @@ class TS303Engine {
     this.filter2.connect(this.vca);
 
     // VCA -> drive (direct + saturé)
-    this.vca.connect(this.driveDry);
+    this.vca.connect(this.driveDryIn);
+    this.driveDryIn.connect(this.driveDryAlign);
+    this.driveDryAlign.connect(this.driveDryOut);
+    this.driveDryOut.connect(this.driveDry);
     this.vca.connect(this.drivePre);
     this.drivePre.connect(this.driveShaper);
     this.driveShaper.connect(this.driveWet);
@@ -341,6 +375,7 @@ class TS303Engine {
       // À l'arrêt : le filtre, la hauteur et le bourdon HOLD suivent les réglages.
       // En lecture, c'est chaque pas qui les programme (sinon on dérègle les notes déjà prévues).
       this._apply('idleCutoff', p.cutoff, (v) => {
+        this._holdFilterAt(now);
         this.filter1.frequency.setTargetAtTime(v, now, 0.02);
         this.filter2.frequency.setTargetAtTime(v, now, 0.02);
       });
@@ -430,16 +465,16 @@ class TS303Engine {
     this.filter2.Q.setTargetAtTime(qBoost * 0.72, time, 0.01);
 
     // Enveloppe du filtre (une note glissée ne redéclenche pas l'attaque)
+    this._holdFilterAt(time);
     if (!glideFromPrev) {
-      this.filter1.frequency.cancelScheduledValues(time);
-      this.filter1.frequency.setValueAtTime(baseCutoff, time);
-      this.filter1.frequency.exponentialRampToValueAtTime(Math.max(65, targetCutoff), time + 0.006);
-      this.filter1.frequency.exponentialRampToValueAtTime(Math.max(60, baseCutoff), time + 0.006 + decayTime);
-
-      this.filter2.frequency.cancelScheduledValues(time);
-      this.filter2.frequency.setValueAtTime(baseCutoff, time);
-      this.filter2.frequency.exponentialRampToValueAtTime(Math.max(65, targetCutoff), time + 0.006);
-      this.filter2.frequency.exponentialRampToValueAtTime(Math.max(60, baseCutoff), time + 0.006 + decayTime);
+      const envPeak = Math.max(65, targetCutoff);
+      const envEnd = Math.max(60, baseCutoff);
+      [this.filter1.frequency, this.filter2.frequency].forEach((f) => {
+        f.setValueAtTime(baseCutoff, time);
+        f.exponentialRampToValueAtTime(envPeak, time + 0.006);
+        f.exponentialRampToValueAtTime(envEnd, time + 0.006 + decayTime);
+      });
+      this._fEnv = { t0: time + 0.006, t1: time + 0.006 + decayTime, v0: envPeak, v1: envEnd };
     } else {
       this.filter1.frequency.setTargetAtTime(Math.max(60, baseCutoff + envDepth * 0.35), time, 0.03);
       this.filter2.frequency.setTargetAtTime(Math.max(60, baseCutoff + envDepth * 0.35), time, 0.03);
@@ -479,6 +514,7 @@ class TS303Engine {
     this.subOsc.frequency.cancelScheduledValues(now);
     this.filter1.Q.cancelScheduledValues(now);
     this.filter2.Q.cancelScheduledValues(now);
+    this._holdFilterAt(now);
     this._applied = {};
     this.syncAllParams();
   }
