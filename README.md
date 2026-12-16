@@ -4,6 +4,14 @@ Synthé de basse acid et séquenceur 16 pas, jouable directement dans le navigat
 
 **▶ Jouer : https://haarsk.github.io/shnopia-ts303/**
 
+## Aussi dans ce dépôt : Shnopia Voice Tune Pro
+
+Rack de traitement de voix dans le navigateur (correction de hauteur, EQ, compresseur, de-esser, réverb, delay, doubleur, mastering), To Yenkov, From Pantin.
+
+**▶ Ouvrir : https://haarsk.github.io/shnopia-ts303/voice-tune-pro/**
+
+Tout tient dans `voice-tune-pro/index.html`.
+
 ## Ce qu'il y a dedans
 
 - **Séquenceur 16 pas** : note, octave, gate, accent et slide par pas, tempo de 60 à 200 BPM, swing

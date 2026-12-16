@@ -80,6 +80,8 @@ class TS303Engine {
     this.timerID = null;
     this.lastFreq = 65.41; // C2
     this.wasSlid = false;
+    this._fEnv = null;      // dernière rampe de decay du filtre { t0, t1, v0, v1 }
+    this._driveAmt = null;  // drive pour lequel la courbe d'overdrive a été calculée
   }
 
   /** Safely initializes or resumes the AudioContext */
@@ -89,7 +91,8 @@ class TS303Engine {
       this.ctx = new AudioCtx();
       this._buildGraph();
     }
-    if (this.ctx.state === 'suspended') {
+    // 'suspended' au premier geste, 'interrupted' sur iOS après un appel ou un verrouillage
+    if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') {
       await this.ctx.resume();
     }
   }
@@ -157,6 +160,16 @@ class TS303Engine {
     this.driveShaper = ctx.createWaveShaper();
     this.driveShaper.oversample = '4x';
     this.driveShaper.curve = this._makeSaturationCurve(this.params.drive);
+    this._driveAmt = this.params.drive;
+    // La voie directe passe par le même suréchantillonneur 4x (courbe linéaire) : même retard
+    // que la voie saturée, sinon les deux voies décalées de ~4 ms creusent un filtre en peigne.
+    this.driveDryIn = ctx.createGain();
+    this.driveDryIn.gain.value = 1 / 64;
+    this.driveDryAlign = ctx.createWaveShaper();
+    this.driveDryAlign.curve = new Float32Array([-1, 1]);
+    this.driveDryAlign.oversample = '4x';
+    this.driveDryOut = ctx.createGain();
+    this.driveDryOut.gain.value = 64;
 
     // Tempo-Synced Stereo/Mono Delay Stage
     this.delayNode = ctx.createDelay(2.0);
@@ -178,6 +191,13 @@ class TS303Engine {
     this.limiter.attack.value = 0.003;
     this.limiter.release.value = 0.1;
 
+    // Garde-fou de sortie : le limiteur laisse passer des crêtes au-dessus de 0 dBFS, que la carte
+    // son écrêtait net. Transparent jusqu'à 0,8 puis arrondi, plafonne à 0,99.
+    this.outClipIn = ctx.createGain();
+    this.outClipIn.gain.value = 0.5;
+    this.outClip = ctx.createWaveShaper();
+    this.outClip.curve = this._makeOutputClipCurve();
+
     this.analyser = ctx.createAnalyser();
     this.analyser.fftSize = 256;
 
@@ -193,7 +213,10 @@ class TS303Engine {
     this.filter2.connect(this.vca);
 
     // VCA -> Drive Split
-    this.vca.connect(this.driveDry);
+    this.vca.connect(this.driveDryIn);
+    this.driveDryIn.connect(this.driveDryAlign);
+    this.driveDryAlign.connect(this.driveDryOut);
+    this.driveDryOut.connect(this.driveDry);
     this.vca.connect(this.driveShaper);
     this.driveShaper.connect(this.driveWet);
 
@@ -213,7 +236,9 @@ class TS303Engine {
     this.delayWet.connect(this.masterGain);
 
     this.masterGain.connect(this.limiter);
-    this.limiter.connect(this.analyser);
+    this.limiter.connect(this.outClipIn);
+    this.outClipIn.connect(this.outClip);
+    this.outClip.connect(this.analyser);
     this.analyser.connect(ctx.destination);
 
     this.vco.start();
@@ -229,10 +254,43 @@ class TS303Engine {
     const n = 2048;
     const curve = new Float32Array(n);
     for (let i = 0; i < n; i++) {
-      const x = (i * 2) / n - 1;
+      const x = (i * 2) / (n - 1) - 1; // symétrique : 0 en entrée donne 0 en sortie (pas de continu)
       curve[i] = ((1 + k * 0.25) * Math.tanh(x * (1 + k * 0.14))) / Math.tanh(1 + k * 0.14);
     }
     return curve;
+  }
+
+  /** Écrêteur doux de sortie : l'entrée de la courbe couvre ±2 (signal divisé par 2 en amont) */
+  _makeOutputClipCurve() {
+    const n = 4097;
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = ((i * 2) / (n - 1) - 1) * 2;
+      const a = Math.abs(x);
+      curve[i] = a <= 0.8 ? x : Math.sign(x) * (0.8 + 0.19 * Math.tanh((a - 0.8) / 0.19));
+    }
+    return curve;
+  }
+
+  /**
+   * Fige la fréquence du filtre à sa valeur de l'instant `time` et retire ce qui était programmé après.
+   * Sans ça, annuler ou devancer une rampe de decay en cours fait remonter le filtre au pic de l'enveloppe.
+   */
+  _holdFilterAt(time) {
+    const env = this._fEnv;
+    [this.filter1.frequency, this.filter2.frequency].forEach((f) => {
+      if (typeof f.cancelAndHoldAtTime === 'function') {
+        f.cancelAndHoldAtTime(time);
+      } else {
+        // Firefox : on reprogramme la même rampe, tronquée à `time`
+        f.cancelScheduledValues(time);
+        if (env && time > env.t0 && time < env.t1) {
+          const v = env.v0 * Math.pow(env.v1 / env.v0, (time - env.t0) / (env.t1 - env.t0));
+          f.exponentialRampToValueAtTime(v, time);
+        }
+      }
+    });
+    this._fEnv = null;
   }
 
   /** Updates all live DSP nodes from current parameters */
@@ -245,13 +303,17 @@ class TS303Engine {
     this.subGain.gain.setTargetAtTime(p.subLevel * 0.65, now, 0.015);
 
     // Update sub-oscillator ratio dynamically
+    // (à l'arrêt seulement : en lecture, lastFreq est déjà la note suivante et chaque pas recale le sub)
     const subMult = p.subOctave === 2 ? 0.25 : 0.5;
-    this.subOsc.frequency.setTargetAtTime(this.lastFreq * subMult, now, 0.015);
+    if (!this.isPlaying) {
+      this.subOsc.frequency.setTargetAtTime(this.lastFreq * subMult, now, 0.015);
+    }
 
     // Filter base values
     this.filter1.Q.setTargetAtTime(p.resonance * 0.55, now, 0.015);
     this.filter2.Q.setTargetAtTime(p.resonance * 0.72, now, 0.015);
     if (!this.isPlaying) {
+      this._holdFilterAt(now);
       this.filter1.frequency.setTargetAtTime(p.cutoff, now, 0.02);
       this.filter2.frequency.setTargetAtTime(p.cutoff, now, 0.02);
     }
@@ -275,7 +337,11 @@ class TS303Engine {
     }
 
     // Overdrive
-    this.driveShaper.curve = this._makeSaturationCurve(p.drive);
+    // Recalculée seulement si DRIVE a bougé (remplacer la courbe à chaque geste fait des clics)
+    if (p.drive !== this._driveAmt) {
+      this.driveShaper.curve = this._makeSaturationCurve(p.drive);
+      this._driveAmt = p.drive;
+    }
     const drvWet = p.driveOn ? p.driveMix : 0;
     this.driveWet.gain.setTargetAtTime(drvWet, now, 0.015);
     this.driveDry.gain.setTargetAtTime(1 - drvWet * 0.45, now, 0.015);
@@ -337,16 +403,18 @@ class TS303Engine {
     this.filter2.Q.setTargetAtTime(qBoost * 0.72, time, 0.01);
 
     // VCF Envelope (If slid from previous note, don't re-spike harshly)
+    // La note précédente laisse en général une rampe de decay en cours : on la fige à `time`
+    // au lieu de l'annuler, sinon le filtre remonte au pic dès que la note suivante est programmée.
+    this._holdFilterAt(time);
     if (!glideFromPrev) {
-      this.filter1.frequency.cancelScheduledValues(time);
-      this.filter1.frequency.setValueAtTime(baseCutoff, time);
-      this.filter1.frequency.exponentialRampToValueAtTime(Math.max(65, targetCutoff), time + 0.006);
-      this.filter1.frequency.exponentialRampToValueAtTime(Math.max(60, baseCutoff), time + 0.006 + decayTime);
-
-      this.filter2.frequency.cancelScheduledValues(time);
-      this.filter2.frequency.setValueAtTime(baseCutoff, time);
-      this.filter2.frequency.exponentialRampToValueAtTime(Math.max(65, targetCutoff), time + 0.006);
-      this.filter2.frequency.exponentialRampToValueAtTime(Math.max(60, baseCutoff), time + 0.006 + decayTime);
+      const envPeak = Math.max(65, targetCutoff);
+      const envEnd = Math.max(60, baseCutoff);
+      [this.filter1.frequency, this.filter2.frequency].forEach((f) => {
+        f.setValueAtTime(baseCutoff, time);
+        f.exponentialRampToValueAtTime(envPeak, time + 0.006);
+        f.exponentialRampToValueAtTime(envEnd, time + 0.006 + decayTime);
+      });
+      this._fEnv = { t0: time + 0.006, t1: time + 0.006 + decayTime, v0: envPeak, v1: envEnd };
     } else {
       this.filter1.frequency.setTargetAtTime(Math.max(60, baseCutoff + envDepth * 0.35), time, 0.03);
       this.filter2.frequency.setTargetAtTime(Math.max(60, baseCutoff + envDepth * 0.35), time, 0.03);
@@ -697,6 +765,13 @@ function scheduleSequencer() {
   const lookaheadSec = 0.1;
   const sixteenthBase = 60 / engine.bpm / 4;
 
+  // Onglet en arrière-plan ou page bloquée : on repart de maintenant au lieu de
+  // jouer d'un coup tous les pas en retard.
+  if (engine.nextNoteTime < engine.ctx.currentTime - 0.2) {
+    engine.nextNoteTime = engine.ctx.currentTime + 0.02;
+    visualStepQueue = [];
+  }
+
   while (engine.nextNoteTime < engine.ctx.currentTime + lookaheadSec) {
     const sIdx = engine.currentStep;
     const prevIdx = (sIdx + 15) % 16;
@@ -740,7 +815,11 @@ async function togglePlayStop() {
   } else {
     clearTimeout(engine.timerID);
     // Annule les notes déjà programmées, sinon un slide peut rester tenu après STOP
-    engine.vca.gain.cancelScheduledValues(engine.ctx.currentTime);
+    if (typeof engine.vca.gain.cancelAndHoldAtTime === 'function') {
+      engine.vca.gain.cancelAndHoldAtTime(engine.ctx.currentTime); // sans saut si une attaque est en cours
+    } else {
+      engine.vca.gain.cancelScheduledValues(engine.ctx.currentTime);
+    }
     visualStepQueue = [];
     playStopBtn.innerHTML = '▶ PLAY';
     playStopBtn.classList.add('hw-btn-accent');
@@ -970,6 +1049,17 @@ function renderVisuals() {
 
   requestAnimationFrame(renderVisuals);
 }
+
+// iOS/Safari : touchstart ne suffit pas à activer le son (touches du clavier, potards), il faut
+// la fin du geste. Relance aussi le son après une interruption (appel, écran verrouillé).
+const unlockAudio = () => {
+  if (engine.ctx && engine.ctx.state !== 'running' && engine.ctx.state !== 'closed') {
+    engine.ctx.resume().catch(() => {});
+  }
+};
+['touchend', 'pointerup', 'click', 'keydown'].forEach((evt) => {
+  document.addEventListener(evt, unlockAudio, { passive: true });
+});
 
 // Initialize UI on Load
 window.addEventListener('DOMContentLoaded', () => {
