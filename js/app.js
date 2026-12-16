@@ -1,25 +1,25 @@
 /**
  * @typedef {Object} StepData
- * @property {number} note - Semitone offset from C (0..11)
- * @property {number} octave - Octave shift (-1, 0, +1) around base C2
- * @property {boolean} gate - Whether the step triggers a note
- * @property {boolean} accent - Emphasizes VCA level and VCF resonance/envelope
- * @property {boolean} slide - Exponential pitch & filter glide into next step
+ * @property {number} note - Demi-tons au-dessus de Do (0..11)
+ * @property {number} octave - Décalage d'octave (-1, 0, +1) autour de C2
+ * @property {boolean} gate - Le pas joue une note
+ * @property {boolean} accent - Note plus forte, filtre plus ouvert et plus résonant
+ * @property {boolean} slide - La note glisse vers le pas suivant
  */
 
 /**
  * @typedef {Object} SynthParams
  * @property {'sawtooth'|'square'} waveform
- * @property {number} tune - Semitones (-12..12)
- * @property {number} subOctave - 1 or 2 octaves down
+ * @property {number} tune - Demi-tons (-12..12)
+ * @property {number} subOctave - 1 ou 2 octaves en dessous
  * @property {number} subLevel - 0..1
  * @property {number} cutoff - Hz (60..6500)
- * @property {number} resonance - Q factor (0.5..22)
- * @property {number} envMod - Hz envelope depth (0..5200)
- * @property {number} decay - Seconds (0.06..1.6)
+ * @property {number} resonance - 0.5..22
+ * @property {number} envMod - Profondeur d'enveloppe en Hz (0..5200)
+ * @property {number} decay - Secondes (0.06..1.6)
  * @property {number} accent - 0..1
- * @property {number} glide - Seconds (0.01..0.35)
- * @property {boolean} hold - Continuous gate hold
+ * @property {number} glide - Secondes (0.01..0.35)
+ * @property {boolean} hold - Note tenue en continu
  * @property {'sine'|'triangle'|'square'} lfoWave
  * @property {number} lfoRate - Hz (0.1..20)
  * @property {number} lfoDepth - 0..1
@@ -28,7 +28,7 @@
  * @property {number} drive - 0..1
  * @property {number} driveMix - 0..1
  * @property {boolean} delayOn
- * @property {number} delayDiv - Beat fraction (0.25, 0.5, 0.75, 1.0)
+ * @property {number} delayDiv - Fraction de temps (0.25, 0.5, 0.75, 1.0)
  * @property {number} delayFb - 0..0.82
  * @property {number} delayMix - 0..0.8
  * @property {number} masterVol - 0..1
@@ -37,8 +37,26 @@
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 
+/* -------------------------------------------------------------------------
+   Niveaux internes du moteur
+   - Les deux étages de saturation sortent maintenant entre -1 et +1.
+     Avant, la courbe du filtre multipliait le signal par 5,3 et celle du
+     drive par 1,25 à 17,5 : le limiteur recevait jusqu'à 100 fois trop de
+     niveau et la sortie écrêtait.
+   - Les rapports entre les étages sont conservés (même grain, même mélange
+     drive, même compression) : seul le niveau absolu est remis d'aplomb,
+     puis un plafond doux garantit que la sortie reste sous 1.
+   ------------------------------------------------------------------------- */
+const DIODE_SHAPE = 1 + (0.25 * 65 + 1) * 0.14;   // pente de la saturation du filtre
+const DIODE_GAIN = 1 + (0.25 * 65 + 1) * 0.25;    // ancien gain caché de cet étage (5,3)
+const BUS_DRIVE = DIODE_GAIN * 0.78;              // niveau envoyé au compresseur (inchangé)
+const CLIP_RANGE = 4;                             // plage d'entrée du plafond doux
+const CLIP_KNEE = 0.5;                            // en dessous : signal intact
+const CLIP_CEIL = 0.92;                           // plafond du plafond doux
+const OUT_CEIL = 0.98;                            // garde-fou final, jamais dépassé
+
 /**
- * Web Audio API DSP Engine for SHNOPIA TS303
+ * Moteur audio (Web Audio API) du SHNOPIA TS303
  */
 class TS303Engine {
   constructor() {
@@ -77,43 +95,59 @@ class TS303Engine {
     this.isPlaying = false;
     this.currentStep = 0;
     this.nextNoteTime = 0;
-    this.timerID = null;
-    this.lastFreq = 65.41; // C2
-    this.wasSlid = false;
+    this.lastNote = { note: 0, octave: 0 }; // dernière note jouée (C2 au départ)
+    this._applied = {};                     // dernières valeurs envoyées aux nœuds audio
+    this._driveCurveFor = null;
   }
 
-  /** Safely initializes or resumes the AudioContext */
-  async ensureAudio() {
+  /**
+   * Crée le contexte audio au premier geste, ou le réveille s'il a été mis
+   * en pause par le navigateur (onglet en arrière-plan, appel sur iPhone...).
+   */
+  ensureAudio() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return Promise.resolve();
+      // iPhone : joue même quand le bouton latéral est sur silencieux
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      } catch (err) { /* sans importance */ }
       this.ctx = new AudioCtx();
       this._buildGraph();
     }
-    if (this.ctx.state === 'suspended') {
-      await this.ctx.resume();
+    if (this.ctx.state !== 'running') {
+      const resumed = this.ctx.resume();
+      return resumed && resumed.catch ? resumed.catch(() => {}) : Promise.resolve();
     }
+    return Promise.resolve();
   }
 
-  /** Constructs persistent Web Audio routing graph */
+  /** Réveille le son s'il existe déjà et qu'il a été suspendu */
+  resumeIfNeeded() {
+    if (this.ctx && this.ctx.state !== 'running') this.ensureAudio();
+  }
+
+  /** Construit une fois pour toutes le câblage audio */
   _buildGraph() {
     const ctx = this.ctx;
+    const startFreq = this.noteToFreq(this.lastNote.note, this.lastNote.octave);
 
-    // Primary VCO & Sub-Oscillator
+    // VCO et sub-oscillateur
     this.vco = ctx.createOscillator();
     this.vco.type = this.params.waveform;
-    this.vco.frequency.value = this.lastFreq;
+    this.vco.frequency.value = startFreq;
 
     this.subOsc = ctx.createOscillator();
     this.subOsc.type = 'square';
-    this.subOsc.frequency.value = this.lastFreq * 0.5;
+    this.subOsc.frequency.value = startFreq * 0.5;
 
     this.vcoGain = ctx.createGain();
     this.vcoGain.gain.value = 0.75;
 
     this.subGain = ctx.createGain();
-    this.subGain.gain.value = this.params.subLevel * 0.6;
+    this.subGain.gain.value = this.params.subLevel * 0.65;
 
-    // LFO Setup
+    // LFO
     this.lfo = ctx.createOscillator();
     this.lfo.type = this.params.lfoWave;
     this.lfo.frequency.value = this.params.lfoRate;
@@ -129,14 +163,14 @@ class TS303Engine {
     this.lfoVcoGain.connect(this.vco.detune);
     this.lfoVcoGain.connect(this.subOsc.detune);
 
-    // Cascaded 24dB/oct Resonant Lowpass Filter (2 x 12dB Biquads + diode saturator)
+    // Filtre passe-bas résonant 24 dB/oct : 2 filtres 12 dB + saturation entre les deux
     this.filter1 = ctx.createBiquadFilter();
     this.filter1.type = 'lowpass';
     this.filter1.frequency.value = this.params.cutoff;
     this.filter1.Q.value = this.params.resonance * 0.55;
 
     this.diodeShaper = ctx.createWaveShaper();
-    this.diodeShaper.curve = this._makeSaturationCurve(0.25);
+    this.diodeShaper.curve = this._makeSaturationCurve(DIODE_SHAPE);
     this.diodeShaper.oversample = '2x';
 
     this.filter2 = ctx.createBiquadFilter();
@@ -144,21 +178,24 @@ class TS303Engine {
     this.filter2.frequency.value = this.params.cutoff;
     this.filter2.Q.value = this.params.resonance * 0.72;
 
-    this.lfoVcfGain.connect(this.filter1.frequency);
-    this.lfoVcfGain.connect(this.filter2.frequency);
+    // Le LFO module le filtre en intervalles (cents) : le balayage reste musical
+    // à tous les réglages de CUTOFF et ne coupe plus le son quand le filtre est bas.
+    this.lfoVcfGain.connect(this.filter1.detune);
+    this.lfoVcfGain.connect(this.filter2.detune);
 
-    // VCA Envelope Stage
+    // VCA (enveloppe de volume)
     this.vca = ctx.createGain();
     this.vca.gain.value = 0.0001;
 
-    // Overdrive Parallel Stage
+    // Overdrive en parallèle
     this.driveDry = ctx.createGain();
     this.driveWet = ctx.createGain();
+    this.drivePre = ctx.createGain();
+    this.drivePre.gain.value = DIODE_GAIN; // même point de saturation qu'avant
     this.driveShaper = ctx.createWaveShaper();
     this.driveShaper.oversample = '4x';
-    this.driveShaper.curve = this._makeSaturationCurve(this.params.drive);
 
-    // Tempo-Synced Stereo/Mono Delay Stage
+    // Delay calé sur le tempo
     this.delayNode = ctx.createDelay(2.0);
     this.delayFeedback = ctx.createGain();
     this.delayFilter = ctx.createBiquadFilter();
@@ -167,9 +204,9 @@ class TS303Engine {
     this.delayDry = ctx.createGain();
     this.delayWet = ctx.createGain();
 
-    // Master Limiter & Analyser
-    this.masterGain = ctx.createGain();
-    this.masterGain.gain.value = this.params.masterVol;
+    // Étage de sortie : compresseur -> plafond doux -> garde-fou -> volume -> oscilloscope
+    this.busDrive = ctx.createGain();
+    this.busDrive.gain.value = BUS_DRIVE;
 
     this.limiter = ctx.createDynamicsCompressor();
     this.limiter.threshold.value = -4;
@@ -178,10 +215,22 @@ class TS303Engine {
     this.limiter.attack.value = 0.003;
     this.limiter.release.value = 0.1;
 
+    this.clipPre = ctx.createGain();
+    this.clipPre.gain.value = 1 / CLIP_RANGE;
+    this.softClip = ctx.createWaveShaper();
+    this.softClip.curve = this._makeCeilingCurve();
+    this.softClip.oversample = '4x';
+
+    this.safetyClip = ctx.createWaveShaper();
+    this.safetyClip.curve = this._makeSafetyCurve();
+
+    this.masterGain = ctx.createGain();
+    this.masterGain.gain.value = this.params.masterVol;
+
     this.analyser = ctx.createAnalyser();
     this.analyser.fftSize = 256;
 
-    // Connect DSP Graph
+    // Câblage
     this.vco.connect(this.vcoGain);
     this.subOsc.connect(this.subGain);
 
@@ -192,16 +241,17 @@ class TS303Engine {
     this.diodeShaper.connect(this.filter2);
     this.filter2.connect(this.vca);
 
-    // VCA -> Drive Split
+    // VCA -> drive (direct + saturé)
     this.vca.connect(this.driveDry);
-    this.vca.connect(this.driveShaper);
+    this.vca.connect(this.drivePre);
+    this.drivePre.connect(this.driveShaper);
     this.driveShaper.connect(this.driveWet);
 
     const postDrive = ctx.createGain();
     this.driveDry.connect(postDrive);
     this.driveWet.connect(postDrive);
 
-    // PostDrive -> Delay Split
+    // Drive -> delay (direct + écho)
     postDrive.connect(this.delayDry);
     postDrive.connect(this.delayNode);
     this.delayNode.connect(this.delayFilter);
@@ -209,97 +259,140 @@ class TS303Engine {
     this.delayFeedback.connect(this.delayNode);
     this.delayFilter.connect(this.delayWet);
 
-    this.delayDry.connect(this.masterGain);
-    this.delayWet.connect(this.masterGain);
+    this.delayDry.connect(this.busDrive);
+    this.delayWet.connect(this.busDrive);
 
-    this.masterGain.connect(this.limiter);
-    this.limiter.connect(this.analyser);
+    this.busDrive.connect(this.limiter);
+    this.limiter.connect(this.clipPre);
+    this.clipPre.connect(this.softClip);
+    this.softClip.connect(this.safetyClip);
+    this.safetyClip.connect(this.masterGain);
+    this.masterGain.connect(this.analyser);
     this.analyser.connect(ctx.destination);
 
     this.vco.start();
     this.subOsc.start();
     this.lfo.start();
 
+    this._applied = {};
     this.syncAllParams();
   }
 
-  /** Creates asymmetric soft/hard clipping curve for analog saturation */
-  _makeSaturationCurve(amount) {
-    const k = amount * 65 + 1;
-    const n = 2048;
+  /** Courbe de saturation symétrique, sortie entre -1 et +1 */
+  _makeSaturationCurve(shape) {
+    const n = 4097;
     const curve = new Float32Array(n);
+    const norm = Math.tanh(shape);
     for (let i = 0; i < n; i++) {
-      const x = (i * 2) / n - 1;
-      curve[i] = ((1 + k * 0.25) * Math.tanh(x * (1 + k * 0.14))) / Math.tanh(1 + k * 0.14);
+      const x = (i / (n - 1)) * 2 - 1;
+      curve[i] = Math.tanh(x * shape) / norm;
     }
     return curve;
   }
 
-  /** Updates all live DSP nodes from current parameters */
+  /** Plafond doux : intact jusqu'à CLIP_KNEE, puis arrondi vers CLIP_CEIL */
+  _makeCeilingCurve() {
+    const n = 8193;
+    const curve = new Float32Array(n);
+    const room = CLIP_CEIL - CLIP_KNEE;
+    for (let i = 0; i < n; i++) {
+      const x = ((i / (n - 1)) * 2 - 1) * CLIP_RANGE;
+      const a = Math.abs(x);
+      const y = a <= CLIP_KNEE ? a : CLIP_KNEE + room * Math.tanh((a - CLIP_KNEE) / room);
+      curve[i] = Math.sign(x) * y;
+    }
+    return curve;
+  }
+
+  /** Garde-fou final : rien ne dépasse OUT_CEIL, quoi qu'il arrive en amont */
+  _makeSafetyCurve() {
+    const n = 201; // pas de 0,01 : le coude tombe pile sur un point
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * 2 - 1;
+      curve[i] = Math.max(-OUT_CEIL, Math.min(OUT_CEIL, x));
+    }
+    return curve;
+  }
+
+  /** N'envoie une valeur au moteur que si elle a changé */
+  _apply(key, value, fn) {
+    if (this._applied[key] === value) return;
+    this._applied[key] = value;
+    fn(value);
+  }
+
+  /** Met le moteur audio en accord avec les réglages (seulement ce qui a changé) */
   syncAllParams() {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     const p = this.params;
 
-    this.vco.type = p.waveform;
-    this.subGain.gain.setTargetAtTime(p.subLevel * 0.65, now, 0.015);
+    this._apply('waveform', p.waveform, (v) => { this.vco.type = v; });
+    this._apply('subLevel', p.subLevel, (v) => this.subGain.gain.setTargetAtTime(v * 0.65, now, 0.015));
 
-    // Update sub-oscillator ratio dynamically
-    const subMult = p.subOctave === 2 ? 0.25 : 0.5;
-    this.subOsc.frequency.setTargetAtTime(this.lastFreq * subMult, now, 0.015);
+    // Filtre
+    this._apply('resonance', p.resonance, (v) => {
+      this.filter1.Q.setTargetAtTime(v * 0.55, now, 0.015);
+      this.filter2.Q.setTargetAtTime(v * 0.72, now, 0.015);
+    });
 
-    // Filter base values
-    this.filter1.Q.setTargetAtTime(p.resonance * 0.55, now, 0.015);
-    this.filter2.Q.setTargetAtTime(p.resonance * 0.72, now, 0.015);
     if (!this.isPlaying) {
-      this.filter1.frequency.setTargetAtTime(p.cutoff, now, 0.02);
-      this.filter2.frequency.setTargetAtTime(p.cutoff, now, 0.02);
-    }
-
-    // Hold/Gate continuous drone handling
-    if (p.hold && !this.isPlaying) {
-      this.vca.gain.setTargetAtTime(0.65, now, 0.02);
-    } else if (!p.hold && !this.isPlaying) {
-      this.vca.gain.setTargetAtTime(0.0001, now, 0.04);
+      // À l'arrêt : le filtre, la hauteur et le bourdon HOLD suivent les réglages.
+      // En lecture, c'est chaque pas qui les programme (sinon on dérègle les notes déjà prévues).
+      this._apply('idleCutoff', p.cutoff, (v) => {
+        this.filter1.frequency.setTargetAtTime(v, now, 0.02);
+        this.filter2.frequency.setTargetAtTime(v, now, 0.02);
+      });
+      this._apply('idlePitch', `${p.tune}|${p.subOctave}`, () => {
+        const freq = this.noteToFreq(this.lastNote.note, this.lastNote.octave);
+        const subMult = p.subOctave === 2 ? 0.25 : 0.5;
+        this.vco.frequency.setTargetAtTime(freq, now, 0.015);
+        this.subOsc.frequency.setTargetAtTime(freq * subMult, now, 0.015);
+      });
+      this._apply('idleGate', p.hold, (hold) => {
+        this.vca.gain.setTargetAtTime(hold ? 0.65 : 0.0001, now, hold ? 0.02 : 0.04);
+      });
     }
 
     // LFO
-    this.lfo.type = p.lfoWave;
-    this.lfo.frequency.setTargetAtTime(p.lfoRate, now, 0.02);
-    if (p.lfoTarget === 'cutoff') {
-      this.lfoVcfGain.gain.setTargetAtTime(p.lfoDepth * 1600, now, 0.02);
-      this.lfoVcoGain.gain.setTargetAtTime(0, now, 0.02);
-    } else {
-      this.lfoVcfGain.gain.setTargetAtTime(0, now, 0.02);
-      this.lfoVcoGain.gain.setTargetAtTime(p.lfoDepth * 350, now, 0.02);
+    this._apply('lfoWave', p.lfoWave, (v) => { this.lfo.type = v; });
+    this._apply('lfoRate', p.lfoRate, (v) => this.lfo.frequency.setTargetAtTime(v, now, 0.02));
+    this._apply('lfoAmount', `${p.lfoTarget}|${p.lfoDepth}`, () => {
+      const toFilter = p.lfoTarget === 'cutoff';
+      this.lfoVcfGain.gain.setTargetAtTime(toFilter ? p.lfoDepth * 2400 : 0, now, 0.02); // ± 2 octaves
+      this.lfoVcoGain.gain.setTargetAtTime(toFilter ? 0 : p.lfoDepth * 350, now, 0.02);
+    });
+
+    // Overdrive : la courbe n'est recalculée que si DRIVE a bougé
+    const k = p.drive * 65 + 1;
+    if (this._driveCurveFor !== p.drive) {
+      this._driveCurveFor = p.drive;
+      this.driveShaper.curve = this._makeSaturationCurve(1 + k * 0.14);
     }
+    const drvMix = p.driveOn ? p.driveMix : 0;
+    // (1 + k * 0.25) / DIODE_GAIN : même équilibre direct / saturé qu'avant
+    this._apply('driveWet', drvMix * (1 + k * 0.25) / DIODE_GAIN, (v) => this.driveWet.gain.setTargetAtTime(v, now, 0.015));
+    this._apply('driveDry', 1 - drvMix * 0.45, (v) => this.driveDry.gain.setTargetAtTime(v, now, 0.015));
 
-    // Overdrive
-    this.driveShaper.curve = this._makeSaturationCurve(p.drive);
-    const drvWet = p.driveOn ? p.driveMix : 0;
-    this.driveWet.gain.setTargetAtTime(drvWet, now, 0.015);
-    this.driveDry.gain.setTargetAtTime(1 - drvWet * 0.45, now, 0.015);
-
-    // Tempo-synced Delay
+    // Delay calé sur le tempo
     const beatSec = 60 / this.bpm;
-    const dTime = Math.min(1.9, beatSec * p.delayDiv);
-    this.delayNode.delayTime.setTargetAtTime(dTime, now, 0.02);
-    this.delayFeedback.gain.setTargetAtTime(p.delayOn ? p.delayFb : 0, now, 0.02);
-    this.delayWet.gain.setTargetAtTime(p.delayOn ? p.delayMix : 0, now, 0.02);
-    this.delayDry.gain.setTargetAtTime(1.0, now, 0.02);
+    this._apply('delayTime', Math.min(1.9, beatSec * p.delayDiv), (v) => this.delayNode.delayTime.setTargetAtTime(v, now, 0.02));
+    this._apply('delayFb', p.delayOn ? p.delayFb : 0, (v) => this.delayFeedback.gain.setTargetAtTime(v, now, 0.02));
+    this._apply('delayWet', p.delayOn ? p.delayMix : 0, (v) => this.delayWet.gain.setTargetAtTime(v, now, 0.02));
 
-    // Master
-    this.masterGain.gain.setTargetAtTime(p.masterVol, now, 0.015);
+    // Volume de sortie, placé après le compresseur et le plafond : OUTPUT est un vrai volume
+    this._apply('masterVol', p.masterVol, (v) => this.masterGain.gain.setTargetAtTime(v, now, 0.015));
   }
 
-  /** Converts note + octave + master tune to frequency in Hz */
+  /** Note + octave + TUNE -> fréquence en Hz */
   noteToFreq(semitone, octaveOffset) {
-    const midi = 36 + semitone + octaveOffset * 12 + this.params.tune; // Base C2 = MIDI 36
+    const midi = 36 + semitone + octaveOffset * 12 + this.params.tune; // C2 = MIDI 36
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
   /**
-   * Triggers a 303 note event at exact Web Audio timestamp
+   * Programme une note à un instant précis de l'horloge audio
    * @param {StepData} step
    * @param {number} time
    * @param {number} stepDur
@@ -310,20 +403,20 @@ class TS303Engine {
     const p = this.params;
     const freq = this.noteToFreq(step.note, step.octave);
     const subMult = p.subOctave === 2 ? 0.25 : 0.5;
-    this.lastFreq = freq;
+    this.lastNote = { note: step.note, octave: step.octave };
 
-    // Pitch Glide vs Immediate Pitch
+    // Hauteur : glissée (slide) ou immédiate
+    this.vco.frequency.cancelScheduledValues(time);
+    this.subOsc.frequency.cancelScheduledValues(time);
     if (glideFromPrev) {
-      this.vco.frequency.cancelScheduledValues(time);
       this.vco.frequency.setTargetAtTime(freq, time, p.glide * 0.45);
-      this.subOsc.frequency.cancelScheduledValues(time);
       this.subOsc.frequency.setTargetAtTime(freq * subMult, time, p.glide * 0.45);
     } else {
       this.vco.frequency.setValueAtTime(freq, time);
       this.subOsc.frequency.setValueAtTime(freq * subMult, time);
     }
 
-    // Accent Boost Calculation
+    // Accent
     const accAmt = step.accent ? p.accent : 0;
     const peakGain = Math.min(0.95, 0.58 + accAmt * 0.36);
     const baseCutoff = p.cutoff;
@@ -331,12 +424,12 @@ class TS303Engine {
     const targetCutoff = Math.min(14000, baseCutoff + envDepth);
     const decayTime = step.accent ? Math.max(0.09, p.decay * 0.68) : p.decay;
 
-    // Resonance boost on accent
+    // L'accent pousse aussi la résonance
     const qBoost = step.accent ? p.resonance * (1 + accAmt * 0.35) : p.resonance;
     this.filter1.Q.setTargetAtTime(qBoost * 0.55, time, 0.01);
     this.filter2.Q.setTargetAtTime(qBoost * 0.72, time, 0.01);
 
-    // VCF Envelope (If slid from previous note, don't re-spike harshly)
+    // Enveloppe du filtre (une note glissée ne redéclenche pas l'attaque)
     if (!glideFromPrev) {
       this.filter1.frequency.cancelScheduledValues(time);
       this.filter1.frequency.setValueAtTime(baseCutoff, time);
@@ -352,36 +445,47 @@ class TS303Engine {
       this.filter2.frequency.setTargetAtTime(Math.max(60, baseCutoff + envDepth * 0.35), time, 0.03);
     }
 
-    // VCA Gate Envelope
+    // Enveloppe de volume. L'attaque part du niveau où se trouve le VCA :
+    // plus de saut brutal à zéro (clic) quand la note précédente sonne encore.
     const gateLen = step.slide || p.hold ? stepDur * 1.05 : stepDur * 0.56;
     this.vca.gain.cancelScheduledValues(time);
-    if (!glideFromPrev) {
-      this.vca.gain.setValueAtTime(0.0001, time);
-      this.vca.gain.linearRampToValueAtTime(peakGain, time + 0.004);
-    } else {
-      this.vca.gain.setTargetAtTime(peakGain, time, 0.01);
-    }
+    this.vca.gain.setTargetAtTime(peakGain, time, glideFromPrev ? 0.01 : 0.0015);
 
     if (!step.slide && !p.hold) {
       this.vca.gain.setTargetAtTime(0.0001, time + gateLen, 0.018);
     }
   }
 
-  /** Plays a single live note from the bottom mini-keyboard */
-  async playLiveNote(semitone, octaveOffset = 0) {
-    await this.ensureAudio();
+  /** Joue tout de suite une note (clavier du bas, menus des pas) */
+  playLiveNote(semitone, octaveOffset = 0) {
+    return this.ensureAudio().then(() => {
+      if (!this.ctx) return;
+      this.triggerStep(
+        { note: semitone, octave: octaveOffset, gate: true, accent: false, slide: false },
+        this.ctx.currentTime,
+        0.35,
+        false
+      );
+    });
+  }
+
+  /** Coupe le son à l'arrêt du séquenceur et annule les notes déjà programmées */
+  silence() {
+    if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    this.triggerStep(
-      { note: semitone, octave: octaveOffset, gate: true, accent: false, slide: false },
-      now,
-      0.35,
-      false
-    );
+    // Sinon un slide peut rester tenu, ou la hauteur changer toute seule après STOP
+    this.vca.gain.cancelScheduledValues(now);
+    this.vco.frequency.cancelScheduledValues(now);
+    this.subOsc.frequency.cancelScheduledValues(now);
+    this.filter1.Q.cancelScheduledValues(now);
+    this.filter2.Q.cancelScheduledValues(now);
+    this._applied = {};
+    this.syncAllParams();
   }
 }
 
 /* =========================================================================
-   APPLICATION STATE & UI CONTROLLER
+   ÉTAT DE L'APPLICATION ET INTERFACE
    ========================================================================= */
 const engine = new TS303Engine();
 
@@ -390,8 +494,9 @@ let pattern = JSON.parse(JSON.stringify(DEFAULT_PRESETS[0].pattern));
 let selectedStepIndex = 0;
 let isDesktopMode = false;
 let visualStepQueue = [];
+let playingStepIndex = -1;
 
-// DOM References
+// Éléments de la page
 const chassis = document.getElementById('chassis');
 const synthGrid = document.getElementById('synthGrid');
 const stepGrid = document.getElementById('stepGrid');
@@ -410,18 +515,25 @@ const swingReadout = document.getElementById('swingReadout');
 const scopeCanvas = document.getElementById('scopeCanvas');
 const scopeCtx = scopeCanvas.getContext('2d');
 
+// Le navigateur peut suspendre le son (onglet caché, appel téléphonique sur iPhone) :
+// on le réveille au retour sur la page et au geste suivant.
+['pointerup', 'touchend', 'click', 'keydown'].forEach((type) => {
+  window.addEventListener(type, () => engine.resumeIfNeeded(), { capture: true, passive: true });
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) engine.resumeIfNeeded();
+});
+
 /* -------------------------------------------------------------------------
-   1. LAYOUT TOGGLE (TÉL / PC)
+   1. FORMAT TÉL / PC
    ------------------------------------------------------------------------- */
 layoutToggleBtn.addEventListener('click', () => {
   isDesktopMode = !isDesktopMode;
   if (isDesktopMode) {
     chassis.classList.remove('chassis-mobile');
     chassis.classList.add('chassis-pc');
-    synthGrid.classList.remove('grid-cols-1');
-    synthGrid.classList.add('grid-cols-1', 'lg:grid-cols-2');
-    stepGrid.classList.remove('grid-cols-4', 'sm:grid-cols-8');
-    stepGrid.classList.add('grid-cols-4', 'sm:grid-cols-8', 'lg:grid-cols-16');
+    synthGrid.classList.add('lg:grid-cols-2');
+    stepGrid.classList.add('lg:grid-cols-16');
     layoutLabel.textContent = 'MODE: PC';
   } else {
     chassis.classList.remove('chassis-pc');
@@ -433,7 +545,7 @@ layoutToggleBtn.addEventListener('click', () => {
 });
 
 /* -------------------------------------------------------------------------
-   2. ROTARY KNOBS INTERACTION (MOUSE & TOUCH DRAG + SCROLL WHEEL)
+   2. POTARDS (glisser, molette, flèches du clavier)
    ------------------------------------------------------------------------- */
 function formatKnobValue(param, val) {
   if (param === 'cutoff') return `${Math.round(val)} Hz`;
@@ -462,34 +574,59 @@ function updateKnobVisual(wrap, val) {
   const deg = -135 + norm * 270;
   const body = wrap.querySelector('.knob-body');
   const readout = wrap.querySelector('.knob-value');
+  const text = formatKnobValue(wrap.dataset.param, val);
   body.style.transform = `rotate(${deg}deg)`;
-  readout.textContent = formatKnobValue(wrap.dataset.param, val);
+  body.setAttribute('aria-valuenow', String(Math.round(val * 1000) / 1000));
+  body.setAttribute('aria-valuetext', text);
+  readout.textContent = text;
 }
 
 document.querySelectorAll('.knob-wrap').forEach((wrap) => {
   const param = wrap.dataset.param;
   const min = parseFloat(wrap.dataset.min);
   const max = parseFloat(wrap.dataset.max);
+  const step = parseFloat(wrap.dataset.step) || 0;
   const isExp = wrap.dataset.exp === '1';
+  const body = wrap.querySelector('.knob-body');
   let currentVal = parseFloat(wrap.dataset.val);
+
+  // Utilisable au clavier et annoncé par les lecteurs d'écran
+  body.setAttribute('role', 'slider');
+  body.setAttribute('tabindex', '0');
+  body.setAttribute('aria-label', wrap.querySelector('.knob-label').textContent);
+  body.setAttribute('aria-valuemin', String(min));
+  body.setAttribute('aria-valuemax', String(max));
+  body.setAttribute('aria-orientation', 'vertical');
 
   updateKnobVisual(wrap, currentVal);
 
-  const applyNorm = (norm) => {
-    norm = Math.max(0, Math.min(1, norm));
-    if (isExp) {
-      currentVal = min * Math.pow(max / min, norm);
-    } else {
-      currentVal = min + norm * (max - min);
-    }
+  const clamp = (v) => Math.max(min, Math.min(max, v));
+
+  // Arrondit au pas du potard (0,1 demi-ton pour TUNE, 1 Hz pour CUTOFF...) :
+  // les valeurs affichées sont les valeurs réellement jouées.
+  const snap = (v) => {
+    if (!step) return clamp(v);
+    return clamp(parseFloat((min + Math.round((v - min) / step) * step).toFixed(6)));
+  };
+
+  const setValue = (val) => {
+    if (val === currentVal) return;
+    currentVal = val;
     engine.params[param] = currentVal;
     updateKnobVisual(wrap, currentVal);
     engine.syncAllParams();
   };
 
-  // Utilisé au chargement d'un preset
+  const normToValue = (norm) => {
+    norm = Math.max(0, Math.min(1, norm));
+    return isExp ? min * Math.pow(max / min, norm) : min + norm * (max - min);
+  };
+
+  const applyNorm = (norm) => setValue(snap(normToValue(norm)));
+
+  // Utilisé au chargement d'un preset (valeur exacte, sans arrondi)
   wrap.setKnobValue = (val) => {
-    currentVal = Math.max(min, Math.min(max, val));
+    currentVal = clamp(val);
     engine.params[param] = currentVal;
     updateKnobVisual(wrap, currentVal);
   };
@@ -499,40 +636,32 @@ document.querySelectorAll('.knob-wrap').forEach((wrap) => {
     return (currentVal - min) / (max - min);
   };
 
+  // Glisser vers le haut ou le bas (souris, doigt, stylet)
+  let dragId = null;
   let startY = 0;
   let startNorm = 0;
 
-  const onPointerMove = (e) => {
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    const deltaY = startY - clientY;
-    applyNorm(startNorm + deltaY / 130);
-  };
-
-  const onPointerUp = () => {
-    window.removeEventListener('mousemove', onPointerMove);
-    window.removeEventListener('mouseup', onPointerUp);
-    window.removeEventListener('touchmove', onPointerMove);
-    window.removeEventListener('touchend', onPointerUp);
-  };
-
-  const body = wrap.querySelector('.knob-body');
-  body.addEventListener('mousedown', (e) => {
+  body.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     engine.ensureAudio();
+    body.focus({ preventScroll: true });
+    dragId = e.pointerId;
     startY = e.clientY;
     startNorm = getCurrentNorm();
-    window.addEventListener('mousemove', onPointerMove);
-    window.addEventListener('mouseup', onPointerUp);
+    try { body.setPointerCapture(e.pointerId); } catch (err) { /* sans importance */ }
   });
 
-  body.addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    engine.ensureAudio();
-    startY = e.touches[0].clientY;
-    startNorm = getCurrentNorm();
-    window.addEventListener('touchmove', onPointerMove, { passive: false });
-    window.addEventListener('touchend', onPointerUp);
-  }, { passive: false });
+  body.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== dragId) return;
+    applyNorm(startNorm + (startY - e.clientY) / 130);
+  });
+
+  const endDrag = (e) => {
+    if (e.pointerId === dragId) dragId = null;
+  };
+  body.addEventListener('pointerup', endDrag);
+  body.addEventListener('pointercancel', endDrag);
 
   body.addEventListener('wheel', (e) => {
     e.preventDefault();
@@ -540,39 +669,67 @@ document.querySelectorAll('.knob-wrap').forEach((wrap) => {
     const stepDelta = e.deltaY < 0 ? 0.035 : -0.035;
     applyNorm(getCurrentNorm() + stepDelta);
   }, { passive: false });
+
+  // Flèches : réglage fin. Page haut / bas : grands pas. Début / Fin : butées.
+  body.addEventListener('keydown', (e) => {
+    let dir = 0;
+    let amount = 0.01;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') dir = 1;
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') dir = -1;
+    else if (e.key === 'PageUp') { dir = 1; amount = 0.1; }
+    else if (e.key === 'PageDown') { dir = -1; amount = 0.1; }
+    else if (e.key === 'Home') { e.preventDefault(); setValue(min); return; }
+    else if (e.key === 'End') { e.preventDefault(); setValue(max); return; }
+    else return;
+    e.preventDefault();
+    let next = snap(normToValue(getCurrentNorm() + dir * amount));
+    if (next === currentVal && step) next = snap(currentVal + dir * step); // au moins un cran
+    setValue(next);
+  });
 });
 
 /* -------------------------------------------------------------------------
-   3. MULTI-POSITION HARDWARE SWITCHES & BYPASS LEDS
+   3. INTERRUPTEURS ET BOUTONS D'EFFETS
    ------------------------------------------------------------------------- */
 const switchSetters = {};
 
 function bindHardwareSwitch(id, paramKey, parseFn, onChange) {
   const el = document.getElementById(id);
   const opts = Array.from(el.querySelectorAll('.hw-switch-opt'));
-  // Utilisé au chargement d'un preset
-  switchSetters[paramKey] = (val) => {
-    const target = opts.find((o) => parseFn(o.dataset.val) === val);
-    if (!target) return;
+  const baseLabel = el.getAttribute('aria-label') || '';
+
+  const select = (target) => {
+    const val = parseFn(target.dataset.val);
     opts.forEach((o) => o.classList.remove('active', 'active-amber'));
     target.classList.add(id === 'holdSwitch' && val ? 'active-amber' : 'active');
+    el.setAttribute('aria-label', `${baseLabel} : ${target.textContent}`);
     engine.params[paramKey] = val;
     if (onChange) onChange(val);
   };
-  el.addEventListener('click', () => {
+
+  // Utilisé au chargement d'un preset
+  switchSetters[paramKey] = (val) => {
+    const target = opts.find((o) => parseFn(o.dataset.val) === val);
+    if (target) select(target);
+  };
+
+  const activeIndex = () => opts.findIndex((o) => o.classList.contains('active') || o.classList.contains('active-amber'));
+  select(opts[Math.max(0, activeIndex())]);
+
+  // Un clic sur une position éteinte la choisit ; sinon on passe à la suivante
+  const activate = (clicked) => {
     engine.ensureAudio();
-    const activeIdx = opts.findIndex((o) => o.classList.contains('active') || o.classList.contains('active-amber'));
-    const nextIdx = (activeIdx + 1) % opts.length;
-    opts.forEach((o, i) => {
-      o.classList.remove('active', 'active-amber');
-      if (i === nextIdx) {
-        o.classList.add(id === 'holdSwitch' && o.dataset.val === '1' ? 'active-amber' : 'active');
-        const parsed = parseFn(o.dataset.val);
-        engine.params[paramKey] = parsed;
-        if (onChange) onChange(parsed);
-      }
-    });
+    const current = activeIndex();
+    const direct = opts.indexOf(clicked);
+    select(opts[direct >= 0 && direct !== current ? direct : (current + 1) % opts.length]);
     engine.syncAllParams();
+  };
+
+  el.addEventListener('click', (e) => activate(e.target.closest('.hw-switch-opt')));
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    activate(null);
   });
 }
 
@@ -585,44 +742,80 @@ bindHardwareSwitch('lfoWaveSwitch', 'lfoWave', (v) => v);
 bindHardwareSwitch('lfoTargetSwitch', 'lfoTarget', (v) => v);
 bindHardwareSwitch('delayDivSwitch', 'delayDiv', (v) => parseFloat(v));
 
-// Effect Bypass Buttons
-document.getElementById('driveBypassBtn').addEventListener('click', () => {
+// Boutons DRV et DLY
+const driveBypassBtn = document.getElementById('driveBypassBtn');
+const delayBypassBtn = document.getElementById('delayBypassBtn');
+const driveLed = document.getElementById('driveLed');
+const delayLed = document.getElementById('delayLed');
+
+function refreshBypassLeds() {
+  driveLed.classList.toggle('on-red', engine.params.driveOn);
+  delayLed.classList.toggle('on-amber', engine.params.delayOn);
+  driveBypassBtn.setAttribute('aria-pressed', String(engine.params.driveOn));
+  delayBypassBtn.setAttribute('aria-pressed', String(engine.params.delayOn));
+}
+
+driveBypassBtn.addEventListener('click', () => {
   engine.ensureAudio();
   engine.params.driveOn = !engine.params.driveOn;
-  document.getElementById('driveLed').classList.toggle('on-red', engine.params.driveOn);
+  refreshBypassLeds();
   engine.syncAllParams();
 });
 
-document.getElementById('delayBypassBtn').addEventListener('click', () => {
+delayBypassBtn.addEventListener('click', () => {
   engine.ensureAudio();
   engine.params.delayOn = !engine.params.delayOn;
-  document.getElementById('delayLed').classList.toggle('on-amber', engine.params.delayOn);
+  refreshBypassLeds();
   engine.syncAllParams();
 });
 
 /* -------------------------------------------------------------------------
-   4. 16-STEP SEQUENCER UI & AUDIO SCHEDULER
+   4. SÉQUENCEUR 16 PAS : GRILLE ET HORLOGE
    ------------------------------------------------------------------------- */
-function renderSequencerGrid() {
+/** Les 16 cases sont créées une seule fois, puis seulement mises à jour */
+const stepCells = [];
+
+function selectStep(idx) {
+  if (stepCells[selectedStepIndex]) stepCells[selectedStepIndex].cell.classList.remove('is-selected');
+  selectedStepIndex = idx;
+  if (stepCells[idx]) stepCells[idx].cell.classList.add('is-selected');
+}
+
+function updateStepCell(idx) {
+  const ui = stepCells[idx];
+  const step = pattern[idx];
+  if (!ui || !step) return;
+  ui.led.classList.toggle('on-amber', step.gate);
+  ui.noteSel.value = String(step.note);
+  ui.octSel.value = String(step.octave);
+  ui.gateBtn.classList.toggle('on-gate', step.gate);
+  ui.accBtn.classList.toggle('on-acc', step.accent);
+  ui.slideBtn.classList.toggle('on-slide', step.slide);
+  ui.gateBtn.setAttribute('aria-pressed', String(step.gate));
+  ui.accBtn.setAttribute('aria-pressed', String(step.accent));
+  ui.slideBtn.setAttribute('aria-pressed', String(step.slide));
+}
+
+function buildSequencerGrid() {
   stepGrid.innerHTML = '';
-  pattern.forEach((step, idx) => {
+  stepCells.length = 0;
+  for (let idx = 0; idx < 16; idx++) {
     const cell = document.createElement('div');
-    cell.className = `step-cell ${idx === selectedStepIndex ? 'is-selected' : ''}`;
+    cell.className = 'step-cell';
     cell.dataset.step = idx;
 
-    // Top row: Step number + active LED
+    // Ligne du haut : numéro du pas + LED
     const topRow = document.createElement('div');
     topRow.className = 'w-full flex items-center justify-between px-0.5 cursor-pointer';
-    topRow.innerHTML = `
-      <span class="font-mono text-[9px] font-extrabold text-neutral-800">${String(idx + 1).padStart(2, '0')}</span>
-      <span class="led ${step.gate ? 'on-amber' : ''}" id="stepLed-${idx}"></span>
-    `;
-    topRow.addEventListener('click', () => {
-      selectedStepIndex = idx;
-      renderSequencerGrid();
-    });
+    const num = document.createElement('span');
+    num.className = 'font-mono text-[9px] font-extrabold text-neutral-800';
+    num.textContent = String(idx + 1).padStart(2, '0');
+    const led = document.createElement('span');
+    led.className = 'led';
+    led.id = `stepLed-${idx}`;
+    topRow.append(num, led);
 
-    // Note Dropdown
+    // Menu de note
     const noteSel = document.createElement('select');
     noteSel.className = 'hw-select';
     noteSel.setAttribute('aria-label', `Note du pas ${idx + 1}`);
@@ -630,17 +823,16 @@ function renderSequencerGrid() {
       const opt = document.createElement('option');
       opt.value = nIdx;
       opt.textContent = name;
-      if (nIdx === step.note) opt.selected = true;
       noteSel.appendChild(opt);
     });
-    noteSel.addEventListener('change', (e) => {
-      step.note = parseInt(e.target.value, 10);
-      selectedStepIndex = idx;
+    noteSel.addEventListener('change', () => {
+      const step = pattern[idx];
+      step.note = parseInt(noteSel.value, 10);
+      selectStep(idx);
       engine.playLiveNote(step.note, step.octave);
-      renderSequencerGrid();
     });
 
-    // Octave Dropdown
+    // Menu d'octave
     const octSel = document.createElement('select');
     octSel.className = 'hw-select';
     octSel.setAttribute('aria-label', `Octave du pas ${idx + 1}`);
@@ -648,72 +840,88 @@ function renderSequencerGrid() {
       const opt = document.createElement('option');
       opt.value = oct;
       opt.textContent = oct === -1 ? 'OCT -1' : oct === 0 ? 'OCT 0' : 'OCT +1';
-      if (oct === step.octave) opt.selected = true;
       octSel.appendChild(opt);
     });
-    octSel.addEventListener('change', (e) => {
-      step.octave = parseInt(e.target.value, 10);
-      selectedStepIndex = idx;
+    octSel.addEventListener('change', () => {
+      const step = pattern[idx];
+      step.octave = parseInt(octSel.value, 10);
+      selectStep(idx);
       engine.playLiveNote(step.note, step.octave);
-      renderSequencerGrid();
     });
 
-    // GATE / ACC / SLIDE tactile toggles
-    const gateBtn = document.createElement('button');
-    gateBtn.className = `mini-flag ${step.gate ? 'on-gate' : ''}`;
-    gateBtn.textContent = 'GATE';
-    gateBtn.addEventListener('click', () => {
-      step.gate = !step.gate;
-      selectedStepIndex = idx;
-      renderSequencerGrid();
-    });
+    // Boutons GATE / ACC / SLIDE
+    const makeFlag = (label, key) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mini-flag';
+      btn.textContent = label;
+      btn.addEventListener('click', () => {
+        pattern[idx][key] = !pattern[idx][key];
+        selectStep(idx);
+        updateStepCell(idx);
+      });
+      return btn;
+    };
+    const gateBtn = makeFlag('GATE', 'gate');
+    const accBtn = makeFlag('ACC', 'accent');
+    const slideBtn = makeFlag('SLIDE', 'slide');
 
-    const accBtn = document.createElement('button');
-    accBtn.className = `mini-flag ${step.accent ? 'on-acc' : ''}`;
-    accBtn.textContent = 'ACC';
-    accBtn.addEventListener('click', () => {
-      step.accent = !step.accent;
-      selectedStepIndex = idx;
-      renderSequencerGrid();
-    });
-
-    const slideBtn = document.createElement('button');
-    slideBtn.className = `mini-flag ${step.slide ? 'on-slide' : ''}`;
-    slideBtn.textContent = 'SLIDE';
-    slideBtn.addEventListener('click', () => {
-      step.slide = !step.slide;
-      selectedStepIndex = idx;
-      renderSequencerGrid();
-    });
+    // Un clic n'importe où sur la case la sélectionne
+    cell.addEventListener('click', () => selectStep(idx));
 
     cell.append(topRow, noteSel, octSel, gateBtn, accBtn, slideBtn);
     stepGrid.appendChild(cell);
-  });
+    stepCells.push({ cell, led, noteSel, octSel, gateBtn, accBtn, slideBtn });
+  }
 }
 
-/** High-precision Web Audio Lookahead Sequencer Scheduler */
+/** Met la grille en accord avec le motif (sans rien reconstruire) */
+function renderSequencerGrid() {
+  if (stepCells.length !== 16) buildSequencerGrid();
+  for (let idx = 0; idx < 16; idx++) updateStepCell(idx);
+  selectStep(selectedStepIndex);
+}
+
+function setPlayingStep(idx) {
+  if (idx === playingStepIndex) return;
+  if (stepCells[playingStepIndex]) stepCells[playingStepIndex].cell.classList.remove('is-playing');
+  playingStepIndex = idx;
+  if (stepCells[idx]) stepCells[idx].cell.classList.add('is-playing');
+}
+
+/** Durée d'un pas, swing compris (les pas pairs s'allongent, les impairs raccourcissent) */
+function stepDuration(sIdx) {
+  const sixteenthBase = 60 / engine.bpm / 4;
+  const swingRatio = (engine.swing / 100) * 0.65;
+  return sIdx % 2 === 1 ? sixteenthBase * (1 - swingRatio) : sixteenthBase * (1 + swingRatio);
+}
+
+/**
+ * Horloge du séquenceur : programme les notes un peu à l'avance sur l'horloge audio.
+ * Onglet caché : le navigateur ralentit les minuteries, donc on prévoit plus loin.
+ */
 function scheduleSequencer() {
   if (!engine.isPlaying || !engine.ctx) return;
-  const lookaheadSec = 0.1;
-  const sixteenthBase = 60 / engine.bpm / 4;
+  const now = engine.ctx.currentTime;
+  const lookaheadSec = document.hidden ? 1.5 : 0.1;
 
-  while (engine.nextNoteTime < engine.ctx.currentTime + lookaheadSec) {
+  // Très en retard (page figée un moment) : on saute les pas manqués au lieu de
+  // les jouer tous d'un coup, en restant calé sur le tempo.
+  while (engine.nextNoteTime < now - 0.05) {
+    engine.nextNoteTime += stepDuration(engine.currentStep);
+    engine.currentStep = (engine.currentStep + 1) % 16;
+  }
+
+  while (engine.nextNoteTime < now + lookaheadSec) {
     const sIdx = engine.currentStep;
-    const prevIdx = (sIdx + 15) % 16;
     const step = pattern[sIdx];
-    const prevStep = pattern[prevIdx];
-
-    // Calculate swing offset on even-indexed offbeat 16ths (1, 3, 5...)
-    const isOffbeat = sIdx % 2 === 1;
-    const swingRatio = (engine.swing / 100) * 0.65;
-    const stepDur = isOffbeat
-      ? sixteenthBase * (1 - swingRatio)
-      : sixteenthBase * (1 + swingRatio);
+    const prevStep = pattern[(sIdx + 15) % 16];
+    const stepDur = stepDuration(sIdx);
 
     if (step.gate) {
       const glideFromPrev = prevStep.gate && prevStep.slide;
       engine.triggerStep(step, engine.nextNoteTime, stepDur, glideFromPrev);
-    } else if (!engine.params.hold && engine.ctx) {
+    } else if (!engine.params.hold) {
       engine.vca.gain.setTargetAtTime(0.0001, engine.nextNoteTime, 0.015);
     }
 
@@ -722,38 +930,94 @@ function scheduleSequencer() {
     engine.nextNoteTime += stepDur;
     engine.currentStep = (engine.currentStep + 1) % 16;
   }
-
-  engine.timerID = setTimeout(scheduleSequencer, 25);
+  if (visualStepQueue.length > 64) visualStepQueue.splice(0, visualStepQueue.length - 64);
 }
 
+/**
+ * Minuterie du séquenceur. Elle tourne dans un Worker, que le navigateur
+ * ne ralentit pas quand l'onglet passe en arrière-plan ; à défaut, minuterie classique.
+ */
+const sequencerTicker = (() => {
+  const TICK_MS = 25;
+  let worker = null;
+  let fallbackId = null;
+  let running = false;
+
+  const startFallback = () => {
+    if (fallbackId === null) fallbackId = setInterval(scheduleSequencer, TICK_MS);
+  };
+
+  try {
+    const code = `let id=null;onmessage=function(e){if(e.data==='start'){if(id===null)id=setInterval(function(){postMessage(0)},${TICK_MS})}else{clearInterval(id);id=null}}`;
+    const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+    worker = new Worker(url);
+    worker.onmessage = scheduleSequencer;
+    worker.onerror = () => {
+      worker = null;
+      if (running) startFallback();
+    };
+  } catch (err) {
+    worker = null;
+  }
+
+  return {
+    start() {
+      running = true;
+      if (worker) worker.postMessage('start');
+      else startFallback();
+    },
+    stop() {
+      running = false;
+      if (worker) worker.postMessage('stop');
+      clearInterval(fallbackId);
+      fallbackId = null;
+    }
+  };
+})();
+
+// Au moment où l'onglet se cache, on programme tout de suite la suite
+document.addEventListener('visibilitychange', scheduleSequencer);
+
+let transportBusy = false;
+
 async function togglePlayStop() {
-  await engine.ensureAudio();
+  if (transportBusy) return;
+  transportBusy = true;
+  try {
+    // Ne reste pas bloqué si le navigateur tarde à donner le son
+    await Promise.race([engine.ensureAudio(), new Promise((resolve) => setTimeout(resolve, 400))]);
+  } finally {
+    transportBusy = false;
+  }
+  if (!engine.ctx) return;
+
   engine.isPlaying = !engine.isPlaying;
+  playStopBtn.setAttribute('aria-pressed', String(engine.isPlaying));
   if (engine.isPlaying) {
     engine.currentStep = 0;
     engine.nextNoteTime = engine.ctx.currentTime + 0.04;
-    playStopBtn.innerHTML = '■ STOP';
+    visualStepQueue = [];
+    playStopBtn.textContent = '■ STOP';
     playStopBtn.classList.remove('hw-btn-accent');
     playStopBtn.classList.add('hw-btn-dark');
     runLed.classList.add('on-red');
     scheduleSequencer();
+    sequencerTicker.start();
   } else {
-    clearTimeout(engine.timerID);
-    // Annule les notes déjà programmées, sinon un slide peut rester tenu après STOP
-    engine.vca.gain.cancelScheduledValues(engine.ctx.currentTime);
+    sequencerTicker.stop();
     visualStepQueue = [];
-    playStopBtn.innerHTML = '▶ PLAY';
+    playStopBtn.textContent = '▶ PLAY';
     playStopBtn.classList.add('hw-btn-accent');
     playStopBtn.classList.remove('hw-btn-dark');
     runLed.classList.remove('on-red');
-    document.querySelectorAll('.step-cell').forEach((c) => c.classList.remove('is-playing'));
-    engine.syncAllParams();
+    setPlayingStep(-1);
+    engine.silence();
   }
 }
 
 playStopBtn.addEventListener('click', togglePlayStop);
 
-// Tempo & Swing Controls
+// Tempo et swing
 tempoSlider.addEventListener('input', (e) => {
   engine.bpm = parseInt(e.target.value, 10);
   tempoReadout.textContent = engine.bpm;
@@ -766,13 +1030,13 @@ swingSlider.addEventListener('input', (e) => {
   swingReadout.textContent = `${engine.swing}%`;
 });
 
-// Smart Acid Generator (Minor / Phrygian Dominant Scales + Slides & Accents)
-document.getElementById('acidGenBtn').addEventListener('click', async () => {
-  await engine.ensureAudio();
+// ACID GEN : ligne aléatoire (gammes mineures / phrygienne dominante, slides et accents)
+document.getElementById('acidGenBtn').addEventListener('click', () => {
+  engine.ensureAudio();
   const scales = [
-    [0, 3, 5, 7, 10],       // Minor Pentatonic
-    [0, 1, 4, 5, 7, 8, 10], // Phrygian Dominant
-    [0, 2, 3, 5, 7, 8, 10]  // Natural Minor
+    [0, 3, 5, 7, 10],       // pentatonique mineure
+    [0, 1, 4, 5, 7, 8, 10], // phrygienne dominante
+    [0, 2, 3, 5, 7, 8, 10]  // mineure naturelle
   ];
   const scale = scales[Math.floor(Math.random() * scales.length)];
   const rootShift = [0, 5, 7, 3][Math.floor(Math.random() * 4)];
@@ -791,7 +1055,7 @@ document.getElementById('acidGenBtn').addEventListener('click', async () => {
   renderSequencerGrid();
 });
 
-// Built-in Preset Selector
+// Presets
 const presetSelect = document.getElementById('presetSelect');
 const savePresetBtn = document.getElementById('savePresetBtn');
 const copyPresetsBtn = document.getElementById('copyPresetsBtn');
@@ -804,7 +1068,7 @@ try {
   if (Array.isArray(stored)) {
     userPresets = userPresets.map((_, i) => {
       const p = stored[i];
-      return p && Array.isArray(p.pattern) && p.pattern.length === 16 && p.params ? p : null;
+      return p && Array.isArray(p.pattern) && p.pattern.length === 16 && p.pattern.every(Boolean) && p.params ? p : null;
     });
   }
 } catch (err) {
@@ -828,11 +1092,10 @@ function loadPreset(idx) {
   Object.entries(switchSetters).forEach(([key, set]) => set(preset.params[key]));
   engine.params.driveOn = preset.params.driveOn !== false;
   engine.params.delayOn = preset.params.delayOn !== false;
-  document.getElementById('driveLed').classList.toggle('on-red', engine.params.driveOn);
-  document.getElementById('delayLed').classList.toggle('on-amber', engine.params.delayOn);
-  tempoSlider.value = preset.bpm;
+  refreshBypassLeds();
+  if (Number.isFinite(preset.bpm)) tempoSlider.value = preset.bpm;
   tempoSlider.dispatchEvent(new Event('input'));
-  swingSlider.value = preset.swing;
+  if (Number.isFinite(preset.swing)) swingSlider.value = preset.swing;
   swingSlider.dispatchEvent(new Event('input'));
   engine.syncAllParams();
   renderSequencerGrid();
@@ -876,7 +1139,7 @@ copyPresetsBtn.addEventListener('click', async () => {
   }
 });
 
-// Clear Pattern
+// CLEAR : vide le motif
 document.getElementById('clearPatBtn').addEventListener('click', () => {
   pattern = Array.from({ length: 16 }, () => ({
     note: 0,
@@ -889,60 +1152,74 @@ document.getElementById('clearPatBtn').addEventListener('click', () => {
 });
 
 /* -------------------------------------------------------------------------
-   5. MINI-KEYBOARD LIVE PLAY & STEP NOTE ENTRY
+   5. CLAVIER : JEU EN DIRECT ET ÉCRITURE DES PAS
    ------------------------------------------------------------------------- */
 document.querySelectorAll('#miniKeyboard [data-semi]').forEach((keyEl) => {
-  const triggerKey = async (e) => {
+  // Un seul événement pour la souris et le doigt : la note ne part jamais deux fois
+  keyEl.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     const rawSemi = parseInt(keyEl.dataset.semi, 10);
     const note = rawSemi % 12;
     const octBonus = rawSemi >= 12 ? 1 : 0;
 
-    // Assign note to currently selected step & enable gate
-    const targetStep = pattern[selectedStepIndex];
+    // La note va dans le pas sélectionné, qui devient actif
+    const editedIdx = selectedStepIndex;
+    const targetStep = pattern[editedIdx];
     targetStep.note = note;
     if (octBonus > 0) targetStep.octave = 1;
     targetStep.gate = true;
 
-    await engine.playLiveNote(note, targetStep.octave);
+    engine.playLiveNote(note, targetStep.octave);
     lcdNote.textContent = `${NOTE_NAMES[note]}${2 + targetStep.octave}`;
 
-    // Auto-advance selected step for fast step-time programming
-    selectedStepIndex = (selectedStepIndex + 1) % 16;
-    renderSequencerGrid();
-  };
-
-  keyEl.addEventListener('mousedown', triggerKey);
-  keyEl.addEventListener('touchstart', triggerKey, { passive: false });
+    // La sélection avance toute seule pour écrire vite
+    updateStepCell(editedIdx);
+    selectStep((editedIdx + 1) % 16);
+  });
 });
 
 /* -------------------------------------------------------------------------
-   6. VISUAL ANIMATION LOOP (PLAYHEAD SYNC + REAL-TIME OSCILLOSCOPE)
+   6. AFFICHAGE : TÊTE DE LECTURE ET OSCILLOSCOPE
    ------------------------------------------------------------------------- */
+let scopeData = null;
+
+/** Donne à l'oscilloscope la vraie taille de l'écran (net sur téléphone) */
+function resizeScope() {
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(scopeCanvas.clientWidth * dpr));
+  const h = Math.max(1, Math.round(scopeCanvas.clientHeight * dpr));
+  if (scopeCanvas.width !== w || scopeCanvas.height !== h) {
+    scopeCanvas.width = w;
+    scopeCanvas.height = h;
+  }
+  return dpr;
+}
+
 function renderVisuals() {
-  // Sync sequencer playhead LEDs with audio clock
+  // Tête de lecture calée sur l'horloge audio
   if (engine.isPlaying && engine.ctx) {
     const now = engine.ctx.currentTime;
+    let last = null;
     while (visualStepQueue.length && visualStepQueue[0].time <= now) {
-      const item = visualStepQueue.shift();
-      const s = pattern[item.step];
-      lcdStep.textContent = String(item.step + 1).padStart(2, '0');
+      last = visualStepQueue.shift();
+    }
+    if (last) {
+      const s = pattern[last.step];
+      lcdStep.textContent = String(last.step + 1).padStart(2, '0');
       lcdNote.textContent = s.gate ? `${NOTE_NAMES[s.note]}${2 + s.octave}` : '---';
-
-      document.querySelectorAll('.step-cell').forEach((cell, idx) => {
-        cell.classList.toggle('is-playing', idx === item.step);
-      });
+      setPlayingStep(last.step);
     }
   }
 
-  // Draw Oscilloscope waveform
+  // Oscilloscope
+  const dpr = resizeScope();
   const w = scopeCanvas.width;
   const h = scopeCanvas.height;
   scopeCtx.clearRect(0, 0, w, h);
 
-  // Subtle grid line
   scopeCtx.strokeStyle = 'rgba(75, 245, 122, 0.16)';
-  scopeCtx.lineWidth = 1;
+  scopeCtx.lineWidth = dpr;
   scopeCtx.beginPath();
   scopeCtx.moveTo(0, h / 2);
   scopeCtx.lineTo(w, h / 2);
@@ -950,20 +1227,18 @@ function renderVisuals() {
 
   if (engine.analyser) {
     const bufferLen = engine.analyser.frequencyBinCount;
-    const dataArray = new Uint8Array(bufferLen);
-    engine.analyser.getByteTimeDomainData(dataArray);
+    if (!scopeData || scopeData.length !== bufferLen) scopeData = new Uint8Array(bufferLen);
+    engine.analyser.getByteTimeDomainData(scopeData);
 
     scopeCtx.strokeStyle = '#4bf57a';
-    scopeCtx.lineWidth = 1.6;
+    scopeCtx.lineWidth = 1.6 * dpr;
+    scopeCtx.lineJoin = 'round';
     scopeCtx.beginPath();
-    const sliceWidth = w / bufferLen;
-    let x = 0;
+    const sliceWidth = w / (bufferLen - 1);
     for (let i = 0; i < bufferLen; i++) {
-      const v = dataArray[i] / 128.0;
-      const y = (v * h) / 2;
-      if (i === 0) scopeCtx.moveTo(x, y);
-      else scopeCtx.lineTo(x, y);
-      x += sliceWidth;
+      const y = (scopeData[i] / 255) * h;
+      if (i === 0) scopeCtx.moveTo(0, y);
+      else scopeCtx.lineTo(i * sliceWidth, y);
     }
     scopeCtx.stroke();
   }
@@ -971,7 +1246,7 @@ function renderVisuals() {
   requestAnimationFrame(renderVisuals);
 }
 
-// Initialize UI on Load
+// Mise en route
 window.addEventListener('DOMContentLoaded', () => {
   presetSelect.value = '0'; // certains navigateurs restaurent l'ancien choix
   refreshPresetLabels();

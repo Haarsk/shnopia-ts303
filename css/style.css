@@ -395,7 +395,36 @@ select.hw-select {
   cursor: pointer;
 }
 
+/* Menus de note et d'octave des pas : sans la flèche du navigateur, qui mangeait
+   la moitié de la case et coupait le texte (« OCT +1 », « A# ») */
+.step-cell { min-width: 0; }
+.step-cell select.hw-select {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: none;
+  padding: 2px 0;
+  text-align: center;
+  text-align-last: center;
+  letter-spacing: -0.02em;
+}
+
+/* Repère visible quand on se déplace au clavier */
+.knob-body:focus { outline: none; }
+.knob-body:focus-visible,
+.hw-switch:focus-visible,
+.hw-btn:focus-visible,
+.mini-flag:focus-visible,
+select.hw-select:focus-visible {
+  outline: 2px solid #d97706;
+  outline-offset: 2px;
+}
+
 /* Le sélecteur à 4 positions débordait de son module sur téléphone */
 #delayDivSwitch .hw-switch-opt { padding: 3px 4px; }
 
 [hidden] { display: none !important; }
+
+/* Format TÉL sur grand écran : 8 cases étroites par rangée, texte un peu plus petit */
+@media (min-width: 640px) {
+  .chassis-mobile .step-cell select.hw-select { font-size: 8px; }
+}

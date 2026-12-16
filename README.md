@@ -17,9 +17,16 @@ Synthé de basse acid et séquenceur 16 pas, jouable directement dans le navigat
 ## Jouer
 
 1. Appuie sur **PLAY** : le navigateur n'active le son qu'après un premier geste.
-2. Tourne les potards en glissant vers le haut ou le bas, ou à la molette.
+2. Tourne les potards en glissant vers le haut ou le bas, à la molette, ou au clavier : touche Tab pour passer de l'un à l'autre, flèches pour régler finement, Page haut / Page bas pour les grands pas.
 3. Pour écrire une ligne, clique sur un pas puis sur une touche du clavier. La sélection avance toute seule.
 4. Le bouton **MODE** bascule entre le format téléphone et le rack large.
+5. Sur un interrupteur à plusieurs positions (SYNC TIME, LFO SHAPE), clique directement sur la position voulue.
+
+## Le son
+
+- **OUTPUT** est un vrai volume : il agit après le compresseur. La sortie ne dépasse jamais le maximum, même avec résonance, drive et accent à fond, donc plus d'écrêtage.
+- Le **LFO vers le filtre** balaie en intervalles (jusqu'à 2 octaves de part et d'autre du CUTOFF).
+- Le séquenceur garde le tempo quand l'onglet passe en arrière-plan sur ordinateur. Sur téléphone, le système peut couper le son d'une page cachée : il reprend au retour sur la page.
 
 ## Presets
 
