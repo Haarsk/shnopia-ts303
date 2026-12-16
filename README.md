@@ -7,7 +7,7 @@ Synthé de basse acid et séquenceur 16 pas, jouable directement dans le navigat
 ## Ce qu'il y a dedans
 
 - **Séquenceur 16 pas** : note, octave, gate, accent et slide par pas, tempo de 60 à 200 BPM, swing
-- **4 motifs prêts à jouer** et un générateur aléatoire **ACID GEN**
+- **4 presets prêts à jouer** (pas, son, tempo, swing) et un générateur aléatoire **ACID GEN**
 - **VCO + sub-oscillateur** : dent de scie ou carré, sub à -1 ou -2 octaves
 - **Filtre résonant 24 dB** avec enveloppe, accent et slide
 - **LFO** vers le filtre ou la hauteur
@@ -45,4 +45,5 @@ npm run build:css
 | `index.html` | La façade du synthé |
 | `css/style.css` | Le look : aluminium, potards, LED |
 | `css/tailwind.css` | Mise en page, fichier généré |
+| `js/presets.js` | Les 4 presets par défaut |
 | `js/app.js` | Moteur audio (Web Audio), séquenceur et interface |

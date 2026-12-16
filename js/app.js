@@ -36,85 +36,6 @@
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
-/** Built-in Classic Acid Patterns */
-const PRESET_PATTERNS = [
-  // Pattern 1: Shnopia Acid
-  [
-    { note: 0, octave: 0, gate: true, accent: true, slide: false },
-    { note: 0, octave: 0, gate: true, accent: false, slide: true },
-    { note: 0, octave: 1, gate: true, accent: true, slide: false },
-    { note: 7, octave: 0, gate: true, accent: false, slide: false },
-    { note: 10, octave: 0, gate: true, accent: false, slide: true },
-    { note: 0, octave: 1, gate: true, accent: true, slide: false },
-    { note: 3, octave: 0, gate: true, accent: false, slide: false },
-    { note: 0, octave: 0, gate: false, accent: false, slide: false },
-    { note: 0, octave: 0, gate: true, accent: true, slide: false },
-    { note: 5, octave: 0, gate: true, accent: false, slide: true },
-    { note: 7, octave: 0, gate: true, accent: true, slide: false },
-    { note: 10, octave: 0, gate: true, accent: false, slide: true },
-    { note: 0, octave: 1, gate: true, accent: true, slide: false },
-    { note: 7, octave: 0, gate: true, accent: false, slide: false },
-    { note: 3, octave: 0, gate: true, accent: true, slide: true },
-    { note: 2, octave: 0, gate: true, accent: false, slide: false }
-  ],
-  // Pattern 2: Phuture 303
-  [
-    { note: 0, octave: -1, gate: true, accent: true, slide: false },
-    { note: 0, octave: 0, gate: true, accent: false, slide: true },
-    { note: 3, octave: 0, gate: true, accent: false, slide: false },
-    { note: 0, octave: -1, gate: true, accent: true, slide: false },
-    { note: 7, octave: 0, gate: true, accent: false, slide: true },
-    { note: 6, octave: 0, gate: true, accent: true, slide: false },
-    { note: 3, octave: 0, gate: true, accent: false, slide: false },
-    { note: 0, octave: 0, gate: true, accent: false, slide: true },
-    { note: 0, octave: 1, gate: true, accent: true, slide: false },
-    { note: 10, octave: 0, gate: true, accent: false, slide: false },
-    { note: 7, octave: 0, gate: true, accent: false, slide: true },
-    { note: 3, octave: 0, gate: true, accent: true, slide: false },
-    { note: 0, octave: 0, gate: true, accent: false, slide: false },
-    { note: 0, octave: -1, gate: false, accent: false, slide: false },
-    { note: 10, octave: -1, gate: true, accent: true, slide: true },
-    { note: 0, octave: 0, gate: true, accent: false, slide: false }
-  ],
-  // Pattern 3: Carcalotte Squelch
-  [
-    { note: 5, octave: 0, gate: true, accent: true, slide: true },
-    { note: 5, octave: 1, gate: true, accent: true, slide: false },
-    { note: 8, octave: 0, gate: true, accent: false, slide: false },
-    { note: 5, octave: 0, gate: true, accent: false, slide: true },
-    { note: 0, octave: 1, gate: true, accent: true, slide: false },
-    { note: 10, octave: 0, gate: true, accent: false, slide: true },
-    { note: 8, octave: 0, gate: true, accent: true, slide: false },
-    { note: 3, octave: 0, gate: true, accent: false, slide: false },
-    { note: 5, octave: -1, gate: true, accent: true, slide: false },
-    { note: 5, octave: 0, gate: true, accent: false, slide: true },
-    { note: 7, octave: 0, gate: true, accent: false, slide: false },
-    { note: 8, octave: 0, gate: true, accent: true, slide: true },
-    { note: 0, octave: 1, gate: true, accent: true, slide: false },
-    { note: 5, octave: 0, gate: false, accent: false, slide: false },
-    { note: 3, octave: 0, gate: true, accent: true, slide: true },
-    { note: 5, octave: 0, gate: true, accent: false, slide: false }
-  ],
-  // Pattern 4: Sub Hypno
-  [
-    { note: 0, octave: -1, gate: true, accent: true, slide: false },
-    { note: 0, octave: -1, gate: true, accent: false, slide: false },
-    { note: 0, octave: 0, gate: true, accent: true, slide: true },
-    { note: 1, octave: 0, gate: true, accent: false, slide: false },
-    { note: 0, octave: -1, gate: true, accent: false, slide: false },
-    { note: 7, octave: -1, gate: true, accent: true, slide: true },
-    { note: 8, octave: -1, gate: true, accent: false, slide: false },
-    { note: 0, octave: 0, gate: true, accent: true, slide: false },
-    { note: 0, octave: -1, gate: true, accent: false, slide: false },
-    { note: 0, octave: -1, gate: true, accent: false, slide: true },
-    { note: 5, octave: 0, gate: true, accent: true, slide: false },
-    { note: 3, octave: 0, gate: true, accent: false, slide: true },
-    { note: 1, octave: 0, gate: true, accent: true, slide: false },
-    { note: 0, octave: 0, gate: true, accent: false, slide: false },
-    { note: 10, octave: -1, gate: true, accent: true, slide: true },
-    { note: 11, octave: -1, gate: true, accent: false, slide: true }
-  ]
-];
 
 /**
  * Web Audio API DSP Engine for SHNOPIA TS303
@@ -465,7 +386,7 @@ class TS303Engine {
 const engine = new TS303Engine();
 
 /** @type {StepData[]} */
-let pattern = JSON.parse(JSON.stringify(PRESET_PATTERNS[0]));
+let pattern = JSON.parse(JSON.stringify(DEFAULT_PRESETS[0].pattern));
 let selectedStepIndex = 0;
 let isDesktopMode = false;
 let visualStepQueue = [];
@@ -873,7 +794,7 @@ const savePresetBtn = document.getElementById('savePresetBtn');
 const copyPresetsBtn = document.getElementById('copyPresetsBtn');
 const PRESET_STORAGE_KEY = 'shnopia-ts303-presets';
 
-/** 4 emplacements : null = motif d'usine, sinon { pattern, params, bpm, swing } */
+/** 4 emplacements : null = preset par défaut, sinon { pattern, params, bpm, swing } */
 let userPresets = [null, null, null, null];
 try {
   const stored = JSON.parse(localStorage.getItem(PRESET_STORAGE_KEY));
@@ -895,24 +816,22 @@ function refreshPresetLabels() {
 }
 
 function loadPreset(idx) {
-  const saved = userPresets[idx];
-  pattern = JSON.parse(JSON.stringify(saved ? saved.pattern : PRESET_PATTERNS[idx]));
-  if (saved) {
-    document.querySelectorAll('.knob-wrap').forEach((wrap) => {
-      const val = saved.params[wrap.dataset.param];
-      if (Number.isFinite(val)) wrap.setKnobValue(val);
-    });
-    Object.entries(switchSetters).forEach(([key, set]) => set(saved.params[key]));
-    engine.params.driveOn = saved.params.driveOn !== false;
-    engine.params.delayOn = saved.params.delayOn !== false;
-    document.getElementById('driveLed').classList.toggle('on-red', engine.params.driveOn);
-    document.getElementById('delayLed').classList.toggle('on-amber', engine.params.delayOn);
-    tempoSlider.value = saved.bpm;
-    tempoSlider.dispatchEvent(new Event('input'));
-    swingSlider.value = saved.swing;
-    swingSlider.dispatchEvent(new Event('input'));
-    engine.syncAllParams();
-  }
+  const preset = userPresets[idx] || DEFAULT_PRESETS[idx];
+  pattern = JSON.parse(JSON.stringify(preset.pattern));
+  document.querySelectorAll('.knob-wrap').forEach((wrap) => {
+    const val = preset.params[wrap.dataset.param];
+    if (Number.isFinite(val)) wrap.setKnobValue(val);
+  });
+  Object.entries(switchSetters).forEach(([key, set]) => set(preset.params[key]));
+  engine.params.driveOn = preset.params.driveOn !== false;
+  engine.params.delayOn = preset.params.delayOn !== false;
+  document.getElementById('driveLed').classList.toggle('on-red', engine.params.driveOn);
+  document.getElementById('delayLed').classList.toggle('on-amber', engine.params.delayOn);
+  tempoSlider.value = preset.bpm;
+  tempoSlider.dispatchEvent(new Event('input'));
+  swingSlider.value = preset.swing;
+  swingSlider.dispatchEvent(new Event('input'));
+  engine.syncAllParams();
   renderSequencerGrid();
 }
 
