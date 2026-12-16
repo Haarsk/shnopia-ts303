@@ -76,24 +76,24 @@ const DEFAULT_PRESETS = [
   {
     bpm: 132,
     swing: 8,
-    params: { waveform: 'sawtooth', tune: 0, subOctave: 1, subLevel: 0.35, cutoff: 620, resonance: 11.5, envMod: 2600, decay: 0.34, accent: 0.7, glide: 0.065, hold: false, lfoWave: 'sine', lfoRate: 2.4, lfoDepth: 0, lfoTarget: 'cutoff', driveOn: true, drive: 0.32, driveMix: 0.55, delayOn: true, delayDiv: 0.75, delayFb: 0.38, delayMix: 0.26, masterVol: 0.78 },
+    params: { waveform: 'sawtooth', tune: 0, subOctave: 1, subLevel: 0.35, cutoff: 132.5853705816063, resonance: 0.6653846153846148, envMod: 1519.9999999999998, decay: 0.29261538461538444, accent: 0.7, glide: 0.14607692307692308, hold: false, lfoWave: 'sine', lfoRate: 2.4, lfoDepth: 0, lfoTarget: 'cutoff', driveOn: true, drive: 0.32, driveMix: 0.55, delayOn: true, delayDiv: 0.75, delayFb: 0.38, delayMix: 0.26, masterVol: 0.78 },
     pattern: [
-      { note: 0, octave: -1, gate: true, accent: true, slide: false },
-      { note: 0, octave: -1, gate: true, accent: false, slide: false },
-      { note: 0, octave: 0, gate: true, accent: true, slide: true },
-      { note: 1, octave: 0, gate: true, accent: false, slide: false },
-      { note: 0, octave: -1, gate: true, accent: false, slide: false },
-      { note: 7, octave: -1, gate: true, accent: true, slide: true },
-      { note: 8, octave: -1, gate: true, accent: false, slide: false },
-      { note: 0, octave: 0, gate: true, accent: true, slide: false },
-      { note: 0, octave: -1, gate: true, accent: false, slide: false },
-      { note: 0, octave: -1, gate: true, accent: false, slide: true },
-      { note: 5, octave: 0, gate: true, accent: true, slide: false },
-      { note: 3, octave: 0, gate: true, accent: false, slide: true },
-      { note: 1, octave: 0, gate: true, accent: true, slide: false },
+      { note: 8, octave: 0, gate: true, accent: true, slide: false },
       { note: 0, octave: 0, gate: true, accent: false, slide: false },
-      { note: 10, octave: -1, gate: true, accent: true, slide: true },
-      { note: 11, octave: -1, gate: true, accent: false, slide: true }
+      { note: 8, octave: 1, gate: true, accent: false, slide: false },
+      { note: 3, octave: 0, gate: true, accent: true, slide: true },
+      { note: 3, octave: 0, gate: true, accent: true, slide: true },
+      { note: 5, octave: 1, gate: true, accent: false, slide: false },
+      { note: 8, octave: 0, gate: true, accent: true, slide: false },
+      { note: 11, octave: -1, gate: false, accent: false, slide: false },
+      { note: 3, octave: 1, gate: true, accent: true, slide: false },
+      { note: 3, octave: 0, gate: true, accent: true, slide: true },
+      { note: 11, octave: 0, gate: true, accent: false, slide: true },
+      { note: 2, octave: -1, gate: false, accent: false, slide: false },
+      { note: 8, octave: 0, gate: true, accent: true, slide: false },
+      { note: 8, octave: -1, gate: false, accent: false, slide: false },
+      { note: 8, octave: 0, gate: true, accent: false, slide: false },
+      { note: 3, octave: 1, gate: true, accent: true, slide: false }
     ]
   }
 ];
