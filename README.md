@@ -21,7 +21,11 @@ Synthé de basse acid et séquenceur 16 pas, jouable directement dans le navigat
 3. Pour écrire une ligne, clique sur un pas puis sur une touche du clavier. La sélection avance toute seule.
 4. Le bouton **MODE** bascule entre le format téléphone et le rack large.
 
-Un motif modifié n'est pas enregistré : il disparaît quand la page est rechargée.
+## Presets
+
+**SAVE** mémorise les 16 pas, tous les réglages du son, le tempo et le swing dans le PAT affiché, en remplaçant ce qu'il contenait.
+Les presets restent dans le navigateur de l'appareil utilisé. Ce qui n'est pas enregistré disparaît quand on change de PAT ou qu'on recharge la page.
+Quand les 4 PAT sont enregistrés, **COPIER LES 4** les met dans le presse-papiers.
 
 ## Lancer en local
 

@@ -566,6 +566,13 @@ document.querySelectorAll('.knob-wrap').forEach((wrap) => {
     engine.syncAllParams();
   };
 
+  // Utilisé au chargement d'un preset
+  wrap.setKnobValue = (val) => {
+    currentVal = Math.max(min, Math.min(max, val));
+    engine.params[param] = currentVal;
+    updateKnobVisual(wrap, currentVal);
+  };
+
   const getCurrentNorm = () => {
     if (isExp) return Math.log(currentVal / min) / Math.log(max / min);
     return (currentVal - min) / (max - min);
@@ -617,9 +624,20 @@ document.querySelectorAll('.knob-wrap').forEach((wrap) => {
 /* -------------------------------------------------------------------------
    3. MULTI-POSITION HARDWARE SWITCHES & BYPASS LEDS
    ------------------------------------------------------------------------- */
+const switchSetters = {};
+
 function bindHardwareSwitch(id, paramKey, parseFn, onChange) {
   const el = document.getElementById(id);
   const opts = Array.from(el.querySelectorAll('.hw-switch-opt'));
+  // Utilisé au chargement d'un preset
+  switchSetters[paramKey] = (val) => {
+    const target = opts.find((o) => parseFn(o.dataset.val) === val);
+    if (!target) return;
+    opts.forEach((o) => o.classList.remove('active', 'active-amber'));
+    target.classList.add(id === 'holdSwitch' && val ? 'active-amber' : 'active');
+    engine.params[paramKey] = val;
+    if (onChange) onChange(val);
+  };
   el.addEventListener('click', () => {
     engine.ensureAudio();
     const activeIdx = opts.findIndex((o) => o.classList.contains('active') || o.classList.contains('active-amber'));
@@ -850,10 +868,90 @@ document.getElementById('acidGenBtn').addEventListener('click', async () => {
 });
 
 // Built-in Preset Selector
-document.getElementById('presetSelect').addEventListener('change', (e) => {
-  const idx = parseInt(e.target.value, 10);
-  pattern = JSON.parse(JSON.stringify(PRESET_PATTERNS[idx]));
+const presetSelect = document.getElementById('presetSelect');
+const savePresetBtn = document.getElementById('savePresetBtn');
+const copyPresetsBtn = document.getElementById('copyPresetsBtn');
+const PRESET_STORAGE_KEY = 'shnopia-ts303-presets';
+
+/** 4 emplacements : null = motif d'usine, sinon { pattern, params, bpm, swing } */
+let userPresets = [null, null, null, null];
+try {
+  const stored = JSON.parse(localStorage.getItem(PRESET_STORAGE_KEY));
+  if (Array.isArray(stored)) {
+    userPresets = userPresets.map((_, i) => {
+      const p = stored[i];
+      return p && Array.isArray(p.pattern) && p.pattern.length === 16 && p.params ? p : null;
+    });
+  }
+} catch (err) {
+  console.warn('Presets enregistrés illisibles', err);
+}
+
+function refreshPresetLabels() {
+  userPresets.forEach((p, i) => {
+    if (p) presetSelect.options[i].textContent = `PAT ${i + 1}: PERSO ✓`;
+  });
+  copyPresetsBtn.hidden = !userPresets.every(Boolean);
+}
+
+function loadPreset(idx) {
+  const saved = userPresets[idx];
+  pattern = JSON.parse(JSON.stringify(saved ? saved.pattern : PRESET_PATTERNS[idx]));
+  if (saved) {
+    document.querySelectorAll('.knob-wrap').forEach((wrap) => {
+      const val = saved.params[wrap.dataset.param];
+      if (Number.isFinite(val)) wrap.setKnobValue(val);
+    });
+    Object.entries(switchSetters).forEach(([key, set]) => set(saved.params[key]));
+    engine.params.driveOn = saved.params.driveOn !== false;
+    engine.params.delayOn = saved.params.delayOn !== false;
+    document.getElementById('driveLed').classList.toggle('on-red', engine.params.driveOn);
+    document.getElementById('delayLed').classList.toggle('on-amber', engine.params.delayOn);
+    tempoSlider.value = saved.bpm;
+    tempoSlider.dispatchEvent(new Event('input'));
+    swingSlider.value = saved.swing;
+    swingSlider.dispatchEvent(new Event('input'));
+    engine.syncAllParams();
+  }
   renderSequencerGrid();
+}
+
+function flashButton(btn, text, normalText) {
+  btn.textContent = text;
+  clearTimeout(btn.flashTimer);
+  btn.flashTimer = setTimeout(() => { btn.textContent = normalText; }, 1400);
+}
+
+presetSelect.addEventListener('change', () => loadPreset(parseInt(presetSelect.value, 10)));
+
+// SAVE : mémorise tout dans le PAT affiché
+savePresetBtn.addEventListener('click', () => {
+  const idx = parseInt(presetSelect.value, 10);
+  const next = userPresets.slice();
+  next[idx] = JSON.parse(JSON.stringify({
+    pattern,
+    params: engine.params,
+    bpm: engine.bpm,
+    swing: engine.swing
+  }));
+  try {
+    localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(next));
+  } catch (err) {
+    flashButton(savePresetBtn, 'ERREUR', 'SAVE');
+    return;
+  }
+  userPresets = next;
+  refreshPresetLabels();
+  flashButton(savePresetBtn, `✓ PAT ${idx + 1}`, 'SAVE');
+});
+
+copyPresetsBtn.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(userPresets));
+    flashButton(copyPresetsBtn, '✓ COPIÉ', 'COPIER LES 4');
+  } catch (err) {
+    flashButton(copyPresetsBtn, 'ERREUR', 'COPIER LES 4');
+  }
 });
 
 // Clear Pattern
@@ -953,6 +1051,8 @@ function renderVisuals() {
 
 // Initialize UI on Load
 window.addEventListener('DOMContentLoaded', () => {
-  renderSequencerGrid();
+  presetSelect.value = '0'; // certains navigateurs restaurent l'ancien choix
+  refreshPresetLabels();
+  loadPreset(0);
   requestAnimationFrame(renderVisuals);
 });

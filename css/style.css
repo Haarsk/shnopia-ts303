@@ -397,3 +397,5 @@ select.hw-select {
 
 /* Le sélecteur à 4 positions débordait de son module sur téléphone */
 #delayDivSwitch .hw-switch-opt { padding: 3px 4px; }
+
+[hidden] { display: none !important; }
