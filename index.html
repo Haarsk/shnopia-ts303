@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=5" />
-  <link rel="stylesheet" href="css/tailwind.css?v=5" />
+  <link rel="stylesheet" href="css/style.css?v=6" />
+  <link rel="stylesheet" href="css/tailwind.css?v=6" />
 </head>
 <body>
 
@@ -45,7 +45,7 @@
     <!-- HAND-ENGRAVED METALLIC SIGNATURE "To Yenkov" -->
     <div class="my-2.5 flex flex-col sm:flex-row items-center justify-between gap-2">
       <!-- Authentic Hand-Chiseled Calligraphic Engraving on Brushed Aluminum -->
-      <div class="engraving-plate w-full sm:w-auto flex-1 flex items-center justify-center overflow-hidden" aria-label="Gravure artisanale dans le métal : To Yenkov">
+      <div class="engraving-plate w-full sm:w-auto flex-1 flex items-center justify-center overflow-hidden" aria-label="Gravure artisanale dans le métal : To Yenkov from Pantin">
         <svg viewBox="0 0 540 96" class="w-full max-w-[420px] h-[58px] sm:h-[66px]" role="img">
           <defs>
             <!-- Chiseled V-Groove Bevel & Specular Metallic Filter -->
@@ -82,36 +82,38 @@
             <path d="M 432,12 L 444,9 M 446,14 L 458,11" stroke-width="1" />
           </g>
 
-          <!-- Hand-Engraved Calligraphic Script: "To Yenkov" -->
+          <!-- Hand-Engraved Calligraphic Script: "To Yenkov from Pantin" (textLength : la largeur reste la même quelle que soit la police) -->
           <g filter="url(#metalChisel)">
             <!-- Engraved inner groove stroke + serif calligraphy -->
             <text
-              x="266"
-              y="62"
+              x="262"
+              y="56"
               text-anchor="middle"
+              textLength="364"
+              lengthAdjust="spacingAndGlyphs"
               font-family="'Snell Roundhand', 'Brush Script MT', 'Apple Chancery', 'Monotype Corsiva', Georgia, serif"
               font-style="italic"
               font-weight="700"
-              font-size="52"
-              letter-spacing="1.5"
+              font-size="37"
               fill="url(#cutWallGrad)"
               stroke="#20242a"
               stroke-width="0.9"
-            >To Yenkov</text>
+            >To Yenkov from Pantin</text>
             <!-- Fine bright specular center line simulating the sharp tip of the engraver's graver -->
             <text
-              x="266.4"
-              y="62.4"
+              x="262.4"
+              y="56.4"
               text-anchor="middle"
+              textLength="364"
+              lengthAdjust="spacingAndGlyphs"
               font-family="'Snell Roundhand', 'Brush Script MT', 'Apple Chancery', 'Monotype Corsiva', Georgia, serif"
               font-style="italic"
               font-weight="700"
-              font-size="52"
-              letter-spacing="1.5"
+              font-size="37"
               fill="none"
               stroke="rgba(255,255,255,0.42)"
               stroke-width="0.45"
-            >To Yenkov</text>
+            >To Yenkov from Pantin</text>
           </g>
         </svg>
       </div>
@@ -129,7 +131,7 @@
             <span id="lcdBpm">132</span> BPM • <span id="lcdWave">SAW</span>
           </div>
         </div>
-        <canvas id="scopeCanvas" class="w-[105px] h-[34px] rounded bg-black/40 border border-emerald-500/20"></canvas>
+        <canvas id="scopeCanvas" aria-hidden="true" class="w-[105px] h-[34px] rounded bg-black/40 border border-emerald-500/20"></canvas>
       </div>
     </div>
 
@@ -165,12 +167,12 @@
       <div class="flex items-center justify-around gap-3 bg-black/10 rounded-lg p-2 mb-2.5 border border-black/15">
         <div class="flex items-center gap-2 flex-1 max-w-[230px]">
           <span class="text-[9px] font-extrabold tracking-wider">TEMPO</span>
-          <input id="tempoSlider" type="range" min="60" max="200" value="132" class="w-full accent-amber-600 cursor-pointer" />
+          <input id="tempoSlider" type="range" aria-label="Tempo en BPM" min="60" max="200" value="132" class="w-full accent-amber-600 cursor-pointer" />
           <span id="tempoReadout" class="knob-value min-w-[46px] text-center">132</span>
         </div>
         <div class="flex items-center gap-2 flex-1 max-w-[210px]">
           <span class="text-[9px] font-extrabold tracking-wider">SWING</span>
-          <input id="swingSlider" type="range" min="0" max="50" value="8" class="w-full accent-amber-600 cursor-pointer" />
+          <input id="swingSlider" type="range" aria-label="Swing" min="0" max="50" value="8" class="w-full accent-amber-600 cursor-pointer" />
           <span id="swingReadout" class="knob-value min-w-[36px] text-center">8%</span>
         </div>
       </div>
@@ -306,7 +308,7 @@
         </div>
         <div class="flex items-center justify-around gap-2 flex-wrap">
           <div class="flex flex-col items-center gap-1">
-            <div class="hw-switch" id="lfoWaveSwitch" role="button" tabindex="0">
+            <div class="hw-switch" id="lfoWaveSwitch" role="button" tabindex="0" aria-label="Forme du LFO">
               <span class="hw-switch-opt active" data-val="sine">SIN</span>
               <span class="hw-switch-opt" data-val="triangle">TRI</span>
               <span class="hw-switch-opt" data-val="square">SQR</span>
@@ -327,7 +329,7 @@
           </div>
 
           <div class="flex flex-col items-center gap-1">
-            <div class="hw-switch" id="lfoTargetSwitch" role="button" tabindex="0">
+            <div class="hw-switch" id="lfoTargetSwitch" role="button" tabindex="0" aria-label="Cible du LFO">
               <span class="hw-switch-opt active" data-val="cutoff">VCF</span>
               <span class="hw-switch-opt" data-val="pitch">VCO</span>
             </div>
@@ -341,10 +343,10 @@
         <div class="module-header">
           <span>05 // DRIVE • SYNC DELAY • MASTER</span>
           <div class="flex items-center gap-2">
-            <button id="driveBypassBtn" class="flex items-center gap-1 text-[9px] font-extrabold bg-black/10 px-1.5 py-0.5 rounded border border-black/20">
+            <button id="driveBypassBtn" aria-label="Overdrive" class="flex items-center gap-1 text-[9px] font-extrabold bg-black/10 px-1.5 py-0.5 rounded border border-black/20">
               <span class="led on-red" id="driveLed"></span> DRV
             </button>
-            <button id="delayBypassBtn" class="flex items-center gap-1 text-[9px] font-extrabold bg-black/10 px-1.5 py-0.5 rounded border border-black/20">
+            <button id="delayBypassBtn" aria-label="Delay" class="flex items-center gap-1 text-[9px] font-extrabold bg-black/10 px-1.5 py-0.5 rounded border border-black/20">
               <span class="led on-amber" id="delayLed"></span> DLY
             </button>
           </div>
@@ -363,7 +365,7 @@
 
           <!-- Delay Sync Division -->
           <div class="flex flex-col items-center gap-1">
-            <div class="hw-switch" id="delayDivSwitch" role="button" tabindex="0">
+            <div class="hw-switch" id="delayDivSwitch" role="button" tabindex="0" aria-label="Durée du delay">
               <span class="hw-switch-opt" data-val="0.25">1/16</span>
               <span class="hw-switch-opt" data-val="0.5">1/8</span>
               <span class="hw-switch-opt active" data-val="0.75">3/16</span>
@@ -402,7 +404,7 @@
 
   </main>
 
-  <script src="js/presets.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/presets.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
 </body>
 </html>
