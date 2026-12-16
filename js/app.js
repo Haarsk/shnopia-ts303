@@ -739,6 +739,9 @@ async function togglePlayStop() {
     scheduleSequencer();
   } else {
     clearTimeout(engine.timerID);
+    // Annule les notes déjà programmées, sinon un slide peut rester tenu après STOP
+    engine.vca.gain.cancelScheduledValues(engine.ctx.currentTime);
+    visualStepQueue = [];
     playStopBtn.innerHTML = '▶ PLAY';
     playStopBtn.classList.add('hw-btn-accent');
     playStopBtn.classList.remove('hw-btn-dark');
