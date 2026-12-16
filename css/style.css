@@ -428,3 +428,71 @@ select.hw-select:focus-visible {
 @media (min-width: 640px) {
   .chassis-mobile .step-cell select.hw-select { font-size: 8px; }
 }
+
+
+/* =========================================================================
+   STYLE YENKOV : façade alu brossé, plaque gravée (Pantin / Marseille),
+   panneaux sombres, jaune acide et rouge couchant. Même famille que le
+   Shnopia Voice Tune Pro.
+   ========================================================================= */
+:root { --yk-ac: #d8ff2e; --yk-red: #ff6a45; --yk-mint: #5fe3a1; --yk-dk: #151a18; --yk-tx: #f3f5ee; --yk-mu: #a9b3aa; }
+body { background: radial-gradient(circle at 50% 20%, #232a27 0%, #0c0f0e 100%); }
+#chassis { container: chassis / inline-size; }
+#chassis .font-extrabold.text-neutral-900 { font-family: Unbounded, 'Arial Black', sans-serif; font-weight: 700; letter-spacing: -0.02em; text-shadow: 0 1px 0 rgba(255,255,255,.65); }
+#chassis .text-amber-700 { color: var(--yk-red); }
+
+/* Plaque gravée */
+.yk-row { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.plate { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 16px 30px; border-radius: 8px; border: 1px solid #858c86; background: repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 1px, transparent 1px 4px), linear-gradient(170deg, #e9ebe5, #c3c8c1 55%, #d6dad3); box-shadow: inset 0 1px 0 #fff, 0 2px 0 #8d948e; }
+.plate i { position: absolute; width: 13px; height: 13px; border-radius: 50%; background: linear-gradient(35deg, transparent 44%, #3d4540 44% 56%, transparent 56%), linear-gradient(#f4f5f1, #969d97); border: 1px solid #757c76; }
+.plate i:nth-of-type(1) { left: 10px; top: 10px; } .plate i:nth-of-type(2) { right: 10px; top: 10px; }
+.plate i:nth-of-type(3) { left: 10px; bottom: 10px; } .plate i:nth-of-type(4) { right: 10px; bottom: 10px; }
+.plate p { margin: 0; text-align: center; font: 900 clamp(28px, 11cqw, 52px)/1 Unbounded, 'Arial Black', sans-serif; letter-spacing: -0.03em; color: #2b322e; text-shadow: 0 2px 0 rgba(255,255,255,.95), 0 -1px 1px rgba(0,0,0,.5); }
+.plate p small { display: block; font-size: .3em; letter-spacing: 0; margin: 0 0 .25em .08em; }
+.plate p small.fr { margin: .3em 0 0 .08em; }
+.plate svg { width: 100%; height: auto; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@container chassis (min-width: 700px) {
+  .yk-row { flex-direction: row; align-items: stretch; }
+  .yk-row .lcd-screen { width: 235px; flex: none; }
+  .plate { flex: 1; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 12px 34px; }
+  .plate p { font-size: clamp(26px, 4.6cqw, 50px); }
+  .plate svg { flex: 1 1 0; width: auto; max-width: 330px; }
+}
+
+/* Panneaux sombres */
+.hw-module { background: linear-gradient(180deg, #1a1f1d 0%, #101413 100%); border: 1px solid #2b322e; box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(255,255,255,.55); color: var(--yk-tx); }
+.module-header { color: var(--yk-tx); border-bottom-color: rgba(255,255,255,.14); }
+.hw-module .text-neutral-700, .hw-module .text-neutral-800 { color: var(--yk-mu); }
+.hw-module .bg-black\/10 { background: rgba(255,255,255,.05); border-color: #39423c; }
+.hw-module .border-black\/15 { border-color: #39423c; }
+.knob-label { color: #dde3db; }
+.knob-value { background: #0d1110; color: var(--yk-tx); border: 1px solid #39423c; }
+.knob-indicator { background: var(--yk-ac); box-shadow: 0 0 4px rgba(216,255,46,.7); }
+input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
+
+/* Boutons, interrupteurs, LED */
+.hw-btn-accent { background: var(--yk-ac); border-color: var(--yk-dk); color: var(--yk-dk); }
+.hw-btn-dark { border-color: #3c4540; }
+.hw-switch { background: #0d1110; border-color: #39423c; box-shadow: inset 0 2px 4px rgba(0,0,0,.65); }
+.hw-switch-opt.active { background: var(--yk-ac); color: var(--yk-dk); box-shadow: none; }
+.hw-switch-opt.active-amber { background: var(--yk-red); color: var(--yk-dk); box-shadow: none; }
+.led.on-amber { background: var(--yk-ac); box-shadow: 0 0 8px rgba(216,255,46,.8), inset 0 1px 2px #fbffe0; }
+.led.on-red { background: var(--yk-red); box-shadow: 0 0 8px rgba(255,106,69,.9), inset 0 1px 2px #ffe1d8; }
+
+/* Séquenceur */
+.step-cell, .step-cell.is-selected { background: linear-gradient(180deg, #262c29 0%, #1a1f1d 100%); border-color: #3c4540; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+.step-cell.is-selected { outline: 2px solid var(--yk-ac); }
+.step-cell.is-playing { border-color: var(--yk-red); box-shadow: 0 0 10px rgba(255,106,69,.6); }
+.mini-flag { background: #323a36; border-color: #4a544e; color: #b4beb6; }
+.mini-flag.on-gate { background: var(--yk-mint); color: var(--yk-dk); border-color: #2c7a55; }
+.mini-flag.on-acc { background: var(--yk-ac); color: var(--yk-dk); border-color: #7f9912; }
+.mini-flag.on-slide { background: var(--yk-red); color: var(--yk-dk); border-color: #9c3a22; }
+.piano-key-white:active, .piano-key-white.pressed { background: linear-gradient(180deg, #f1ffb0 0%, var(--yk-ac) 100%); }
+.piano-key-black:active, .piano-key-black.pressed { background: linear-gradient(180deg, var(--yk-ac) 0%, #7f9912 100%); }
+
+/* Écran */
+.lcd-screen { background: #0a0d0c; border-color: #2c3430; color: var(--yk-ac); text-shadow: 0 0 6px rgba(216,255,46,.45); }
+.lcd-screen .text-emerald-300, .lcd-screen .text-emerald-400\/90 { color: var(--yk-ac); }
+.lcd-screen .text-emerald-500 { color: #7f9912; }
+.lcd-screen .text-amber-300 { color: var(--yk-red); text-shadow: 0 0 6px rgba(255,106,69,.5); }
+.lcd-screen canvas { border-color: rgba(216,255,46,.2); }

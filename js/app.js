@@ -1254,7 +1254,7 @@ function renderVisuals() {
   const h = scopeCanvas.height;
   scopeCtx.clearRect(0, 0, w, h);
 
-  scopeCtx.strokeStyle = 'rgba(75, 245, 122, 0.16)';
+  scopeCtx.strokeStyle = 'rgba(216, 255, 46, 0.16)';
   scopeCtx.lineWidth = dpr;
   scopeCtx.beginPath();
   scopeCtx.moveTo(0, h / 2);
@@ -1266,7 +1266,7 @@ function renderVisuals() {
     if (!scopeData || scopeData.length !== bufferLen) scopeData = new Uint8Array(bufferLen);
     engine.analyser.getByteTimeDomainData(scopeData);
 
-    scopeCtx.strokeStyle = '#4bf57a';
+    scopeCtx.strokeStyle = '#d8ff2e';
     scopeCtx.lineWidth = 1.6 * dpr;
     scopeCtx.lineJoin = 'round';
     scopeCtx.beginPath();

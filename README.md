@@ -58,7 +58,7 @@ npm run build:css
 | Fichier | Rôle |
 | --- | --- |
 | `index.html` | La façade du synthé |
-| `css/style.css` | Le look : aluminium, potards, LED |
+| `css/style.css` | Le look : style Yenkov (alu brossé, plaque gravée, jaune acide) |
 | `css/tailwind.css` | Mise en page, fichier généré |
 | `js/presets.js` | Les 4 presets par défaut |
 | `js/app.js` | Moteur audio (Web Audio), séquenceur et interface |

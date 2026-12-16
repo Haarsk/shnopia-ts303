@@ -7,9 +7,9 @@
   <meta name="description" content="SHNOPIA TS303 : synthé de basse acid et séquenceur 16 pas dans le navigateur." />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=7" />
-  <link rel="stylesheet" href="css/tailwind.css?v=7" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=8" />
+  <link rel="stylesheet" href="css/tailwind.css?v=8" />
 </head>
 <body>
 
@@ -42,84 +42,14 @@
       </div>
     </div>
 
-    <!-- HAND-ENGRAVED METALLIC SIGNATURE "To Yenkov" -->
-    <div class="my-2.5 flex flex-col sm:flex-row items-center justify-between gap-2">
-      <!-- Authentic Hand-Chiseled Calligraphic Engraving on Brushed Aluminum -->
-      <div class="engraving-plate w-full sm:w-auto flex-1 flex items-center justify-center overflow-hidden" aria-label="Gravure artisanale dans le métal : To Yenkov from Pantin">
-        <svg viewBox="0 0 540 96" class="w-full max-w-[420px] h-[58px] sm:h-[66px]" role="img">
-          <defs>
-            <!-- Chiseled V-Groove Bevel & Specular Metallic Filter -->
-            <filter id="metalChisel" x="-10%" y="-15%" width="120%" height="130%">
-              <!-- Deep dark groove shadow -->
-              <feDropShadow dx="0" dy="1.4" stdDeviation="0.6" flood-color="#14171c" flood-opacity="0.88" />
-              <!-- Bright catch-light on bottom ridge of engraved cut -->
-              <feDropShadow dx="0.6" dy="-1.1" stdDeviation="0.45" flood-color="#ffffff" flood-opacity="0.85" />
-            </filter>
-            <linearGradient id="cutWallGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#363b42" />
-              <stop offset="45%" stop-color="#5d646e" />
-              <stop offset="70%" stop-color="#25282e" />
-              <stop offset="100%" stop-color="#4e545d" />
-            </linearGradient>
-          </defs>
-
-          <!-- Ornamental Burin Flourishes & Cross-hatching -->
-          <g filter="url(#metalChisel)" fill="none" stroke="url(#cutWallGrad)" stroke-linecap="round">
-            <!-- Left sweeping flourish -->
-            <path d="M 42,66 C 24,78 46,88 82,74 C 118,60 144,64 166,72" stroke-width="1.5" />
-            <path d="M 102,77 C 118,83 136,81 150,74" stroke-width="1.1" />
-            <!-- Burin tick marks left -->
-            <path d="M 66,82 L 73,77 M 74,84 L 81,79 M 82,85 L 89,80" stroke-width="1" />
-
-            <!-- Right sweeping calligraphic tail flourish -->
-            <path d="M 272,76 C 316,64 366,76 426,71 C 468,67 492,52 476,41 C 464,33 451,44 461,53" stroke-width="1.6" />
-            <path d="M 332,77 C 362,84 398,83 428,76" stroke-width="1.15" />
-            <!-- Burin fine shading ticks -->
-            <path d="M 350,72 L 357,67 M 360,73 L 367,68 M 370,74 L 377,69 M 380,74 L 387,69" stroke-width="1" />
-
-            <!-- Upper right decorative scroll -->
-            <path d="M 404,22 C 428,12 458,14 478,24" stroke-width="1.2" />
-            <path d="M 432,12 L 444,9 M 446,14 L 458,11" stroke-width="1" />
-          </g>
-
-          <!-- Hand-Engraved Calligraphic Script: "To Yenkov from Pantin" (textLength : la largeur reste la même quelle que soit la police) -->
-          <g filter="url(#metalChisel)">
-            <!-- Engraved inner groove stroke + serif calligraphy -->
-            <text
-              x="262"
-              y="56"
-              text-anchor="middle"
-              textLength="364"
-              lengthAdjust="spacingAndGlyphs"
-              font-family="'Snell Roundhand', 'Brush Script MT', 'Apple Chancery', 'Monotype Corsiva', Georgia, serif"
-              font-style="italic"
-              font-weight="700"
-              font-size="37"
-              fill="url(#cutWallGrad)"
-              stroke="#20242a"
-              stroke-width="0.9"
-            >To Yenkov from Pantin</text>
-            <!-- Fine bright specular center line simulating the sharp tip of the engraver's graver -->
-            <text
-              x="262.4"
-              y="56.4"
-              text-anchor="middle"
-              textLength="364"
-              lengthAdjust="spacingAndGlyphs"
-              font-family="'Snell Roundhand', 'Brush Script MT', 'Apple Chancery', 'Monotype Corsiva', Georgia, serif"
-              font-style="italic"
-              font-weight="700"
-              font-size="37"
-              fill="none"
-              stroke="rgba(255,255,255,0.42)"
-              stroke-width="0.45"
-            >To Yenkov from Pantin</text>
-          </g>
-        </svg>
-      </div>
+    <!-- Plaque gravée, style Yenkov : serres de Pantin, « To Yenkov From Pantin », Marseille -->
+    <div class="yk-row">
+      <div class="plate"><i></i><i></i><i></i><i></i><svg viewBox="124 -16 496 132" role="img" aria-label="Gravure des serres de Pantin"><use href="#pnt" y="1.6" stroke="#fff"/><use href="#pnt" stroke="#2b322e"/></svg>
+<p><small>To</small>YENKOV<small class="fr">From Pantin</small></p>
+<svg viewBox="0 -16 620 132" role="img" aria-label="Gravure de Marseille : soleil vinyle, Notre-Dame de la Garde, voilier et calanques"><defs><g id="mrs"><path d="M46 96a40 40 0 0 1 80 0M56 96a30 30 0 0 1 60 0M66 96a20 20 0 0 1 40 0M80 96a6 6 0 0 1 12 0"/><path d="M146 96C190 92 212 72 238 62H334C360 72 384 92 424 96"/><path d="M244 62V20H264V62M248 20V6H260V20M254 6V-3M251 -3h6l-1-8h-4zM264 40H322V62M290 40V32H314V40M290 32a12 12 0 0 1 24 0M302 20v-6M250 32h8M250 42h8M272 62V52a4 4 0 0 1 8 0V62M286 62V52a4 4 0 0 1 8 0V62M300 62V52a4 4 0 0 1 8 0V62"/><path d="M434 98h36l-6 8h-24zM452 98V50M456 56l16 36h-16zM448 62l-12 30h12z"/><path d="M492 96L506 58 518 66 532 28 546 42 558 18 576 54 588 46 608 96M532 28l-4 34 8 14M558 18l2 36-8 18M588 46l-2 28"/><path d="M8 96H424M478 96H612M20 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 M484 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0"/></g><g id="pnt"><path d="M170 96V50L240 14L310 50L380 14L450 50L520 14L590 50V96M170 50H590M170 73H590M310 50V96M450 50V96"/><path d="M205 96V32M240 96V14M275 96V32M345 96V32M380 73V14M415 96V32M485 96V32M520 96V14M555 96V32M205 32L275 32M345 32L415 32M485 32L555 32"/><path d="M362 96V88a18 18 0 0 1 36 0V96M380 96V73M240 14v-9M380 14v-12M520 14v-9M374 2h12M234 5h12M514 5h12"/><path d="M148 96c-2-14-10-20-16-22M148 96c0-16 6-24 12-28M148 96c-1-10-6-14-10-15M602 96c-1-12 5-18 10-20M602 96c0-14-6-20-10-22"/><path d="M8 96H612M20 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0M420 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g></defs><use href="#mrs" y="1.6" stroke="#fff"/><use href="#mrs" stroke="#2b322e"/></svg></div>
 
       <!-- Real-Time Oscilloscope & Status LCD -->
-      <div class="lcd-screen px-2.5 py-1.5 flex items-center justify-between gap-3 w-full sm:w-[235px]">
+      <div class="lcd-screen px-2.5 py-1.5 flex items-center justify-between gap-3 w-full">
         <div class="text-[11px] leading-tight">
           <div class="flex items-center gap-1.5">
             <span class="text-emerald-300 font-bold">STEP</span>
@@ -398,13 +328,13 @@
     <!-- BOTTOM SCREWS & BRANDING FOOTER -->
     <div class="flex items-center justify-between pt-2.5 mt-2 border-t border-black/15 text-[9px] font-bold text-neutral-700">
       <div class="rack-screw" aria-hidden="true"></div>
-      <span class="tracking-widest uppercase">SHNOPIA LABS • HAND-ENGRAVED EDITION FOR YENKOV</span>
+      <span class="tracking-widest uppercase">SHNOPIA LABS • TO YENKOV, FROM PANTIN</span>
       <div class="rack-screw" aria-hidden="true"></div>
     </div>
 
   </main>
 
-  <script src="js/presets.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
+  <script src="js/presets.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>
