@@ -1,0 +1,11 @@
+{
+  "name": "shnopia-ts303",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Synthé de basse acid et séquenceur 16 pas dans le navigateur",
+  "scripts": {
+    "build:css": "tailwindcss -i src/tailwind.css -o css/tailwind.css --minify",
+    "start": "python3 -m http.server 8303"
+  },
+  "devDependencies": { "tailwindcss": "^3.4.17" }
+}

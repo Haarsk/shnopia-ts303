@@ -1,0 +1,44 @@
+# SHNOPIA // TS303 Bass Line — To Yenkov Edition
+
+Synthé de basse acid et séquenceur 16 pas, jouable directement dans le navigateur, sur téléphone ou ordinateur.
+
+**▶ Jouer : https://haarsk.github.io/shnopia-ts303/**
+
+## Ce qu'il y a dedans
+
+- **Séquenceur 16 pas** : note, octave, gate, accent et slide par pas, tempo de 60 à 200 BPM, swing
+- **4 motifs prêts à jouer** et un générateur aléatoire **ACID GEN**
+- **VCO + sub-oscillateur** : dent de scie ou carré, sub à -1 ou -2 octaves
+- **Filtre résonant 24 dB** avec enveloppe, accent et slide
+- **LFO** vers le filtre ou la hauteur
+- **Overdrive** et **delay** calé sur le tempo
+- **Oscilloscope** en temps réel
+
+## Jouer
+
+1. Appuie sur **PLAY** : le navigateur n'active le son qu'après un premier geste.
+2. Tourne les potards en glissant vers le haut ou le bas, ou à la molette.
+3. Pour écrire une ligne, clique sur un pas puis sur une touche du clavier. La sélection avance toute seule.
+4. Le bouton **MODE** bascule entre le format téléphone et le rack large.
+
+Un motif modifié n'est pas enregistré : il disparaît quand la page est rechargée.
+
+## Lancer en local
+
+Ouvre `index.html` dans un navigateur, ou lance `npm start` puis va sur http://localhost:8303.
+
+Après avoir ajouté des classes Tailwind dans `index.html` ou `js/app.js` :
+
+```
+npm install
+npm run build:css
+```
+
+## Fichiers
+
+| Fichier | Rôle |
+| --- | --- |
+| `index.html` | La façade du synthé |
+| `css/style.css` | Le look : aluminium, potards, LED |
+| `css/tailwind.css` | Mise en page, fichier généré |
+| `js/app.js` | Moteur audio (Web Audio), séquenceur et interface |

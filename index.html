@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SHNOPIA // TS303 Bass Line — To Yenkov Edition</title>
+  <meta name="description" content="SHNOPIA TS303 : synthé de basse acid et séquenceur 16 pas dans le navigateur." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/tailwind.css" />
+</head>
+<body>
+
+  <!-- MAIN CHASSIS -->
+  <main id="chassis" class="brushed-chassis chassis-mobile p-3 sm:p-4">
+
+    <!-- TOP HARDWARE HEADER BAR -->
+    <div class="flex items-start justify-between gap-2 pb-3 border-b-2 border-black/20">
+      <div class="flex items-center gap-2">
+        <div class="rack-screw" aria-hidden="true"></div>
+        <div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-base sm:text-xl font-extrabold tracking-tight text-neutral-900">SHNOPIA</span>
+            <span class="text-base sm:text-xl font-black text-amber-700">//</span>
+            <span class="text-base sm:text-xl font-extrabold tracking-wider text-neutral-900">TS303</span>
+          </div>
+          <div class="text-[10px] font-bold tracking-[0.22em] uppercase text-neutral-700 -mt-0.5">
+            Computer Controlled Acid Bass Line
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT CONTROLS: LAYOUT MODE SWITCH & SCREW -->
+      <div class="flex items-center gap-2">
+        <button id="layoutToggleBtn" class="hw-btn hw-btn-dark flex items-center gap-1.5 text-[10px]" title="Basculer entre le format mobile compact et le rack studio large">
+          <span class="led on-amber" id="layoutLed"></span>
+          <span id="layoutLabel">MODE: TÉL</span>
+        </button>
+        <div class="rack-screw" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <!-- HAND-ENGRAVED METALLIC SIGNATURE "To Yenkov" -->
+    <div class="my-2.5 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <!-- Authentic Hand-Chiseled Calligraphic Engraving on Brushed Aluminum -->
+      <div class="engraving-plate w-full sm:w-auto flex-1 flex items-center justify-center overflow-hidden" aria-label="Gravure artisanale dans le métal : To Yenkov">
+        <svg viewBox="0 0 540 96" class="w-full max-w-[420px] h-[58px] sm:h-[66px]" role="img">
+          <defs>
+            <!-- Chiseled V-Groove Bevel & Specular Metallic Filter -->
+            <filter id="metalChisel" x="-10%" y="-15%" width="120%" height="130%">
+              <!-- Deep dark groove shadow -->
+              <feDropShadow dx="0" dy="1.4" stdDeviation="0.6" flood-color="#14171c" flood-opacity="0.88" />
+              <!-- Bright catch-light on bottom ridge of engraved cut -->
+              <feDropShadow dx="0.6" dy="-1.1" stdDeviation="0.45" flood-color="#ffffff" flood-opacity="0.85" />
+            </filter>
+            <linearGradient id="cutWallGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#363b42" />
+              <stop offset="45%" stop-color="#5d646e" />
+              <stop offset="70%" stop-color="#25282e" />
+              <stop offset="100%" stop-color="#4e545d" />
+            </linearGradient>
+          </defs>
+
+          <!-- Ornamental Burin Flourishes & Cross-hatching -->
+          <g filter="url(#metalChisel)" fill="none" stroke="url(#cutWallGrad)" stroke-linecap="round">
+            <!-- Left sweeping flourish -->
+            <path d="M 42,66 C 24,78 46,88 82,74 C 118,60 144,64 166,72" stroke-width="1.5" />
+            <path d="M 102,77 C 118,83 136,81 150,74" stroke-width="1.1" />
+            <!-- Burin tick marks left -->
+            <path d="M 66,82 L 73,77 M 74,84 L 81,79 M 82,85 L 89,80" stroke-width="1" />
+
+            <!-- Right sweeping calligraphic tail flourish -->
+            <path d="M 272,76 C 316,64 366,76 426,71 C 468,67 492,52 476,41 C 464,33 451,44 461,53" stroke-width="1.6" />
+            <path d="M 332,77 C 362,84 398,83 428,76" stroke-width="1.15" />
+            <!-- Burin fine shading ticks -->
+            <path d="M 350,72 L 357,67 M 360,73 L 367,68 M 370,74 L 377,69 M 380,74 L 387,69" stroke-width="1" />
+
+            <!-- Upper right decorative scroll -->
+            <path d="M 404,22 C 428,12 458,14 478,24" stroke-width="1.2" />
+            <path d="M 432,12 L 444,9 M 446,14 L 458,11" stroke-width="1" />
+          </g>
+
+          <!-- Hand-Engraved Calligraphic Script: "To Yenkov" -->
+          <g filter="url(#metalChisel)">
+            <!-- Engraved inner groove stroke + serif calligraphy -->
+            <text
+              x="266"
+              y="62"
+              text-anchor="middle"
+              font-family="'Snell Roundhand', 'Brush Script MT', 'Apple Chancery', 'Monotype Corsiva', Georgia, serif"
+              font-style="italic"
+              font-weight="700"
+              font-size="52"
+              letter-spacing="1.5"
+              fill="url(#cutWallGrad)"
+              stroke="#20242a"
+              stroke-width="0.9"
+            >To Yenkov</text>
+            <!-- Fine bright specular center line simulating the sharp tip of the engraver's graver -->
+            <text
+              x="266.4"
+              y="62.4"
+              text-anchor="middle"
+              font-family="'Snell Roundhand', 'Brush Script MT', 'Apple Chancery', 'Monotype Corsiva', Georgia, serif"
+              font-style="italic"
+              font-weight="700"
+              font-size="52"
+              letter-spacing="1.5"
+              fill="none"
+              stroke="rgba(255,255,255,0.42)"
+              stroke-width="0.45"
+            >To Yenkov</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Real-Time Oscilloscope & Status LCD -->
+      <div class="lcd-screen px-2.5 py-1.5 flex items-center justify-between gap-3 w-full sm:w-[235px]">
+        <div class="text-[11px] leading-tight">
+          <div class="flex items-center gap-1.5">
+            <span class="text-emerald-300 font-bold">STEP</span>
+            <span id="lcdStep" class="text-sm font-bold">01</span>
+            <span class="text-emerald-500">|</span>
+            <span id="lcdNote" class="text-sm font-bold text-amber-300">C2</span>
+          </div>
+          <div class="text-[10px] text-emerald-400/90">
+            <span id="lcdBpm">132</span> BPM • <span id="lcdWave">SAW</span>
+          </div>
+        </div>
+        <canvas id="scopeCanvas" class="w-[105px] h-[34px] rounded bg-black/40 border border-emerald-500/20"></canvas>
+      </div>
+    </div>
+
+    <!-- 01. 16-STEP ACID SEQUENCER (PLACED FIRST AT THE TOP OF THE RACK) -->
+    <section class="hw-module mb-2.5">
+      <div class="module-header flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+          <span>01 // 16-STEP ACID SEQUENCER</span>
+          <span class="led" id="runLed"></span>
+        </div>
+
+        <!-- Transport & Pattern Tools -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="playStopBtn" class="hw-btn hw-btn-accent flex items-center gap-1">
+            ▶ PLAY
+          </button>
+          <button id="acidGenBtn" class="hw-btn hw-btn-dark" title="Générer une ligne de basse Acid aléatoire">
+            ⚡ ACID GEN
+          </button>
+          <select id="presetSelect" class="hw-select !w-auto px-2 py-1 text-[10px]" aria-label="Motifs Acid prédéfinis">
+            <option value="0">PAT 1: SHNOPIA ACID</option>
+            <option value="1">PAT 2: PHUTURE 303</option>
+            <option value="2">PAT 3: CARCALOTTE SQUELCH</option>
+            <option value="3">PAT 4: SUB HYPNO</option>
+          </select>
+          <button id="clearPatBtn" class="hw-btn text-[9px] px-2">CLEAR</button>
+        </div>
+      </div>
+
+      <!-- Tempo & Swing Bar -->
+      <div class="flex items-center justify-around gap-3 bg-black/10 rounded-lg p-2 mb-2.5 border border-black/15">
+        <div class="flex items-center gap-2 flex-1 max-w-[230px]">
+          <span class="text-[9px] font-extrabold tracking-wider">TEMPO</span>
+          <input id="tempoSlider" type="range" min="60" max="200" value="132" class="w-full accent-amber-600 cursor-pointer" />
+          <span id="tempoReadout" class="knob-value min-w-[46px] text-center">132</span>
+        </div>
+        <div class="flex items-center gap-2 flex-1 max-w-[210px]">
+          <span class="text-[9px] font-extrabold tracking-wider">SWING</span>
+          <input id="swingSlider" type="range" min="0" max="50" value="8" class="w-full accent-amber-600 cursor-pointer" />
+          <span id="swingReadout" class="knob-value min-w-[36px] text-center">8%</span>
+        </div>
+      </div>
+
+      <!-- 16-Step Matrix (4x4 on Mobile, 8x2 or 16x1 on PC) -->
+      <div id="stepGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5"></div>
+
+      <!-- Live Audition & Step Note Entry Mini-Keyboard -->
+      <div class="mt-2.5 pt-2 border-t border-black/15">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[9px] font-extrabold tracking-wider uppercase text-neutral-800">LIVE KEYBOARD &amp; STEP ENTRY</span>
+          <span class="text-[9px] font-mono text-neutral-700">CLIQUE UN PAS PUIS UNE TOUCHE</span>
+        </div>
+        <div class="relative flex w-full select-none" id="miniKeyboard">
+          <!-- White keys (C to C) -->
+          <div class="piano-key-white" data-semi="0">C</div>
+          <div class="piano-key-white" data-semi="2">D</div>
+          <div class="piano-key-white" data-semi="4">E</div>
+          <div class="piano-key-white" data-semi="5">F</div>
+          <div class="piano-key-white" data-semi="7">G</div>
+          <div class="piano-key-white" data-semi="9">A</div>
+          <div class="piano-key-white" data-semi="11">B</div>
+          <div class="piano-key-white" data-semi="12">C+</div>
+
+          <!-- Black keys positioned accurately -->
+          <div class="piano-key-black" style="left: 9.2%;" data-semi="1"></div>
+          <div class="piano-key-black" style="left: 21.8%;" data-semi="3"></div>
+          <div class="piano-key-black" style="left: 46.8%;" data-semi="6"></div>
+          <div class="piano-key-black" style="left: 59.3%;" data-semi="8"></div>
+          <div class="piano-key-black" style="left: 71.8%;" data-semi="10"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SYNTH ENGINE RACK GRID (Adapts dynamically between Mobile 1-Col and PC Multi-Col) -->
+    <div id="synthGrid" class="grid grid-cols-1 gap-2.5">
+
+      <!-- 02. VCO & SUB-OSCILLATOR MODULE -->
+      <section class="hw-module">
+        <div class="module-header">
+          <span>02 // VCO &amp; SUB-OSC</span>
+          <span class="text-[9px] text-neutral-700 font-mono">ANALOG MODEL</span>
+        </div>
+        <div class="flex items-center justify-around gap-2 flex-wrap">
+          <!-- Waveform Switch -->
+          <div class="flex flex-col items-center gap-1">
+            <div class="hw-switch" id="waveSwitch" role="button" tabindex="0" aria-label="Forme d'onde VCO">
+              <span class="hw-switch-opt active" data-val="sawtooth">SAW</span>
+              <span class="hw-switch-opt" data-val="square">SQR</span>
+            </div>
+            <span class="knob-label">WAVEFORM</span>
+          </div>
+
+          <!-- Tune Knob -->
+          <div class="knob-wrap" data-param="tune" data-min="-12" data-max="12" data-step="0.1" data-val="0" data-unit="st">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">TUNE</span>
+            <span class="knob-value">0.0 st</span>
+          </div>
+
+          <!-- Sub Octave Switch -->
+          <div class="flex flex-col items-center gap-1">
+            <div class="hw-switch" id="subOctSwitch" role="button" tabindex="0" aria-label="Octave Sub Oscillateur">
+              <span class="hw-switch-opt active" data-val="1">-1 OCT</span>
+              <span class="hw-switch-opt" data-val="2">-2 OCT</span>
+            </div>
+            <span class="knob-label">SUB OCTAVE</span>
+          </div>
+
+          <!-- Sub Level Knob -->
+          <div class="knob-wrap" data-param="subLevel" data-min="0" data-max="1" data-step="0.01" data-val="0.35" data-unit="%">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">SUB LEVEL</span>
+            <span class="knob-value">35%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03. 303 RESONANT VCF & ENVELOPE MODULE -->
+      <section class="hw-module">
+        <div class="module-header">
+          <span>03 // 24dB DIODE VCF &amp; ENV</span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[9px] font-bold">HOLD</span>
+            <div class="hw-switch" id="holdSwitch" role="button" tabindex="0" aria-label="Maintien continu de note">
+              <span class="hw-switch-opt active" data-val="0">OFF</span>
+              <span class="hw-switch-opt" data-val="1">GATE</span>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 place-items-center">
+          <div class="knob-wrap" data-param="cutoff" data-min="60" data-max="6500" data-step="1" data-exp="1" data-val="620" data-unit="Hz">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">CUTOFF</span>
+            <span class="knob-value">620 Hz</span>
+          </div>
+          <div class="knob-wrap" data-param="resonance" data-min="0.5" data-max="22" data-step="0.1" data-val="11.5" data-unit="">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">RESONANCE</span>
+            <span class="knob-value">11.5</span>
+          </div>
+          <div class="knob-wrap" data-param="envMod" data-min="0" data-max="5200" data-step="10" data-val="2600" data-unit="">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">ENV MOD</span>
+            <span class="knob-value">50%</span>
+          </div>
+          <div class="knob-wrap" data-param="decay" data-min="0.06" data-max="1.6" data-step="0.01" data-val="0.34" data-unit="s">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">DECAY</span>
+            <span class="knob-value">0.34s</span>
+          </div>
+          <div class="knob-wrap" data-param="accent" data-min="0" data-max="1" data-step="0.01" data-val="0.7" data-unit="%">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">ACCENT</span>
+            <span class="knob-value">70%</span>
+          </div>
+          <div class="knob-wrap" data-param="glide" data-min="0.01" data-max="0.35" data-step="0.005" data-val="0.065" data-unit="ms">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">SLIDE TIME</span>
+            <span class="knob-value">65ms</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04. LFO MODULATION MODULE -->
+      <section class="hw-module">
+        <div class="module-header">
+          <span>04 // LFO MODULATOR</span>
+          <div class="flex items-center gap-1.5">
+            <span class="led on-amber" id="lfoLed"></span>
+            <span class="text-[9px] font-mono">MOD</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-around gap-2 flex-wrap">
+          <div class="flex flex-col items-center gap-1">
+            <div class="hw-switch" id="lfoWaveSwitch" role="button" tabindex="0">
+              <span class="hw-switch-opt active" data-val="sine">SIN</span>
+              <span class="hw-switch-opt" data-val="triangle">TRI</span>
+              <span class="hw-switch-opt" data-val="square">SQR</span>
+            </div>
+            <span class="knob-label">LFO SHAPE</span>
+          </div>
+
+          <div class="knob-wrap" data-param="lfoRate" data-min="0.1" data-max="20" data-step="0.1" data-val="2.4" data-unit="Hz">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">RATE</span>
+            <span class="knob-value">2.4 Hz</span>
+          </div>
+
+          <div class="knob-wrap" data-param="lfoDepth" data-min="0" data-max="1" data-step="0.01" data-val="0" data-unit="%">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">DEPTH</span>
+            <span class="knob-value">0%</span>
+          </div>
+
+          <div class="flex flex-col items-center gap-1">
+            <div class="hw-switch" id="lfoTargetSwitch" role="button" tabindex="0">
+              <span class="hw-switch-opt active" data-val="cutoff">VCF</span>
+              <span class="hw-switch-opt" data-val="pitch">VCO</span>
+            </div>
+            <span class="knob-label">TARGET</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05. OVERDRIVE, TEMPO DELAY & MASTER OUT -->
+      <section class="hw-module">
+        <div class="module-header">
+          <span>05 // DRIVE • SYNC DELAY • MASTER</span>
+          <div class="flex items-center gap-2">
+            <button id="driveBypassBtn" class="flex items-center gap-1 text-[9px] font-extrabold bg-black/10 px-1.5 py-0.5 rounded border border-black/20">
+              <span class="led on-red" id="driveLed"></span> DRV
+            </button>
+            <button id="delayBypassBtn" class="flex items-center gap-1 text-[9px] font-extrabold bg-black/10 px-1.5 py-0.5 rounded border border-black/20">
+              <span class="led on-amber" id="delayLed"></span> DLY
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 place-items-center">
+          <div class="knob-wrap" data-param="drive" data-min="0" data-max="1" data-step="0.01" data-val="0.32" data-unit="%">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">DRIVE</span>
+            <span class="knob-value">32%</span>
+          </div>
+          <div class="knob-wrap" data-param="driveMix" data-min="0" data-max="1" data-step="0.01" data-val="0.55" data-unit="%">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">DRV MIX</span>
+            <span class="knob-value">55%</span>
+          </div>
+
+          <!-- Delay Sync Division -->
+          <div class="flex flex-col items-center gap-1">
+            <div class="hw-switch" id="delayDivSwitch" role="button" tabindex="0">
+              <span class="hw-switch-opt" data-val="0.25">1/16</span>
+              <span class="hw-switch-opt" data-val="0.5">1/8</span>
+              <span class="hw-switch-opt active" data-val="0.75">3/16</span>
+              <span class="hw-switch-opt" data-val="1.0">1/4</span>
+            </div>
+            <span class="knob-label">SYNC TIME</span>
+          </div>
+
+          <div class="knob-wrap" data-param="delayFb" data-min="0" data-max="0.82" data-step="0.01" data-val="0.38" data-unit="%">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">FEEDBACK</span>
+            <span class="knob-value">38%</span>
+          </div>
+
+          <div class="knob-wrap" data-param="delayMix" data-min="0" data-max="0.8" data-step="0.01" data-val="0.26" data-unit="%">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">DLY MIX</span>
+            <span class="knob-value">26%</span>
+          </div>
+
+          <div class="knob-wrap" data-param="masterVol" data-min="0" data-max="1" data-step="0.01" data-val="0.78" data-unit="%">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">OUTPUT</span>
+            <span class="knob-value">78%</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- BOTTOM SCREWS & BRANDING FOOTER -->
+    <div class="flex items-center justify-between pt-2.5 mt-2 border-t border-black/15 text-[9px] font-bold text-neutral-700">
+      <div class="rack-screw" aria-hidden="true"></div>
+      <span class="tracking-widest uppercase">SHNOPIA LABS • HAND-ENGRAVED EDITION FOR YENKOV</span>
+      <div class="rack-screw" aria-hidden="true"></div>
+    </div>
+
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
