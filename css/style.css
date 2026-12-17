@@ -627,3 +627,6 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
 .lcd-midi .led.on-green { background: #5fe3a1; box-shadow: 0 0 9px #5fe3a1; }
 .lcd-screen canvas { align-self: center; flex: none; }
 @container chassis (min-width: 700px) { .yk-row .lcd-screen { width: 330px; } }
+
+/* Signature, tout en bas, discrète */
+.credit { margin: 14px 0 6px; font: 600 10px 'Inter', sans-serif; letter-spacing: .14em; color: #6f7a72; text-align: center; }
