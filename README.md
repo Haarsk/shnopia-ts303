@@ -70,6 +70,10 @@ Avec Ableton : glisse le `.wav` exporté sur une piste audio (boucle calée au t
 Un potard touché se déplie en grand curseur vertical sur toute la hauteur de l'écran, pour régler finement. Il se replie en rond dès qu'on lâche.
 L'écran affiche le pas, la note et la mesure en grand, le tempo en petit, et une LED de réception MIDI avec le canal du dernier message.
 
+## Arpégiateur
+
+Le bouton **ARP** transforme le séquenceur en arpégiateur : il garde son rythme (gate, accent, slide de chaque pas) et joue, en montant, les notes tenues au clavier MIDI ou allumées sur le clavier de l'écran. Sans note, il se tait. Les exports suivent l'arpège quand des touches sont allumées à l'écran ou tenues.
+
 ## Presets
 
 **SAVE** mémorise les 16 pas, tous les réglages du son, le tempo et le swing dans le PAT affiché, en remplaçant ce qu'il contenait.

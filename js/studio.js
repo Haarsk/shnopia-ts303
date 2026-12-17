@@ -192,7 +192,15 @@
   /* -----------------------------------------------------------------------
      3. EXPORT
      ----------------------------------------------------------------------- */
-  const fileStem = () => `shnopia-ts303-${engine.bpm}bpm-${bars}mes`;
+  // Chaque export porte un numéro qui augmente (001, 002...) : aucun fichier n'écrase le précédent
+  function nextExportNumber() {
+    let n = 0;
+    try { n = parseInt(localStorage.getItem('shnopia-ts303-export-n'), 10) || 0; } catch (err) { /* sans importance */ }
+    n += 1;
+    try { localStorage.setItem('shnopia-ts303-export-n', String(n)); } catch (err) { /* sans importance */ }
+    return String(n).padStart(3, '0');
+  }
+  const fileStem = () => `shnopia-ts303-${engine.bpm}bpm-${bars}mes-${nextExportNumber()}`;
 
   function download(bytes, name, type) {
     const url = URL.createObjectURL(new Blob([bytes], { type }));
@@ -237,11 +245,11 @@
     eng._buildGraph();
 
     let t = 0;
+    const played = stepsForExport(len);
     for (let i = 0; i < pre + len; i++) {
       const pos = (len - pre + i) % len;
       const sIdx = pos % 16;
-      const step = pattern[sIdx];
-      const prevStep = pattern[(sIdx + 15) % 16];
+      const step = played[pos].step;
       const dur = stepDuration(sIdx);
       let changed = false;
       for (const param in lanes) {
@@ -249,7 +257,7 @@
         if (v !== undefined && eng.params[param] !== v) { eng.params[param] = v; changed = true; }
       }
       if (changed) eng.syncAllParams(t);
-      if (step.gate) eng.triggerStep(step, t, dur, prevStep.gate && prevStep.slide);
+      if (step.gate) eng.triggerStep(step, t, dur, played[pos].glide);
       else if (!eng.params.hold) eng.vca.gain.setTargetAtTime(0.0001, t, 0.015);
       t += dur;
     }
@@ -282,10 +290,11 @@
     const startOf = (i) => i * SIX + (i % 2 === 1 ? swingTicks : 0);
     const total = loopLen();
     const events = [];
+    const played = stepsForExport(total);
     for (let i = 0; i < total; i++) {
-      const step = pattern[i % 16];
+      const step = played[i].step;
       if (!step.gate) continue;
-      const next = pattern[(i + 1) % 16];
+      const next = played[(i + 1) % total].step;
       const start = startOf(i);
       const tied = step.slide && next.gate && i + 1 < total;
       const end = tied ? startOf(i + 1) + 12 : step.slide ? Math.min(startOf(i + 1), total * SIX) : start + Math.round(SIX * 0.56);
@@ -363,7 +372,7 @@
 
   const exportMidBtn = $('exportMidBtn');
   exportMidBtn.addEventListener('click', () => {
-    if (!pattern.some((s) => s.gate)) return flash(exportMidBtn, 'VIDE');
+    if (!stepsForExport(loopLen()).some((x) => x.step.gate)) return flash(exportMidBtn, 'VIDE');
     download(encodeMidi(), `${fileStem()}.mid`, 'audio/midi');
     flash(exportMidBtn, '✓ MIDI');
   });
@@ -447,6 +456,60 @@
 
   /* ----- Jeu au clavier : mono, notes liées = slide, comme sur une 303 ----- */
   const held = [];
+
+  /* ----- Arpégiateur : le séquenceur garde son rythme (gate, accent, slide), les notes
+     viennent des touches tenues au clavier MIDI ou allumées sur le clavier de l'écran ----- */
+  const arpBtn = $('arpBtn');
+  const kbdHint = $('kbdHint');
+  const screenNotes = new Set();
+  let arpOn = false;
+  let arpIdx = 0;
+  let arpPrev = false; // le pas précédent a-t-il sonné ?
+  const arpList = () => Array.from(new Set(held.map((h) => h.n).concat(Array.from(screenNotes)))).sort((a, b) => a - b);
+  function arpPick(step, glide, list, state) {
+    if (!step.gate || !list.length) { state.prev = false; return { step: Object.assign({}, step, { gate: false }), glide: false }; }
+    const semis = list[state.idx++ % list.length] - 36;
+    const out = { step: { note: ((semis % 12) + 12) % 12, octave: Math.floor(semis / 12), gate: true, accent: step.accent, slide: step.slide }, glide: glide && state.prev };
+    state.prev = true;
+    return out;
+  }
+  const liveArp = { get idx() { return arpIdx; }, set idx(v) { arpIdx = v; }, get prev() { return arpPrev; }, set prev(v) { arpPrev = v; } };
+  studioHooks.note = (step, glide) => (arpOn ? arpPick(step, glide, arpList(), liveArp) : null);
+  studioHooks.start = () => { arpIdx = 0; arpPrev = false; };
+  studioHooks.keyTap = (rawSemi, keyEl) => {
+    if (!arpOn) return false;
+    const n = 36 + rawSemi;
+    if (screenNotes.has(n)) screenNotes.delete(n); else screenNotes.add(n);
+    keyEl.classList.toggle('pressed', screenNotes.has(n));
+    if (!engine.isPlaying) engine.playLiveNote(rawSemi % 12, rawSemi >= 12 ? 1 : 0);
+    return true;
+  };
+  arpBtn.addEventListener('click', () => {
+    arpOn = !arpOn;
+    arpIdx = 0;
+    arpBtn.classList.toggle('hw-btn-accent', arpOn);
+    arpBtn.classList.toggle('hw-btn-dark', !arpOn);
+    arpBtn.setAttribute('aria-pressed', String(arpOn));
+    if (kbdHint.dataset.text === undefined) kbdHint.dataset.text = kbdHint.textContent;
+    kbdHint.textContent = arpOn ? 'ARP : TIENS DES NOTES, OU ALLUME DES TOUCHES ICI' : kbdHint.dataset.text;
+    if (!arpOn) {
+      screenNotes.clear();
+      document.querySelectorAll('#miniKeyboard .pressed').forEach((k) => k.classList.remove('pressed'));
+    }
+  });
+  /** Les pas tels qu'ils seront joués (arpégiateur compris), pour les exports */
+  function stepsForExport(total) {
+    const list = arpOn ? arpList() : [];
+    const state = { idx: 0, prev: false };
+    const out = [];
+    for (let i = 0; i < total; i++) {
+      const base = pattern[i % 16];
+      const prev = pattern[(i + 15) % 16];
+      const glide = prev.gate && prev.slide;
+      out.push(list.length ? arpPick(base, glide, list, state) : { step: base, glide });
+    }
+    return out;
+  }
   function soundNote(n, velocity, glide) {
     const semis = n - 36;
     const note = ((semis % 12) + 12) % 12;
@@ -456,6 +519,7 @@
   function noteOn(n, velocity) {
     engine.ensureAudio();
     if (!engine.ctx) return;
+    if (arpOn && engine.isPlaying) { held.push({ n, velocity }); return; } // l'arpégiateur jouera la note
     const glide = held.length > 0;
     held.push({ n, velocity });
     soundNote(n, velocity, glide);
@@ -463,6 +527,7 @@
   function noteOff(n) {
     const i = held.findIndex((h) => h.n === n);
     if (i < 0 || !engine.ctx) return;
+    if (arpOn && engine.isPlaying) { held.splice(i, 1); return; }
     const wasTop = i === held.length - 1;
     held.splice(i, 1);
     if (!held.length) {
@@ -878,6 +943,15 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+    [
+      "2.8",
+      "17 décembre 2026",
+      [
+        "Bouton ARP : le séquenceur devient un arpégiateur. Il garde son rythme (gate, accent, slide) et joue les notes tenues au clavier MIDI, ou allumées sur le clavier de l'écran.",
+        "Les exports WAV et MIDI suivent l'arpège quand des touches sont allumées.",
+        "Chaque fichier exporté porte un numéro qui augmente (001, 002...)."
+      ]
+    ],
     [
       "2.7",
       "17 décembre 2026",

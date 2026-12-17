@@ -535,7 +535,7 @@ let visualStepQueue = [];
 let playingStepIndex = -1;
 
 // Points d'accroche pour js/studio.js (mesures, automation, export, MIDI)
-const studioHooks = { knobMoved: null, step: null, visual: null, loopLength: () => 16, loopOn: () => true };
+const studioHooks = { knobMoved: null, step: null, visual: null, loopLength: () => 16, loopOn: () => true, note: null, keyTap: null, start: null };
 
 // Éléments de la page
 const chassis = document.getElementById('chassis');
@@ -1019,8 +1019,12 @@ function scheduleSequencer() {
 
   while (engine.nextNoteTime < now + lookaheadSec) {
     const sIdx = engine.currentStep;
-    const step = pattern[sIdx];
+    let step = pattern[sIdx];
     const prevStep = pattern[(sIdx + 15) % 16];
+    let glideFromPrev = prevStep.gate && prevStep.slide;
+    // Arpégiateur : le pas garde son rythme, la note vient du clavier
+    const arp = studioHooks.note && studioHooks.note(step, glideFromPrev);
+    if (arp) { step = arp.step; glideFromPrev = arp.glide; }
     const stepDur = stepDuration(sIdx);
     const loopPos = engine.loopStep % studioHooks.loopLength();
 
@@ -1028,13 +1032,12 @@ function scheduleSequencer() {
     if (studioHooks.step) studioHooks.step(loopPos, engine.nextNoteTime);
 
     if (step.gate) {
-      const glideFromPrev = prevStep.gate && prevStep.slide;
       engine.triggerStep(step, engine.nextNoteTime, stepDur, glideFromPrev);
     } else if (!engine.params.hold) {
       engine.vca.gain.setTargetAtTime(0.0001, engine.nextNoteTime, 0.015);
     }
 
-    visualStepQueue.push({ step: sIdx, time: engine.nextNoteTime, loopPos });
+    visualStepQueue.push({ step: sIdx, time: engine.nextNoteTime, loopPos, played: step });
 
     engine.nextNoteTime += stepDur;
     engine.currentStep = (engine.currentStep + 1) % 16;
@@ -1120,6 +1123,7 @@ async function startTransport() {
   engine.currentStep = 0;
   engine.loopStep = 0;
   engine.endAt = null;
+  if (studioHooks.start) studioHooks.start();
   engine.nextNoteTime = engine.ctx.currentTime + 0.04;
   visualStepQueue = [];
   refreshTransportUI();
@@ -1290,6 +1294,7 @@ document.querySelectorAll('#miniKeyboard [data-semi]').forEach((keyEl) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     const rawSemi = parseInt(keyEl.dataset.semi, 10);
+    if (studioHooks.keyTap && studioHooks.keyTap(rawSemi, keyEl)) return; // mode arpégiateur
     const note = rawSemi % 12;
     const octBonus = rawSemi >= 12 ? 1 : 0;
 
@@ -1335,7 +1340,7 @@ function renderVisuals() {
       last = visualStepQueue.shift();
     }
     if (last) {
-      const s = pattern[last.step];
+      const s = last.played || pattern[last.step];
       lcdStep.textContent = String(last.step + 1).padStart(2, '0');
       lcdNote.textContent = s.gate ? `${NOTE_NAMES[s.note]}${2 + s.octave}` : '---';
       setPlayingStep(last.step);

@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=17" />
-  <link rel="stylesheet" href="css/tailwind.css?v=17" />
+  <link rel="stylesheet" href="css/style.css?v=18" />
+  <link rel="stylesheet" href="css/tailwind.css?v=18" />
 </head>
 <body>
 
@@ -106,6 +106,7 @@
           <button id="acidGenBtn" class="hw-btn hw-btn-dark" title="Générer une ligne de basse Acid aléatoire">
             ⚡ ACID GEN
           </button>
+          <button id="arpBtn" class="hw-btn hw-btn-dark" aria-pressed="false" title="Arpégiateur : le séquenceur garde son rythme et joue les notes du clavier">ARP</button>
           <select id="presetSelect" class="hw-select !w-auto px-2 py-1 text-[10px]" aria-label="Motifs Acid prédéfinis">
             <option value="0">PAT 1: SHNOPIA ACID</option>
             <option value="1">PAT 2: PHUTURE 303</option>
@@ -139,7 +140,7 @@
       <div class="mt-2.5 pt-2 border-t border-black/15">
         <div class="flex items-center justify-between mb-1.5">
           <span class="text-[9px] font-extrabold tracking-wider uppercase text-neutral-800">LIVE KEYBOARD &amp; STEP ENTRY</span>
-          <span class="text-[9px] font-mono text-neutral-700">CLIQUE UN PAS PUIS UNE TOUCHE</span>
+          <span id="kbdHint" class="text-[9px] font-mono text-neutral-700">CLIQUE UN PAS PUIS UNE TOUCHE</span>
         </div>
         <div class="relative flex w-full select-none" id="miniKeyboard">
           <!-- White keys (C to C) -->
@@ -361,12 +362,12 @@
 
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
-  <script src="js/presets.js?v=17"></script>
+  <script src="js/presets.js?v=18"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=17"></script>
-  <script src="js/studio.js?v=17"></script>
+  <script src="js/app.js?v=18"></script>
+  <script src="js/studio.js?v=18"></script>
 </body>
 </html>
