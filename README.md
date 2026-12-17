@@ -78,6 +78,10 @@ Le bouton **ARP** transforme le séquenceur en arpégiateur : il garde son rythm
 
 Dans **PRÉFS** : le choix de la langue (français, anglais, espagnol, italien, allemand), le bouton **Notice** (mode d'emploi et dédicace) et le bouton **Yenkov would love to add**, qui ouvre un message à écrire. **Demander** ouvre l'appli mail avec le message prêt à envoyer.
 
+## Intro et plein écran
+
+À l'ouverture, la plaque gravée « Welcome to Shnopia TS 303 » accueille. Un appui ouvre le synthé en plein écran (sur iPhone, où le navigateur ne le permet pas, le synthé s'ouvre normalement). Ensuite, chaque appui sur la plaque du synthé entre ou sort du plein écran. L'adresse suivie de `?nointro` ouvre le synthé sans l'intro.
+
 ## Presets
 
 **SAVE** mémorise les 16 pas, tous les réglages du son, le tempo et le swing dans le PAT affiché, en remplaçant ce qu'il contenait.

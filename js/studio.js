@@ -945,6 +945,15 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.10",
+      "17 décembre 2026",
+      [
+        "Page d'intro : la plaque gravée, avec « Welcome to Shnopia TS 303 ». Un appui ouvre le synthé en plein écran.",
+        "Dans le synthé, chaque appui sur la plaque entre ou sort du plein écran.",
+        "Le bouton ACID GEN devient « Generate Acid lead theme », en grand et bien visible."
+      ]
+    ],
+    [
       "2.9",
       "17 décembre 2026",
       [
@@ -1092,4 +1101,54 @@
   newsDialog.addEventListener('click', (e) => {
     if (e.target === newsDialog || e.target.dataset.close !== undefined) newsDialog.close();
   });
+
+  /* -----------------------------------------------------------------------
+     INTRO ET PLEIN ÉCRAN : la plaque gravée accueille, un appui ouvre le synthé en plein
+     écran ; ensuite, chaque appui sur la plaque du synthé entre ou sort du plein écran.
+     ----------------------------------------------------------------------- */
+  const intro = $('intro');
+  const introPlate = $('introPlate');
+  const plate = document.querySelector('#chassis .plate');
+  const root = document.documentElement;
+  const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function toggleFullscreen(wanted) {
+    const go = wanted === undefined ? !isFull() : wanted;
+    try {
+      if (go && !isFull()) {
+        const req = root.requestFullscreen || root.webkitRequestFullscreen;
+        // Pas de plein écran sur ce navigateur (iPhone) : on entre simplement dans le synthé
+        if (req) { const p = req.call(root); if (p && p.catch) p.catch(() => {}); }
+      } else if (!go && isFull()) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) { const p = exit.call(document); if (p && p.catch) p.catch(() => {}); }
+      }
+    } catch (err) { /* plein écran refusé : sans importance */ }
+  }
+  if (plate) {
+    // Même plaque que dans le synthé, avec « Welcome to Shnopia TS 303 » gravé en plus
+    introPlate.innerHTML = plate.innerHTML;
+    const dedication = introPlate.querySelector('p');
+    const welcome = document.createElement('p');
+    welcome.className = 'intro-welcome';
+    welcome.innerHTML = '<small>Welcome to</small>Shnopia TS 303';
+    introPlate.insertBefore(welcome, dedication);
+    plate.setAttribute('role', 'button');
+    plate.setAttribute('tabindex', '0');
+    plate.setAttribute('title', 'Plein écran : entrer ou sortir');
+    plate.setAttribute('aria-label', 'Entrer ou sortir du plein écran');
+    plate.addEventListener('click', () => toggleFullscreen());
+    plate.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFullscreen(); } });
+  }
+  function enterSynth() {
+    if (intro.classList.contains('gone')) return;
+    toggleFullscreen(true);
+    engine.ensureAudio(); // ce premier geste débloque aussi le son
+    intro.classList.add('gone');
+    setTimeout(() => { intro.hidden = true; }, 450);
+  }
+  if (/[?&]nointro\b/.test(window.location.search)) { intro.hidden = true; intro.classList.add('gone'); }
+  else {
+    intro.addEventListener('click', enterSynth);
+    intro.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enterSynth(); } });
+  }
 })();
