@@ -986,6 +986,14 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.17",
+      "17 décembre 2026",
+      [
+        "300 presets au total : 276 nouveaux presets animés, rangés par style dans le menu (TRANCE, PSY, TECHNO, ACID, DUB, HARD, MINIMAL).",
+        "Ils reprennent des schémas courants de la trance et de la techno : basse à contretemps, basse roulante, galop, arpèges, 3-3-2, lignes hypnotiques, longues ouvertures de filtre sur 8 à 32 mesures."
+      ]
+    ],
+    [
       "2.16",
       "17 décembre 2026",
       [
@@ -1321,17 +1329,26 @@
   const presetSelectEl = $('presetSelect');
   const baseCount = presetSelectEl.options.length;
   let motionLoaded = false;
-  MOTION_PRESETS.forEach((m, i) => {
+  // Les 20 presets animés, puis les presets d'usine par style (trance, techno...)
+  const MOTION_ALL = MOTION_PRESETS.map((m) => Object.assign({ family: 'ANIMÉS' }, m)).concat(FACTORY_PRESETS);
+  const groups = {};
+  MOTION_ALL.forEach((m, i) => {
+    if (!groups[m.family]) {
+      groups[m.family] = document.createElement('optgroup');
+      groups[m.family].label = m.family;
+      presetSelectEl.appendChild(groups[m.family]);
+    }
     const opt = document.createElement('option');
     opt.value = String(baseCount + i);
     opt.textContent = `PAT ${baseCount + i + 1}: ${m.name} ~`;
-    presetSelectEl.appendChild(opt);
+    groups[m.family].appendChild(opt);
   });
   studioHooks.loadMotion = (i) => {
-    const m = MOTION_PRESETS[i];
+    const m = MOTION_ALL[i];
     if (!m) return;
     const wasPlaying = engine.isPlaying;
-    if (applyLoopState(JSON.parse(JSON.stringify(m.state)))) motionLoaded = true;
+    // Un preset d'usine est construit à la demande, à partir de sa recette
+    if (applyLoopState(m.state ? JSON.parse(JSON.stringify(m.state)) : m.make())) motionLoaded = true;
     if (wasPlaying) startTransport(); // repart du début, calé sur les mouvements
   };
   // En revenant à un preset simple, on retire les mouvements du preset animé

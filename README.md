@@ -91,6 +91,7 @@ Dans **PRÉFS** : le choix de la langue (français, anglais, espagnol, italien, 
 - **DISTORSION** : 10 types (SOFT, TUBE, DIODE, CUBIC, HARD CLIP, FUZZ, SQUARE, FOLD, SINE FOLD, CRUSH).
 - **DELAY** : 10 types (TAPE, DIGITAL, DARK, BRIGHT, DUB, WOW, LO-FI, TRIPLET, SLAPBACK, DOUBLER).
 - **PAT 5 à 24** : 20 presets animés, marqués « ~ », avec des mouvements de cutoff, de résonance et d'enveloppe déjà enregistrés sur 2 ou 4 mesures. SAVE n'écrit que dans PAT 1 à 4.
+- **PAT 25 à 300** : 276 presets animés d'usine, rangés par style dans le menu (TRANCE, PSY, TECHNO, ACID, DUB, HARD, MINIMAL). Ils reprennent des schémas courants de ces musiques : basse à contretemps, basse roulante, galop, arpèges, 3-3-2, lignes hypnotiques, longues ouvertures de filtre sur 4 à 32 mesures.
 
 ## Enregistrer et charger un preset
 
@@ -121,6 +122,7 @@ npm run build:css
 | `css/style.css` | Le look : style Yenkov (alu brossé, plaque gravée, jaune acide) |
 | `css/tailwind.css` | Mise en page, fichier généré |
 | `js/motion-presets.js` | Les 20 presets animés (fichier généré) |
+| `js/preset-factory.js` | Les 276 presets d'usine, construits à partir de recettes |
 | `js/presets.js` | Les 4 presets par défaut |
 | `js/help.js` | Notice en 5 langues et demande par e-mail |
 | `js/studio.js` | Mesures, mouvements de potards, export, clavier MIDI |
