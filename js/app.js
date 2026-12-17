@@ -380,6 +380,13 @@ class TS303Engine {
     this.drumEq[0].connect(this.drumEq[1]);
     this.drumEq[1].connect(this.drumEq[2]);
     this.drumEq[2].connect(this.masterGain);
+    // Vumètres du mixer : une prise par voie, après le fader
+    this.synthMeter = ctx.createAnalyser();
+    this.synthMeter.fftSize = 256;
+    this.synthMix.connect(this.synthMeter);
+    this.drumMeter = ctx.createAnalyser();
+    this.drumMeter.fftSize = 256;
+    this.drumEq[2].connect(this.drumMeter);
     // Compresseur du mix (réglable, débrayable) : deux chemins, on bascule de l'un à l'autre sans clic
     this.mixComp = ctx.createDynamicsCompressor();
     this.mixComp.knee.value = 8;

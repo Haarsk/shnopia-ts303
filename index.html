@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=37" />
-  <link rel="stylesheet" href="css/tailwind.css?v=37" />
+  <link rel="stylesheet" href="css/style.css?v=38" />
+  <link rel="stylesheet" href="css/tailwind.css?v=38" />
 </head>
 <body>
 
@@ -399,30 +399,63 @@
       </section>
     </div>
 
-    <!-- MIX SYNTHÉ ↔ BOÎTE À RYTHME -->
-    <div class="xmix">
-      <span id="mixSynth">◄ SYNTHÉ</span>
-      <input type="range" id="mixSlider" min="0" max="100" value="0" aria-label="Mix entre le synthé et la boîte à rythme">
-      <span id="mixDrums">BOÎTE À RYTHME ►</span>
-      <div class="xeq">
-        <fieldset class="xeq-g xeq-s">
-          <legend>ÉGALISEUR SYNTHÉ</legend>
-          <label class="dr-sl"><span>BAS <b>0</b></span><input type="range" min="-12" max="12" step="1" value="0" data-eq="eqS:0" aria-label="ÉGALISEUR SYNTHÉ BAS"></label>
-          <label class="dr-sl"><span>MÉDIUM <b>0</b></span><input type="range" min="-12" max="12" step="1" value="0" data-eq="eqS:1" aria-label="ÉGALISEUR SYNTHÉ MÉDIUM"></label>
-          <label class="dr-sl"><span>AIGU <b>0</b></span><input type="range" min="-12" max="12" step="1" value="0" data-eq="eqS:2" aria-label="ÉGALISEUR SYNTHÉ AIGU"></label>
-        </fieldset>
-        <fieldset class="xeq-g xeq-d">
-          <legend>ÉGALISEUR BOÎTE À RYTHME</legend>
-          <label class="dr-sl"><span>BAS <b>0</b></span><input type="range" min="-12" max="12" step="1" value="0" data-eq="eqD:0" aria-label="ÉGALISEUR BOÎTE À RYTHME BAS"></label>
-          <label class="dr-sl"><span>MÉDIUM <b>0</b></span><input type="range" min="-12" max="12" step="1" value="0" data-eq="eqD:1" aria-label="ÉGALISEUR BOÎTE À RYTHME MÉDIUM"></label>
-          <label class="dr-sl"><span>AIGU <b>0</b></span><input type="range" min="-12" max="12" step="1" value="0" data-eq="eqD:2" aria-label="ÉGALISEUR BOÎTE À RYTHME AIGU"></label>
-        </fieldset>
+    <!-- MIXER : une voie par source, master, crossfader -->
+    <section class="hw-module mx" id="mixer">
+      <div class="module-header"><span>MIXER // SYNTHÉ + BOÎTE À RYTHME</span></div>
+      <div class="mx-strips">
+        <div class="mx-strip mx-s">
+          <h3>SYNTHÉ</h3>
+          <div class="mx-eq">
+            <label class="dr-sl"><span>AIGU <b>0</b></span><input type="range" min="-12" max="12" step="1" value="0" data-eq="eqS:2" aria-label="SYNTHÉ AIGU"></label>
+            <label class="dr-sl"><span>MÉDIUM <b>0</b></span><input type="range" min="-12" max="12" step="1" value="0" data-eq="eqS:1" aria-label="SYNTHÉ MÉDIUM"></label>
+            <label class="dr-sl"><span>BAS <b>0</b></span><input type="range" min="-12" max="12" step="1" value="0" data-eq="eqS:0" aria-label="SYNTHÉ BAS"></label>
+          </div>
+          <div class="mx-btns">
+            <button type="button" class="dr-btn mx-mute" data-mx="muS">MUTE</button>
+            <button type="button" class="dr-btn mx-solo" data-mx="soS">SOLO</button>
+          </div>
+          <div class="mx-fad">
+            <div class="mx-vu" id="vuS" aria-hidden="true"></div>
+            <div class="mx-fadbox"><input type="range" class="mx-fader" id="fadS" min="0" max="100" value="75" aria-label="Volume SYNTHÉ"></div>
+          </div>
+          <div class="mx-db"><b id="fadSVal">0.0</b> dB</div>
+        </div>
+        <div class="mx-strip mx-d">
+          <h3>BOÎTE À RYTHME</h3>
+          <div class="mx-eq">
+            <label class="dr-sl"><span>AIGU <b>0</b></span><input type="range" min="-12" max="12" step="1" value="0" data-eq="eqD:2" aria-label="BOÎTE À RYTHME AIGU"></label>
+            <label class="dr-sl"><span>MÉDIUM <b>0</b></span><input type="range" min="-12" max="12" step="1" value="0" data-eq="eqD:1" aria-label="BOÎTE À RYTHME MÉDIUM"></label>
+            <label class="dr-sl"><span>BAS <b>0</b></span><input type="range" min="-12" max="12" step="1" value="0" data-eq="eqD:0" aria-label="BOÎTE À RYTHME BAS"></label>
+          </div>
+          <div class="mx-btns">
+            <button type="button" class="dr-btn mx-mute" data-mx="muD">MUTE</button>
+            <button type="button" class="dr-btn mx-solo" data-mx="soD">SOLO</button>
+          </div>
+          <div class="mx-fad">
+            <div class="mx-vu" id="vuD" aria-hidden="true"></div>
+            <div class="mx-fadbox"><input type="range" class="mx-fader" id="fadD" min="0" max="100" value="75" aria-label="Volume BOÎTE À RYTHME"></div>
+          </div>
+          <div class="mx-db"><b id="fadDVal">0.0</b> dB</div>
+        </div>
+        <div class="mx-strip mx-m">
+          <h3>MASTER</h3>
+          <div class="mx-eq">
+            <button type="button" id="compOn" class="dr-btn" title="Compresseur sur le mix synthé + boîte à rythme">COMP OFF</button>
+            <label class="dr-sl"><span>COMPRESSION <b id="compVal">38</b></span><input type="range" id="compSlider" min="0" max="100" value="38" aria-label="Quantité de compression"></label>
+            <p class="mx-gr">RÉDUCTION <b id="compGr">—</b></p>
+          </div>
+          <div class="mx-fad">
+            <div class="mx-vu mx-vu-wide" id="vuM" aria-hidden="true"></div>
+          </div>
+          <div class="mx-db">SORTIE</div>
+        </div>
       </div>
-      <div class="xcomp">
-        <button type="button" id="compOn" class="dr-btn" title="Compresseur sur le mix synthé + boîte à rythme">COMP OFF</button>
-        <label class="dr-sl"><span>COMPRESSION <b id="compVal">12</b></span><input type="range" id="compSlider" min="0" max="100" value="12" aria-label="Quantité de compression"></label>
+      <div class="xmix mx-x">
+        <span id="mixSynth">◄ SYNTHÉ</span>
+        <input type="range" id="mixSlider" min="0" max="100" value="50" aria-label="Crossfader entre le synthé et la boîte à rythme">
+        <span id="mixDrums">BOÎTE À RYTHME ►</span>
       </div>
-    </div>
+    </section>
 
     <!-- 06. BOÎTE À RYTHME -->
     <section class="hw-module dr-module" id="drumModule">
@@ -430,8 +463,12 @@
         <span>06 // BOÎTE À RYTHME</span>
         <div class="dr-tools">
           <button type="button" id="drumOn" class="dr-btn">ON</button>
-          <select id="drumStyle" class="ps-select dr-style" aria-label="Rythme de départ"></select>
-          <button type="button" id="drumBreak" class="dr-btn" title="Un break toutes les 4 mesures">BREAK / 4</button>
+          <select id="drumBank" class="ps-select dr-style" aria-label="Banque de rythmes"></select>
+          <span class="dr-vars" role="group" aria-label="Rythme de la banque">
+            <button type="button" class="dr-btn" data-var="0">A</button><button type="button" class="dr-btn" data-var="1">B</button><button type="button" class="dr-btn" data-var="2">C</button><button type="button" class="dr-btn" data-var="3">D</button>
+          </span>
+          <span id="drumCustom" class="dr-custom" hidden>MODIFIÉ</span>
+          <button type="button" id="drumBreak" class="dr-btn" title="Un break toutes les 4, 8 ou 16 mesures, ou jamais : chaque appui change">BREAK / 4</button>
           <button type="button" id="drumClear" class="dr-btn">EFFACER</button>
         </div>
       </div>
@@ -456,16 +493,16 @@
 
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
-  <script src="js/presets.js?v=37"></script>
+  <script src="js/presets.js?v=38"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=37"></script>
-  <script src="js/drums.js?v=37"></script>
-  <script src="js/motion-presets.js?v=37"></script>
-  <script src="js/preset-factory.js?v=37"></script>
-  <script src="js/help.js?v=37"></script>
-  <script src="js/studio.js?v=37"></script>
+  <script src="js/app.js?v=38"></script>
+  <script src="js/drums.js?v=38"></script>
+  <script src="js/motion-presets.js?v=38"></script>
+  <script src="js/preset-factory.js?v=38"></script>
+  <script src="js/help.js?v=38"></script>
+  <script src="js/studio.js?v=38"></script>
 </body>
 </html>

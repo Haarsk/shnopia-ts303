@@ -10,27 +10,73 @@
     { id: 'ch', name: 'CHARLEY' },
     { id: 'oh', name: 'CHARLEY LONG' }
   ];
-  const STYLES = {
-    techno: ['TECHNO', 'X...X...X...X...', '............X...', 'xx.xxx.xxx.xxx.x', '..X...X...X...X.'],
-    trance: ['TRANCE', 'X...X...X...X...', '....X.......X...', 'x..xx..xx..xx..x', '..X...X...X...X.'],
-    acid: ['ACID', 'X...X...X..xX...', '....X.......X.x.', 'xx.x.x.xxx.x.x.x', '......X.......X.'],
-    hard: ['HARD', 'X..xX...X..xX.x.', '....X.......X...', 'x.x.x.x.x.x.x.x.', '...X.......X....'],
-    minimal: ['MINIMAL', 'X...X...X...X...', '....x..x....x...', '..x...x...x...x.', '.............x..'],
-    electro: ['ELECTRO', 'X.....X...X..X..', '....X.......X...', 'x.xxx.xxx.xxx.xx', '..X.......X.....'],
-    breakbeat: ['BREAKBEAT', 'X......X..X.....', '....X..x.x..X...', 'x.x.x.x.x.x.x...', '..............X.']
+  /* 10 banques de 4 rythmes (A, B, C, D). Par rythme : kick, snare, charley, charley long.
+     X = accent, x = normal, . = silence */
+  const BANKS = {
+    techno: ['TECHNO', [
+      ['X...X...X...X...', '............X...', 'xx.xxx.xxx.xxx.x', '..X...X...X...X.'],
+      ['X...X...X...X...', '....X.......X...', 'x.x.x.x.x.x.x.x.', '..............X.'],
+      ['X...X..xX...X...', '....x.......x..x', 'xxxxxxxxxxxxxxxx', '..X...X...X...X.'],
+      ['X..xX...X..xX...', '............X...', 'x.xx.xx.x.xx.xx.', '......X.......X.']]],
+    trance: ['TRANCE', [
+      ['X...X...X...X...', '....X.......X...', 'x..xx..xx..xx..x', '..X...X...X...X.'],
+      ['X...X...X...X...', '....X.......X..x', 'xx.xxx.xxx.xxx.x', '..X...X...X...X.'],
+      ['X...X...X...X.x.', '....X.......X...', 'xxxxxxxxxxxxxxxx', '..X...X...X...X.'],
+      ['X...X...X...X...', '....X..x....X...', 'x...x...x...x...', '..X...X...X...X.']]],
+    acid: ['ACID', [
+      ['X...X...X..xX...', '....X.......X.x.', 'xx.x.x.xxx.x.x.x', '......X.......X.'],
+      ['X...X...X...X...', '....X.......X...', 'x.xxx.xxx.xxx.xx', '..X...X...X...X.'],
+      ['X..x..X.X..x..X.', '....X.......X...', 'x.x.x.x.x.x.x.x.', '...........X....'],
+      ['X...X..xX...X.x.', '....X..x....X...', 'xxx.xxx.xxx.xxx.', '...X...X...X...X']]],
+    hard: ['HARD', [
+      ['X..xX...X..xX.x.', '....X.......X...', 'x.x.x.x.x.x.x.x.', '...X.......X....'],
+      ['X.X.X.X.X.X.X.X.', '....X.......X...', 'xxxxxxxxxxxxxxxx', '..X...X...X...X.'],
+      ['X...X...X...X..x', '....X..X....X..X', 'x.x.x.x.x.x.x.x.', '..X...X...X...X.'],
+      ['X..XX..XX..XX..X', '....X.......X...', '..x...x...x...x.', '................']]],
+    minimal: ['MINIMAL', [
+      ['X...X...X...X...', '....x..x....x...', '..x...x...x...x.', '.............x..'],
+      ['X...X...X...X...', '................', 'x..x..x..x..x..x', '................'],
+      ['X.....x.X.....x.', '....x.......x...', '..x..x....x..x..', '......x.........'],
+      ['X...X...X...X...', '.......x.......x', '.x.x.x.x.x.x.x.x', '..x.......x.....']]],
+    electro: ['ELECTRO', [
+      ['X.....X...X..X..', '....X.......X...', 'x.xxx.xxx.xxx.xx', '..X.......X.....'],
+      ['X..X....X.X.....', '....X.......X...', 'x.x.x.x.x.x.x.x.', '..............X.'],
+      ['X.....X..X......', '....X.......X..x', 'xxxxxxxxxxxxxxxx', '................'],
+      ['X...X.X...X.X...', '....X.......X...', 'x.xx.xx.x.xx.xx.', '......X.......X.']]],
+    breakbeat: ['BREAKBEAT', [
+      ['X......X..X.....', '....X..x.x..X...', 'x.x.x.x.x.x.x...', '..............X.'],
+      ['X.X.......X..X..', '....X.......X...', 'x.x.x.x.x.x.x.x.', '................'],
+      ['X..X..X...X.....', '....X.......X.x.', 'xxxxxxxxxxxxxxxx', '......X.........'],
+      ['X.........X.X...', '....X..X.X..X..x', 'x.x.x.x.x.x.x.x.', '..X.......X.....']]],
+    house: ['HOUSE', [
+      ['X...X...X...X...', '....X.......X...', '................', '..X...X...X...X.'],
+      ['X...X...X...X...', '....X.......X...', 'x.xxx.xxx.xxx.xx', '..X...X...X...X.'],
+      ['X...X...X...X..x', '....X..x....X...', '.x.x.x.x.x.x.x.x', '..X...X...X...X.'],
+      ['X...X...X...X...', '....X.......X.xx', 'xx.xxx.xxx.xxx.x', '..X...X...X...X.']]],
+    psy: ['PSY', [
+      ['X...X...X...X...', '....X.......X...', '.xxx.xxx.xxx.xxx', '..X...X...X...X.'],
+      ['X...X...X...X...', '....X.......X...', '..xx..xx..xx..xx', '..X...X...X...X.'],
+      ['X...X...X...X...', '............X...', 'xxxxxxxxxxxxxxxx', '..X...X...X...X.'],
+      ['X...X...X...X.X.', '....X.......X...', '.x.x.x.x.x.x.x.x', '..X...X...X...X.']]],
+    dub: ['DUB', [
+      ['X.....X...X.....', '....X.......X...', 'x.x.x.x.x.x.x.x.', '......X.......X.'],
+      ['X.......X.x.....', '............X...', '..x...x...x...x.', '................'],
+      ['X...X...X...X...', '............X...', '..x..x....x..x..', '..X.......X.....'],
+      ['X..x....X..x....', '....X.......X...', 'x...x...x...x...', '..X...X...X...X.']]]
   };
   const parse = (s) => [...s].map((c) => (c === 'X' ? 2 : c === 'x' ? 1 : 0));
-  const stylePat = (id) => STYLES[id].slice(1).map(parse);
+  const bankPat = (bank, v) => BANKS[bank][1][v].map(parse);
   const DEFAULTS = () => ({
-    on: true, mix: 0, style: 'acid', brk: true, pat: stylePat('acid'),
-    eqS: [0, 0, 0], eqD: [0, 0, 0],
+    on: true, mix: 0.5, bank: 'trance', v: 0, custom: false, brk: 4, pat: bankPat('trance', 0),
+    eqS: [0, 0, 0], eqD: [3, 6, 6],
+    fS: 0.75, fD: 0.75, muS: false, muD: false, soS: false, soD: false,
     tr: [
       { tune: 0.55, decay: 0.4, tone: 0.5, level: 0.88, mute: false },
       { tune: 0.4, decay: 0.35, tone: 0.6, level: 0.75, mute: false },
       { tune: 0.5, decay: 0.25, tone: 0.4, level: 0.6, mute: false },
       { tune: 0.5, decay: 0.4, tone: 0.4, level: 0.6, mute: false }
     ],
-    rev: 0.33, size: 0.18, trash: 0.18, fuzz: true, comp: 0.12, compOn: true
+    rev: 0.33, size: 0.4, trash: 0.1, fuzz: false, comp: 0.38, compOn: false
   });
   const num = (v, d) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
   /** Ne garde que des valeurs saines (lien partagé, fichier chargé, ancien réglage) */
@@ -39,8 +85,14 @@
     if (!src || typeof src !== 'object') return d;
     d.on = src.on !== false;
     d.mix = num(src.mix, d.mix);
-    d.style = STYLES[src.style] || src.style === 'perso' ? src.style : d.style;
-    d.brk = src.brk !== false;
+    // Anciens réglages : « style » d'avant les banques
+    const bank = BANKS[src.bank] ? src.bank : BANKS[src.style] ? src.style : d.bank;
+    d.bank = bank;
+    d.v = [0, 1, 2, 3].includes(src.v) ? src.v : 0;
+    d.custom = src.custom === true || src.style === 'perso';
+    ['fS', 'fD'].forEach((k) => { d[k] = num(src[k], d[k]); });
+    ['muS', 'muD', 'soS', 'soD'].forEach((k) => { d[k] = src[k] === true; });
+    d.brk = [0, 4, 8, 16].includes(src.brk) ? src.brk : src.brk === false ? 0 : 4; // anciens réglages : oui / non
     if (Array.isArray(src.pat) && src.pat.length === 4) {
       d.pat = src.pat.map((row, i) => {
         const cells = typeof row === 'string' ? [...row].map(Number) : row;
@@ -72,7 +124,7 @@
 
   /* ----------------------------- Le son ----------------------------- */
   function rng(seed) { let s = seed; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-  const OUT_LEVEL = 1.0;
+  const OUT_LEVEL = 0.8;
   class DrumKit {
     constructor(ctx, eng) {
       this.ctx = ctx;
@@ -138,12 +190,16 @@
       }
       this.wet.gain.setTargetAtTime(s.rev * 0.9, now, 0.02);
       this.dry.gain.setTargetAtTime(1 - s.rev * 0.35, now, 0.02);
-      // Curseur de mix à puissance constante : au centre les deux sources pèsent autant (70 % chacune),
-      // à gauche le synthé seul, à droite la boîte seule. La somme ne dépasse plus le plafond.
-      // Quand les deux jouent ensemble, on garde de la marge : -1,7 dB au centre, rien aux extrémités
-      const room = 1 - 0.18 * Math.sin(s.mix * Math.PI);
-      this.eng.synthMix.gain.setTargetAtTime(s.on ? Math.cos(s.mix * Math.PI / 2) * room : 1, now, 0.02);
-      this.eng.drumIn.gain.setTargetAtTime(s.on ? Math.sin(s.mix * Math.PI / 2) * room : 0, now, 0.02);
+      // Mixer : fader de voie (0 dB à 75 %, +5 dB en haut), MUTE / SOLO, puis crossfader façon DJ
+      // (au centre les deux voies passent en entier, aux extrémités une seule).
+      const fader = (v) => Math.pow(v / 0.75, 2);
+      const xs = (s.muS || (s.soD && !s.soS) ? 0 : 1) * (s.on ? Math.min(1, 2 * (1 - s.mix)) : 1);
+      const xd = (s.muD || (s.soS && !s.soD) ? 0 : 1) * (s.on ? Math.min(1, 2 * s.mix) : 0);
+      // Marge automatique : quand les deux voies jouent ensemble, chacune baisse (jusqu'à -4,4 dB),
+      // pour que la somme ne tape pas dans le plafond. Une voie seule garde tout son niveau.
+      const room = 1 - 0.4 * Math.min(xs, xd);
+      this.eng.synthMix.gain.setTargetAtTime(xs * room * fader(s.fS), now, 0.02);
+      this.eng.drumIn.gain.setTargetAtTime(xd * room * fader(s.fD), now, 0.02);
       s.eqS.forEach((db, i) => this.eng.synthEq[i].gain.setTargetAtTime(db, now, 0.02));
       s.eqD.forEach((db, i) => this.eng.drumEq[i].gain.setTargetAtTime(db, now, 0.02));
       // Compresseur du mix : plus on pousse, plus le seuil descend et plus ça écrase.
@@ -235,10 +291,23 @@
     step(pos, t, bar) {
       if (!state.on) return false;
       const s = pos % 16;
-      const isBreak = state.brk && bar % 4 === 3;
+      const every = state.brk; // un break toutes les 4, 8 ou 16 mesures ; 0 = jamais
+      const isBreak = every > 0 && bar % every === every - 1;
       const hits = [0, 1, 2, 3].map((tr) => state.pat[tr][s]);
+      // Après chaque break, la rythmique change : charley, puis snare, puis les deux, puis retour au rythme de base
+      const section = every > 0 ? Math.floor(bar / every) % 4 : 0;
+      if (section === 1 || section === 3) {
+        const full = state.pat[2].filter((v) => v).length >= 12;
+        if (full) { if (s % 2 === 1) hits[2] = 0; } // charley déjà en doubles croches : on l'aère
+        else if (!hits[2] && !hits[3] && s % 2 === 1) hits[2] = 1; // sinon on le resserre
+      }
+      if (section === 2 || section === 3) {
+        const empty = !state.pat[1].some((v) => v);
+        if (empty) { if (s === 4 || s === 12) hits[1] = 2; } // pas de snare : on en pose un sur les temps 2 et 4
+        else if (!hits[1] && (s === 7 || s === 15)) hits[1] = 1; // sinon deux notes fantômes
+      }
       if (isBreak && s >= 8) {
-        const variant = Math.floor(bar / 4) % 3;
+        const variant = Math.floor(bar / every) % 3;
         const i = s - 8;
         if (variant === 0) { // roulement de snare
           hits[0] = 0; hits[3] = 0;
@@ -271,8 +340,8 @@
   const sync = () => { const k = kit(); if (k) k.sync(); };
   document.addEventListener('pointerup', () => { if (!live) kit(); });
 
-  /* Le break tombe toutes les 4 mesures. Boucle de 4 mesures ou plus : mesures 4, 8, 12... de la boucle.
-     Boucle plus courte : on compte les mesures jouées depuis PLAY. */
+  /* Breaks et changements de rythmique se comptent en mesures jouées depuis PLAY,
+     pour que ça évolue même sur une boucle d'une mesure. À l'export, on compte dans la boucle. */
   let played = 0;
   let lastTime = -10;
   const breakFlags = {};
@@ -282,8 +351,7 @@
     if (time < lastTime || time - lastTime > 1.5) played = 0;
     else if (loopPos % 16 === 0) played += 1;
     lastTime = time;
-    const long = studioHooks.loopLength() >= 64;
-    breakFlags[loopPos] = k.step(loopPos, time, long ? Math.floor(loopPos / 16) : played);
+    breakFlags[loopPos] = k.step(loopPos, time, played);
   };
 
   /* ----------------------------- La façade ----------------------------- */
@@ -304,11 +372,15 @@
       </div>`).join('');
     $('drumOn').classList.toggle('on', state.on);
     $('drumOn').setAttribute('aria-pressed', state.on);
-    $('drumBreak').classList.toggle('on', state.brk);
-    $('drumBreak').setAttribute('aria-pressed', state.brk);
+    $('drumBreak').classList.toggle('on', state.brk > 0);
+    $('drumBreak').textContent = state.brk ? `BREAK / ${state.brk}` : 'BREAK OFF';
     $('drumFuzz').textContent = state.fuzz ? 'FUZZ' : 'DRIVE';
     $('drumFuzz').classList.toggle('on', state.fuzz);
-    $('drumStyle').value = STYLES[state.style] ? state.style : 'perso';
+    $('drumBank').value = state.bank;
+    document.querySelectorAll('[data-var]').forEach((el) => el.classList.toggle('on', !state.custom && +el.dataset.var === state.v));
+    $('drumCustom').hidden = !state.custom;
+    [['fS', 'fadS'], ['fD', 'fadD']].forEach(([k, id]) => { $(id).value = pct(state[k]); $(id + 'Val').textContent = faderDb(state[k]); });
+    ['muS', 'muD', 'soS', 'soD'].forEach((k) => { const el = document.querySelector(`[data-mx="${k}"]`); el.classList.toggle('on', state[k]); el.setAttribute('aria-pressed', state[k]); });
     root.classList.toggle('off', !state.on);
     [['drumRev', 'rev'], ['drumSize', 'size'], ['drumTrash', 'trash']].forEach(([id, k]) => {
       $(id).value = pct(state[k]);
@@ -328,12 +400,13 @@
     $('compSlider').closest('.dr-sl').style.opacity = state.compOn ? 1 : 0.45;
     mixLabel();
   }
+  const faderDb = (v) => (v <= 0.005 ? '-∞' : ((d) => (d > 0 ? '+' : '') + d.toFixed(1))(40 * Math.log10(v / 0.75)));
   function mixLabel() {
     const m = state.mix;
     $('mixSynth').style.opacity = 0.35 + 0.65 * Math.min(1, 2 * (1 - m));
     $('mixDrums').style.opacity = 0.35 + 0.65 * Math.min(1, 2 * m);
   }
-  $('drumStyle').innerHTML = Object.keys(STYLES).map((id) => `<option value="${id}">${STYLES[id][0]}</option>`).join('') + '<option value="perso">PERSO</option>';
+  $('drumBank').innerHTML = Object.keys(BANKS).map((id, i) => `<option value="${id}">${String(i + 1).padStart(2, '0')} ${BANKS[id][0]}</option>`).join('');
 
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button');
@@ -343,9 +416,10 @@
       const [tr, s] = t.dataset.pad.split(':').map(Number);
       const v = (state.pat[tr][s] + 1) % 3; // éteint → normal → accent
       state.pat[tr][s] = v;
-      state.style = 'perso';
+      state.custom = true;
       t.className = `dr-pad v${v}${s % 4 === 0 ? ' beat' : ''}`;
-      $('drumStyle').value = 'perso';
+      $('drumCustom').hidden = false;
+      document.querySelectorAll('[data-var]').forEach((el) => el.classList.remove('on'));
       const k = kit();
       if (v && k && !engine.isPlaying) k.hit(tr, k.ctx.currentTime + 0.01, v === 2 ? 1 : 0.62);
     } else if (t.dataset.hit) {
@@ -356,9 +430,10 @@
       state.tr[+t.dataset.mute].mute = !state.tr[+t.dataset.mute].mute;
       render();
     } else if (t.id === 'drumOn') { state.on = !state.on; render(); sync(); }
-    else if (t.id === 'drumBreak') { state.brk = !state.brk; render(); }
+    else if (t.id === 'drumBreak') { state.brk = { 4: 8, 8: 16, 16: 0, 0: 4 }[state.brk]; render(); } // 4 → 8 → 16 → coupé
     else if (t.id === 'drumFuzz') { state.fuzz = !state.fuzz; render(); sync(); }
-    else if (t.id === 'drumClear') { state.pat = state.pat.map(() => new Array(16).fill(0)); state.style = 'perso'; render(); }
+    else if (t.id === 'drumClear') { state.pat = state.pat.map(() => new Array(16).fill(0)); state.custom = true; render(); }
+    else if (t.dataset.var) { state.v = +t.dataset.var; state.custom = false; state.pat = bankPat(state.bank, state.v); render(); }
     else return;
     persist = true;
     save();
@@ -376,12 +451,42 @@
     persist = true;
     save();
   });
-  $('drumStyle').addEventListener('change', (e) => {
-    if (STYLES[e.target.value]) { state.style = e.target.value; state.pat = stylePat(state.style); }
+  $('drumBank').addEventListener('change', (e) => {
+    if (BANKS[e.target.value]) { state.bank = e.target.value; state.custom = false; state.pat = bankPat(state.bank, state.v); }
     render();
     persist = true;
     save();
   });
+  // Mixer : faders de voie, MUTE, SOLO
+  [['fS', 'fadS'], ['fD', 'fadD']].forEach(([k, id]) => {
+    const set = (v) => { state[k] = v; $(id).value = Math.round(v * 100); $(id + 'Val').textContent = faderDb(v); sync(); persist = true; save(); };
+    $(id).addEventListener('input', () => set($(id).value / 100));
+    $(id).addEventListener('dblclick', () => set(0.75)); // double appui : retour à 0 dB
+  });
+  document.querySelectorAll('[data-mx]').forEach((el) => el.addEventListener('click', () => {
+    engine.ensureAudio();
+    state[el.dataset.mx] = !state[el.dataset.mx];
+    render(); sync(); persist = true; save();
+  }));
+  /* Vumètres : crête de chaque voie et du master, en dB (-48 à 0), et réduction du compresseur */
+  const meterBuf = new Float32Array(256);
+  const meters = [['synthMeter', 'vuS'], ['drumMeter', 'vuD'], ['analyser', 'vuM']].map(([node, id]) => ({ node, el: $(id), lv: 0 }));
+  function drawMeters() {
+    requestAnimationFrame(drawMeters);
+    if (document.hidden || !engine.ctx || !engine.synthMeter) return;
+    meters.forEach((m) => {
+      engine[m.node].getFloatTimeDomainData(meterBuf);
+      let pk = 0;
+      for (let i = 0; i < 256; i++) { const a = Math.abs(meterBuf[i]); if (a > pk) pk = a; }
+      const lv = pk < 0.004 ? 0 : Math.max(0, Math.min(1, (20 * Math.log10(pk) + 48) / 48));
+      m.lv = lv > m.lv ? lv : Math.max(lv, m.lv - 0.03);
+      const shown = Math.round(m.lv * 100);
+      if (shown !== m.shown) { m.shown = shown; m.el.style.setProperty('--lv', `${100 - shown}%`); m.el.classList.toggle('hot', m.lv > 0.96); }
+    });
+    const gr = state.compOn ? Math.round(engine.mixComp.reduction) : 0;
+    if (gr !== drawMeters.gr) { drawMeters.gr = gr; $('compGr').textContent = state.compOn ? `${gr} dB` : '—'; }
+  }
+  requestAnimationFrame(drawMeters);
   $('mixSlider').addEventListener('input', (e) => { state.mix = e.target.value / 100; mixLabel(); sync(); persist = true; save(); });
   $('compOn').addEventListener('click', () => { engine.ensureAudio(); state.compOn = !state.compOn; render(); sync(); persist = true; save(); });
   $('compSlider').addEventListener('input', (e) => { state.comp = e.target.value / 100; $('compVal').textContent = e.target.value; sync(); persist = true; save(); });
@@ -426,10 +531,9 @@
     /** Export WAV : une boîte à rythme branchée sur le moteur hors ligne */
     offline: (eng) => {
       const k = new DrumKit(eng.ctx, eng);
-      const long = studioHooks.loopLength() >= 64;
-      return { step: (pos, t) => k.step(pos, t, long ? Math.floor(pos / 16) : 0) };
+      return { step: (pos, t) => k.step(pos, t, Math.floor(pos / 16)) };
     },
-    STYLES
+    BANKS
   };
   render();
 })();

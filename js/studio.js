@@ -1085,6 +1085,18 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.25",
+      "17 décembre 2026",
+      [
+        "Un vrai mixer entre le synthé et la boîte à rythme : une voie par source avec égaliseur 3 bandes, MUTE, SOLO, fader vertical et vumètre ; une voie MASTER avec le compresseur, sa réduction en dB et le vumètre de sortie ; le crossfader en bas.",
+        "Quand les deux voies jouent ensemble, chacune baisse un peu toute seule pour que la somme ne sature pas. Une voie seule garde tout son niveau.",
+        "Réglages de départ repris d'un mix validé : crossfader au centre, égaliseur de la boîte à rythme à +3 / +6 / +6, compresseur coupé.",
+        "Le bouton BREAK alterne à chaque appui : toutes les 4, 8 ou 16 mesures, ou coupé.",
+        "Après chaque break, la rythmique change : le charley, puis le snare, puis les deux, puis retour au rythme de base.",
+        "Boîte à rythme : 10 banques de 4 rythmes (A, B, C, D), soit 40 rythmes — techno, trance, acid, hard, minimal, electro, breakbeat, house, psy, dub."
+      ]
+    ],
+    [
       "2.24",
       "17 décembre 2026",
       [
