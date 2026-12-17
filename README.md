@@ -133,3 +133,12 @@ npm run build:css
 | `js/help.js` | Notice en 5 langues et demande par e-mail |
 | `js/studio.js` | Mesures, mouvements de potards, export, clavier MIDI |
 | `js/app.js` | Moteur audio (Web Audio), séquenceur et interface |
+
+## Boîte à rythme (module 06)
+
+- Quatre pistes synthétisées, sans échantillon : **kick**, **snare**, **charley**, **charley long**. Elles suivent le tempo, le swing et le nombre de mesures du séquenceur.
+- **BREAK / 4** : un break automatique toutes les 4 mesures (roulement de snare, vide, roulement de kick, à tour de rôle). Sur une boucle de 1 ou 2 mesures, il tombe toutes les 4 mesures jouées.
+- Sept rythmes de départ : techno, trance, acid, hard, minimal, electro, breakbeat. La grille se modifie : un appui allume le pas, un deuxième l'accentue, un troisième l'éteint.
+- Par piste : **tonalité**, **decay**, **couleur**, **volume**, **MUET**. Pour toute la boîte : **reverb**, **taille**, **TRASH** en DRIVE ou en FUZZ.
+- Entre le synthé et la boîte à rythme, un **curseur de mix** : au centre les deux à fond, à gauche le synthé seul, à droite la boîte seule.
+- La boîte à rythme part dans l'export WAV, le lien de partage et le fichier enregistré. Elle n'est pas dans l'export MIDI.

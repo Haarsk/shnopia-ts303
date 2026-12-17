@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=32" />
-  <link rel="stylesheet" href="css/tailwind.css?v=32" />
+  <link rel="stylesheet" href="css/style.css?v=33" />
+  <link rel="stylesheet" href="css/tailwind.css?v=33" />
 </head>
 <body>
 
@@ -399,6 +399,34 @@
       </section>
     </div>
 
+    <!-- MIX SYNTHÉ ↔ BOÎTE À RYTHME -->
+    <div class="xmix">
+      <span id="mixSynth">◄ SYNTHÉ</span>
+      <input type="range" id="mixSlider" min="0" max="100" value="50" aria-label="Mix entre le synthé et la boîte à rythme">
+      <span id="mixDrums">BOÎTE À RYTHME ►</span>
+    </div>
+
+    <!-- 06. BOÎTE À RYTHME -->
+    <section class="hw-module dr-module" id="drumModule">
+      <div class="module-header flex-wrap gap-2">
+        <span>06 // BOÎTE À RYTHME</span>
+        <div class="dr-tools">
+          <button type="button" id="drumOn" class="dr-btn">ON</button>
+          <select id="drumStyle" class="ps-select dr-style" aria-label="Rythme de départ"></select>
+          <button type="button" id="drumBreak" class="dr-btn" title="Un break toutes les 4 mesures">BREAK / 4</button>
+          <button type="button" id="drumClear" class="dr-btn">EFFACER</button>
+        </div>
+      </div>
+      <p class="dr-hint">Touche un pas : allumé, puis <b>accent</b>, puis éteint. Touche le nom d'une piste pour l'écouter.</p>
+      <div id="drumRows"></div>
+      <div class="dr-fx">
+        <label class="dr-sl"><span>REVERB <b>18</b></span><input type="range" id="drumRev" min="0" max="100" value="18"></label>
+        <label class="dr-sl"><span>TAILLE <b>40</b></span><input type="range" id="drumSize" min="0" max="100" value="40"></label>
+        <label class="dr-sl"><span>TRASH <b>0</b></span><input type="range" id="drumTrash" min="0" max="100" value="0"></label>
+        <button type="button" id="drumFuzz" class="dr-btn">DRIVE</button>
+      </div>
+    </section>
+
     <!-- BOTTOM SCREWS & BRANDING FOOTER -->
     <div class="flex items-center justify-between pt-2.5 mt-2 border-t border-black/15 text-[9px] font-bold text-neutral-700">
       <div class="rack-screw" aria-hidden="true"></div>
@@ -410,15 +438,16 @@
 
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
-  <script src="js/presets.js?v=32"></script>
+  <script src="js/presets.js?v=33"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=32"></script>
-  <script src="js/motion-presets.js?v=32"></script>
-  <script src="js/preset-factory.js?v=32"></script>
-  <script src="js/help.js?v=32"></script>
-  <script src="js/studio.js?v=32"></script>
+  <script src="js/app.js?v=33"></script>
+  <script src="js/drums.js?v=33"></script>
+  <script src="js/motion-presets.js?v=33"></script>
+  <script src="js/preset-factory.js?v=33"></script>
+  <script src="js/help.js?v=33"></script>
+  <script src="js/studio.js?v=33"></script>
 </body>
 </html>

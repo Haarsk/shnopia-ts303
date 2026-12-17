@@ -849,3 +849,54 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
 .lcd-meas.beat b, .lcd-meas.beat1 b { animation: measText .25s ease-out; }
 @keyframes measText { 0% { color: #0a0d0c; text-shadow: none; } 100% { color: var(--yk-ac); } }
 @media (prefers-reduced-motion: reduce) { .lcd-meas.beat, .lcd-meas.beat1, .lcd-meas.beat b, .lcd-meas.beat1 b { animation: none; } }
+
+/* ---------- Mix synthé ↔ boîte à rythme ---------- */
+.xmix { display: flex; align-items: center; gap: 10px; margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #101413; border: 1px solid #2b322e; box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(255,255,255,.55); }
+.xmix span { font: 700 10px/1.1 Unbounded, 'Arial Black', sans-serif; letter-spacing: .04em; color: var(--yk-ac); white-space: nowrap; }
+.xmix #mixDrums { color: var(--yk-red); }
+.xmix input { flex: 1; min-width: 0; }
+.xmix input, .dr-sl input { -webkit-appearance: none; appearance: none; height: 34px; background: transparent; touch-action: pan-y; cursor: pointer; }
+.xmix input::-webkit-slider-runnable-track, .dr-sl input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: #2a322d; border: 1px solid #454f48; }
+.xmix input::-moz-range-track, .dr-sl input::-moz-range-track { height: 8px; border-radius: 4px; background: #2a322d; border: 1px solid #454f48; }
+.xmix input::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 30px; margin-top: -12px; border-radius: 6px; background: linear-gradient(90deg, #cfd4cd 0 45%, #20262300 45% 55%, #cfd4cd 55%), #20262a; border: 1px solid #757c76; box-shadow: 0 2px 4px rgba(0,0,0,.6); }
+.xmix input::-moz-range-thumb { width: 34px; height: 30px; border-radius: 6px; background: #cfd4cd; border: 1px solid #757c76; }
+.dr-sl input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: var(--yk-ac); border: 2px solid #0c0f0e; }
+.dr-sl input::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--yk-ac); border: 2px solid #0c0f0e; }
+@container chassis (max-width: 699px) { .xmix { flex-wrap: wrap; justify-content: space-between; } .xmix input { order: 3; flex-basis: 100%; } }
+
+/* ---------- 06 Boîte à rythme ---------- */
+.dr-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dr-btn { min-height: 34px; padding: 0 10px; border-radius: 7px; border: 1px solid #454f48; background: #1c2220; color: var(--yk-mu); font: 700 10px/1 Unbounded, 'Arial Black', sans-serif; letter-spacing: .03em; cursor: pointer; }
+.dr-btn.on { background: var(--yk-ac); border-color: var(--yk-ac); color: #0c0f0e; box-shadow: 0 0 10px rgba(216,255,46,.5); }
+#drumBreak.live { background: var(--yk-red); border-color: var(--yk-red); color: #0c0f0e; box-shadow: 0 0 14px var(--yk-red); }
+.dr-style { min-height: 34px; font-size: 11px; padding: 0 8px; width: auto; }
+.dr-hint { margin: 6px 0 8px; font-size: 11px; line-height: 1.35; color: var(--yk-mu); }
+.dr-hint b { color: var(--yk-red); }
+.dr-row { padding: 8px 0; border-top: 1px solid rgba(255,255,255,.1); }
+.dr-row.muted .dr-pads, .dr-row.muted .dr-sliders { opacity: .35; }
+.dr-module.off #drumRows, .dr-module.off .dr-fx { opacity: .4; }
+.dr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.dr-name { padding: 6px 10px; border-radius: 6px; border: 1px solid #454f48; background: #1c2220; color: var(--yk-tx); font: 700 12px/1 Unbounded, 'Arial Black', sans-serif; cursor: pointer; }
+.dr-name:active { background: var(--yk-ac); color: #0c0f0e; }
+.dr-mute { min-height: 30px; padding: 0 9px; border-radius: 6px; border: 1px solid #454f48; background: transparent; color: var(--yk-mu); font: 700 9px/1 Unbounded, 'Arial Black', sans-serif; cursor: pointer; }
+.dr-mute.on { background: var(--yk-red); border-color: var(--yk-red); color: #0c0f0e; }
+.dr-pads { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+.dr-pad { height: 34px; border-radius: 6px; border: 1px solid #39423c; background: #171c1a; cursor: pointer; padding: 0; }
+.dr-pad.beat { background: #232a27; border-color: #56615a; }
+.dr-pad.v1 { background: var(--yk-ac); border-color: var(--yk-ac); box-shadow: 0 0 8px rgba(216,255,46,.45); }
+.dr-pad.v2 { background: var(--yk-red); border-color: #ffd0c8; box-shadow: 0 0 10px rgba(255,106,69,.6); }
+.dr-pad.now { outline: 2px solid #fff; outline-offset: 1px; }
+.dr-sliders { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px 12px; margin-top: 8px; }
+.dr-sl { display: flex; flex-direction: column; min-width: 0; }
+.dr-sl span { font: 700 9px/1 Unbounded, 'Arial Black', sans-serif; letter-spacing: .04em; color: var(--yk-mu); }
+.dr-sl b { color: var(--yk-ac); margin-left: 4px; }
+.dr-sl input { width: 100%; }
+.dr-fx { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 12px; align-items: end; margin-top: 6px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.14); }
+.dr-fx .dr-btn { min-height: 38px; }
+@container chassis (min-width: 700px) {
+  .dr-row { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; align-items: center; }
+  .dr-head { margin: 0; flex-direction: column; align-items: stretch; }
+  .dr-pads { grid-template-columns: repeat(16, 1fr); }
+  .dr-sliders { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); margin-top: 0; }
+  .dr-fx { grid-template-columns: repeat(3, 1fr) auto; }
+}

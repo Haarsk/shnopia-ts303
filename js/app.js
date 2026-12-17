@@ -345,8 +345,27 @@ class TS303Engine {
     this.limiter.connect(this.clipPre);
     this.clipPre.connect(this.softClip);
     this.softClip.connect(this.safetyClip);
-    this.safetyClip.connect(this.masterGain);
-    this.masterGain.connect(this.analyser);
+    // Mix synthé ↔ boîte à rythme : le synthé passe par synthMix, la boîte à rythme entre par drumIn
+    this.synthMix = ctx.createGain();
+    this.drumIn = ctx.createGain();
+    this.drumIn.gain.value = 0;
+    // Garde-fou sur la somme : transparent jusqu'à 0,8, arrondi au-delà (jamais d'écrêtage dur)
+    this.sumPre = ctx.createGain();
+    this.sumPre.gain.value = 0.5;
+    this.sumClip = ctx.createWaveShaper();
+    const sumCurve = new Float32Array(4097);
+    for (let i = 0; i < 4097; i++) {
+      const x = ((i / 4096) * 2 - 1) * 2;
+      const ax = Math.abs(x);
+      sumCurve[i] = ax <= 0.8 ? x : Math.sign(x) * (0.8 + 0.19 * Math.tanh((ax - 0.8) / 0.19));
+    }
+    this.sumClip.curve = sumCurve;
+    this.safetyClip.connect(this.synthMix);
+    this.synthMix.connect(this.masterGain);
+    this.drumIn.connect(this.masterGain);
+    this.masterGain.connect(this.sumPre);
+    this.sumPre.connect(this.sumClip);
+    this.sumClip.connect(this.analyser);
     this.analyser.connect(ctx.destination);
 
     this.vco.start();
@@ -596,7 +615,7 @@ let visualStepQueue = [];
 let playingStepIndex = -1;
 
 // Points d'accroche pour js/studio.js (mesures, automation, export, MIDI)
-const studioHooks = { knobMoved: null, step: null, visual: null, loopLength: () => 16, loopOn: () => true, note: null, keyTap: null, start: null, deleteAuto: null, presetLoaded: null, loadMotion: null, autoMidi: null };
+const studioHooks = { knobMoved: null, step: null, visual: null, loopLength: () => 16, loopOn: () => true, note: null, keyTap: null, start: null, deleteAuto: null, presetLoaded: null, loadMotion: null, autoMidi: null, drums: null };
 
 // Éléments de la page
 const chassis = document.getElementById('chassis');
@@ -1275,6 +1294,7 @@ function scheduleSequencer() {
 
     // Mouvements de potards enregistrés : appliqués juste avant la note
     if (studioHooks.step) studioHooks.step(loopPos, engine.nextNoteTime);
+    if (studioHooks.drums) studioHooks.drums(loopPos, engine.nextNoteTime);
 
     if (step.gate) {
       engine.triggerStep(step, engine.nextNoteTime, stepDur, glideFromPrev);

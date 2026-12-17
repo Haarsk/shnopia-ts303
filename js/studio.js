@@ -160,6 +160,7 @@
   studioHooks.visual = (item) => {
     heardPos = item.loopPos;
     showStrip(item.loopPos);
+    if (window.Drums) Drums.visual(item.loopPos);
     lcdBar.textContent = `${Math.floor(item.loopPos / 16) + 1}/${bars}`;
     // Le cadre MESURE bat la mesure : éclair vert à chaque temps, rouge sur le premier temps
     if (item.loopPos % 4 === 0) {
@@ -292,6 +293,7 @@
     eng.isPlaying = true;
     eng.ctx = new Offline(1, preFrames + loopFrames, SR);
     eng._buildGraph();
+    const drumKit = window.Drums ? Drums.offline(eng) : null;
 
     let t = 0;
     const played = stepsForExport(len);
@@ -308,6 +310,7 @@
       if (changed) eng.syncAllParams(t);
       if (step.gate) eng.triggerStep(step, t, dur, played[pos].glide);
       else if (!eng.params.hold) eng.vca.gain.setTargetAtTime(0.0001, t, 0.015);
+      if (drumKit) drumKit.step(pos, t);
       t += dur;
     }
     const rendered = await eng.ctx.startRendering();
@@ -1082,6 +1085,18 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.21",
+      "17 décembre 2026",
+      [
+        "Nouveau module 06 : la boîte à rythme. Quatre pistes synthétisées — kick, snare, charley, charley long — calées sur le tempo, le swing et le nombre de mesures.",
+        "Un break automatique toutes les 4 mesures (roulement de snare, vide, roulement de kick), avec son bouton BREAK.",
+        "Sept rythmes de départ (techno, trance, acid, hard, minimal, electro, breakbeat) et une grille à modifier : un appui allume le pas, un deuxième l'accentue.",
+        "Par piste : tonalité, decay, couleur, volume et MUET. Pour toute la boîte : reverb, taille de la reverb et TRASH en DRIVE ou en FUZZ.",
+        "Entre le synthé et la boîte à rythme, un curseur horizontal qui mixe les deux.",
+        "La boîte à rythme part dans l'export WAV, le lien de partage et le fichier enregistré."
+      ]
+    ],
+    [
       "2.20",
       "17 décembre 2026",
       [
@@ -1346,7 +1361,8 @@
       m: bars,
       p: pattern.map((st) => [st.note, st.octave, (st.gate ? 1 : 0) | (st.accent ? 2 : 0) | (st.slide ? 4 : 0)]),
       k: engine.params,
-      a
+      a,
+      d: window.Drums ? Drums.get() : undefined
     };
   }
   /* Lien court : on ne garde que ce qui diffère des réglages de départ, les pas sont tassés
@@ -1365,7 +1381,7 @@
       st.a[param].forEach((pt) => { flat.push(pt[0] - last, sig(pt[1])); last = pt[0]; });
       a[param] = flat;
     }
-    return [2, st.b, st.s, st.m, steps, k, a];
+    return [2, st.b, st.s, st.m, steps, k, a, st.d];
   }
   function unpackState(arr) {
     if (!Array.isArray(arr) || arr[0] !== 2 || typeof arr[4] !== 'string' || arr[4].length !== 32) return null;
@@ -1383,7 +1399,7 @@
       for (let i = 0; i + 1 < packed[param].length; i += 2) { pos += packed[param][i]; pts.push([pos, packed[param][i + 1]]); }
       a[param] = pts;
     }
-    return { v: 1, b: arr[1], s: arr[2], m: arr[3], p, k: Object.assign({}, BASE_PARAMS, arr[5] && typeof arr[5] === 'object' ? arr[5] : {}), a };
+    return { v: 1, b: arr[1], s: arr[2], m: arr[3], p, k: Object.assign({}, BASE_PARAMS, arr[5] && typeof arr[5] === 'object' ? arr[5] : {}), a, d: arr[7] };
   }
   const bytesTo64 = (bytes) => { let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); }); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const bytesFrom64 = (str) => Uint8Array.from(atob(str.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -1432,6 +1448,7 @@
     const m = BAR_CHOICES.includes(st.m) ? st.m : 1;
     const seg = document.querySelector(`.tp-seg[data-bars="${m}"]`);
     if (seg) seg.click();
+    if (window.Drums) Drums.set(st.d && typeof st.d === 'object' ? st.d : null);
     lanes = {};
     if (st.a && typeof st.a === 'object') {
       for (const param in st.a) {
