@@ -900,3 +900,9 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
   .dr-sliders { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); margin-top: 0; }
   .dr-fx { grid-template-columns: repeat(3, 1fr) auto; }
 }
+
+/* Compresseur du mix */
+.xmix { flex-wrap: wrap; }
+.xcomp { order: 4; flex-basis: 100%; display: flex; align-items: center; gap: 12px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); }
+.xcomp .dr-sl { flex: 1; }
+.xcomp .dr-btn { min-width: 92px; }

@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=34" />
-  <link rel="stylesheet" href="css/tailwind.css?v=34" />
+  <link rel="stylesheet" href="css/style.css?v=35" />
+  <link rel="stylesheet" href="css/tailwind.css?v=35" />
 </head>
 <body>
 
@@ -404,6 +404,10 @@
       <span id="mixSynth">◄ SYNTHÉ</span>
       <input type="range" id="mixSlider" min="0" max="100" value="0" aria-label="Mix entre le synthé et la boîte à rythme">
       <span id="mixDrums">BOÎTE À RYTHME ►</span>
+      <div class="xcomp">
+        <button type="button" id="compOn" class="dr-btn" title="Compresseur sur le mix synthé + boîte à rythme">COMP OFF</button>
+        <label class="dr-sl"><span>COMPRESSION <b id="compVal">40</b></span><input type="range" id="compSlider" min="0" max="100" value="40" aria-label="Quantité de compression"></label>
+      </div>
     </div>
 
     <!-- 06. BOÎTE À RYTHME -->
@@ -438,16 +442,16 @@
 
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
-  <script src="js/presets.js?v=34"></script>
+  <script src="js/presets.js?v=35"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=34"></script>
-  <script src="js/drums.js?v=34"></script>
-  <script src="js/motion-presets.js?v=34"></script>
-  <script src="js/preset-factory.js?v=34"></script>
-  <script src="js/help.js?v=34"></script>
-  <script src="js/studio.js?v=34"></script>
+  <script src="js/app.js?v=35"></script>
+  <script src="js/drums.js?v=35"></script>
+  <script src="js/motion-presets.js?v=35"></script>
+  <script src="js/preset-factory.js?v=35"></script>
+  <script src="js/help.js?v=35"></script>
+  <script src="js/studio.js?v=35"></script>
 </body>
 </html>

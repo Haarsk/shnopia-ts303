@@ -1088,6 +1088,7 @@
       "2.22",
       "17 décembre 2026",
       [
+        "Un compresseur sur le mix synthé + boîte à rythme, sous le curseur de mix : bouton COMP pour l'allumer ou le couper, curseur COMPRESSION pour doser. Coupé au départ.",
         "Au départ, le curseur de mix est complètement sur le synthé : on entend le synthé seul, et on pousse le curseur vers la droite pour faire entrer la boîte à rythme."
       ]
     ],

@@ -363,7 +363,19 @@ class TS303Engine {
     this.safetyClip.connect(this.synthMix);
     this.synthMix.connect(this.masterGain);
     this.drumIn.connect(this.masterGain);
-    this.masterGain.connect(this.sumPre);
+    // Compresseur du mix (réglable, débrayable) : deux chemins, on bascule de l'un à l'autre sans clic
+    this.mixComp = ctx.createDynamicsCompressor();
+    this.mixComp.knee.value = 8;
+    this.mixComp.attack.value = 0.005;
+    this.mixComp.release.value = 0.12;
+    this.mixCompOut = ctx.createGain();
+    this.mixCompOut.gain.value = 0;
+    this.mixDirect = ctx.createGain();
+    this.masterGain.connect(this.mixDirect);
+    this.mixDirect.connect(this.sumPre);
+    this.masterGain.connect(this.mixComp);
+    this.mixComp.connect(this.mixCompOut);
+    this.mixCompOut.connect(this.sumPre);
     this.sumPre.connect(this.sumClip);
     this.sumClip.connect(this.analyser);
     this.analyser.connect(ctx.destination);

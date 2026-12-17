@@ -29,7 +29,7 @@
       { tune: 0.5, decay: 0.25, tone: 0.4, level: 0.6, mute: false },
       { tune: 0.5, decay: 0.4, tone: 0.4, level: 0.6, mute: false }
     ],
-    rev: 0.18, size: 0.4, trash: 0, fuzz: false
+    rev: 0.18, size: 0.4, trash: 0, fuzz: false, comp: 0.4, compOn: false
   });
   const num = (v, d) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
   /** Ne garde que des valeurs saines (lien partagé, fichier chargé, ancien réglage) */
@@ -57,6 +57,8 @@
     d.size = num(src.size, d.size);
     d.trash = num(src.trash, d.trash);
     d.fuzz = !!src.fuzz;
+    d.comp = num(src.comp, d.comp);
+    d.compOn = !!src.compOn;
     return d;
   }
   let state = DEFAULTS();
@@ -133,6 +135,14 @@
       // Curseur de mix : au centre les deux à fond, à gauche le synthé seul, à droite la boîte seule
       this.eng.synthMix.gain.setTargetAtTime(s.on ? Math.min(1, 2 * (1 - s.mix)) : 1, now, 0.02);
       this.eng.drumIn.gain.setTargetAtTime(s.on ? Math.min(1, 2 * s.mix) : 0, now, 0.02);
+      // Compresseur du mix : plus on pousse, plus le seuil descend et plus ça écrase ; le niveau est rattrapé
+      const thr = -6 - s.comp * 30;
+      const ratio = 2 + s.comp * 10;
+      this.eng.mixComp.threshold.setTargetAtTime(thr, now, 0.02);
+      this.eng.mixComp.ratio.setTargetAtTime(ratio, now, 0.02);
+      const makeup = Math.pow(10, (-thr * (1 - 1 / ratio) * 0.22) / 20);
+      this.eng.mixCompOut.gain.setTargetAtTime(s.compOn ? makeup : 0, now, 0.02);
+      this.eng.mixDirect.gain.setTargetAtTime(s.compOn ? 0 : 1, now, 0.02);
     }
     _noise(t, dur) {
       const src = this.ctx.createBufferSource();
@@ -282,6 +292,12 @@
       $(id).previousElementSibling.querySelector('b').textContent = pct(state[k]);
     });
     $('mixSlider').value = pct(state.mix);
+    $('compOn').classList.toggle('on', state.compOn);
+    $('compOn').setAttribute('aria-pressed', state.compOn);
+    $('compOn').textContent = state.compOn ? 'COMP ON' : 'COMP OFF';
+    $('compSlider').value = pct(state.comp);
+    $('compVal').textContent = pct(state.comp);
+    $('compSlider').closest('.dr-sl').style.opacity = state.compOn ? 1 : 0.45;
     mixLabel();
   }
   function mixLabel() {
@@ -339,6 +355,8 @@
     save();
   });
   $('mixSlider').addEventListener('input', (e) => { state.mix = e.target.value / 100; mixLabel(); sync(); persist = true; save(); });
+  $('compOn').addEventListener('click', () => { engine.ensureAudio(); state.compOn = !state.compOn; render(); sync(); persist = true; save(); });
+  $('compSlider').addEventListener('input', (e) => { state.comp = e.target.value / 100; $('compVal').textContent = e.target.value; sync(); persist = true; save(); });
   $('mixSlider').addEventListener('dblclick', () => { state.mix = 0.5; render(); sync(); save(); });
 
   let nowCol = -1;
