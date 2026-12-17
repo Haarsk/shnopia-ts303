@@ -951,6 +951,15 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.13",
+      "17 décembre 2026",
+      [
+        "10 types de distorsion : SOFT, TUBE, DIODE, CUBIC, HARD CLIP, FUZZ, SQUARE, FOLD, SINE FOLD, CRUSH.",
+        "10 types de delay : TAPE, DIGITAL, DARK, BRIGHT, DUB, WOW, LO-FI, TRIPLET, SLAPBACK, DOUBLER.",
+        "20 presets animés (PAT 5 à 24), avec des mouvements de cutoff, de résonance et d'enveloppe déjà enregistrés. Ils s'ajoutent aux 4 presets existants, inchangés."
+      ]
+    ],
+    [
       "2.12",
       "17 décembre 2026",
       [
@@ -1164,6 +1173,7 @@
     });
     knobWraps.forEach((w) => { const v = st.k[w.dataset.param]; if (Number.isFinite(v)) w.setKnobValue(v); });
     Object.keys(switchSetters).forEach((key) => switchSetters[key](st.k[key]));
+    applyFxTypes(st.k);
     engine.params.driveOn = st.k.driveOn !== false;
     engine.params.delayOn = st.k.delayOn !== false;
     refreshBypassLeds();
@@ -1190,6 +1200,34 @@
     renderSequencerGrid();
     return true;
   }
+
+  /* ----- Presets animés (PAT 5 et suivants) : avec leurs mouvements de potards ----- */
+  const presetSelectEl = $('presetSelect');
+  const baseCount = presetSelectEl.options.length;
+  let motionLoaded = false;
+  MOTION_PRESETS.forEach((m, i) => {
+    const opt = document.createElement('option');
+    opt.value = String(baseCount + i);
+    opt.textContent = `PAT ${baseCount + i + 1}: ${m.name} ~`;
+    presetSelectEl.appendChild(opt);
+  });
+  studioHooks.loadMotion = (i) => {
+    const m = MOTION_PRESETS[i];
+    if (!m) return;
+    const wasPlaying = engine.isPlaying;
+    if (applyLoopState(JSON.parse(JSON.stringify(m.state)))) motionLoaded = true;
+    if (wasPlaying) startTransport(); // repart du début, calé sur les mouvements
+  };
+  // En revenant à un preset simple, on retire les mouvements du preset animé
+  studioHooks.presetLoaded = () => {
+    if (!motionLoaded) return;
+    motionLoaded = false;
+    lanes = {};
+    refreshAutoUI();
+    const seg = document.querySelector('.tp-seg[data-bars="1"]');
+    if (seg) seg.click();
+  };
+  studioHooks.render = renderLoop; // pour les vérifications automatiques du niveau de sortie
 
   let sharedLoop = false; // la page a été ouverte par un lien de partage
   window.addEventListener('DOMContentLoaded', () => {

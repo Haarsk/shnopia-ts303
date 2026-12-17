@@ -86,6 +86,12 @@ Dans **PRÉFS** : le choix de la langue (français, anglais, espagnol, italien, 
 
 **PARTAGER CETTE LOOP** crée un lien qui rouvre le synthé avec les mêmes pas, les mêmes réglages, le même tempo, les mêmes mesures et les mêmes mouvements de potards. Tout est contenu dans le lien : rien n'est envoyé ni stocké ailleurs. Sur téléphone, il ouvre la feuille de partage ; sur ordinateur, le lien est copié. Ouvert par ce lien, le synthé lance la loop dès qu'on touche la plaque d'intro.
 
+## Distorsions, delays et presets animés
+
+- **DISTORSION** : 10 types (SOFT, TUBE, DIODE, CUBIC, HARD CLIP, FUZZ, SQUARE, FOLD, SINE FOLD, CRUSH).
+- **DELAY** : 10 types (TAPE, DIGITAL, DARK, BRIGHT, DUB, WOW, LO-FI, TRIPLET, SLAPBACK, DOUBLER).
+- **PAT 5 à 24** : 20 presets animés, marqués « ~ », avec des mouvements de cutoff, de résonance et d'enveloppe déjà enregistrés sur 2 ou 4 mesures. SAVE n'écrit que dans PAT 1 à 4.
+
 ## Presets
 
 **SAVE** mémorise les 16 pas, tous les réglages du son, le tempo et le swing dans le PAT affiché, en remplaçant ce qu'il contenait.
@@ -110,6 +116,7 @@ npm run build:css
 | `index.html` | La façade du synthé |
 | `css/style.css` | Le look : style Yenkov (alu brossé, plaque gravée, jaune acide) |
 | `css/tailwind.css` | Mise en page, fichier généré |
+| `js/motion-presets.js` | Les 20 presets animés (fichier généré) |
 | `js/presets.js` | Les 4 presets par défaut |
 | `js/help.js` | Notice en 5 langues et demande par e-mail |
 | `js/studio.js` | Mesures, mouvements de potards, export, clavier MIDI |

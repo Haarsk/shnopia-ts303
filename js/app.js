@@ -58,6 +58,34 @@ const OUT_CEIL = 0.98;                            // garde-fou final, jamais dé
 /**
  * Moteur audio (Web Audio API) du SHNOPIA TS303
  */
+/** Types de distorsion : forme de la courbe, pour x et y entre -1 et +1 (g = force, réglée par DRIVE) */
+const DRIVE_TYPES = {
+  soft:   { name: 'SOFT',      fn: (x, g) => Math.tanh(x * g) / Math.tanh(g) },
+  tube:   { name: 'TUBE',      fn: (x, g) => (x >= 0 ? Math.tanh(x * g) / Math.tanh(g) : 0.82 * Math.tanh(x * g * 0.55) / Math.tanh(g * 0.55)) },
+  diode:  { name: 'DIODE',     fn: (x, g) => (x >= 0 ? (1 - Math.exp(-x * g * 1.6)) / (1 - Math.exp(-g * 1.6)) : -(1 - Math.exp(x * g * 0.7)) / (1 - Math.exp(-g * 0.7))) },
+  cubic:  { name: 'CUBIC',     fn: (x, g) => { const v = Math.max(-1, Math.min(1, x * (0.6 + g * 0.35))); return 1.5 * v - 0.5 * v * v * v; } },
+  hard:   { name: 'HARD CLIP', fn: (x, g) => Math.max(-1, Math.min(1, x * g * 1.3)) },
+  fuzz:   { name: 'FUZZ',      fn: (x, g) => Math.sign(x) * (1 - Math.exp(-Math.abs(x) * g * 4)) / (1 - Math.exp(-g * 4)) },
+  square: { name: 'SQUARE',    fn: (x, g) => Math.tanh(x * g * 14) },
+  fold:   { name: 'FOLD',      fn: (x, g) => Math.sin(x * (0.5 + g * 0.45) * Math.PI) },
+  wrap:   { name: 'SINE FOLD', fn: (x, g) => Math.sin(Math.tanh(x * g) / Math.tanh(g) * Math.PI * 1.5) },
+  bit:    { name: 'CRUSH',      fn: (x, g) => Math.round(Math.tanh(x * g) / Math.tanh(g) * 5) / 5 }
+};
+
+/** Types de delay : couleur des répétitions, flottement, durée */
+const DELAY_TYPES = {
+  tape:    { name: 'TAPE',    lp: 2800,  hp: 20 },
+  digital: { name: 'DIGITAL', lp: 15000, hp: 20 },
+  dark:    { name: 'DARK',    lp: 1000,  hp: 20 },
+  bright:  { name: 'BRIGHT',  lp: 9000,  hp: 700 },
+  dub:     { name: 'DUB',     lp: 1800,  hp: 260, fb: 1.22 },
+  wow:     { name: 'WOW',     lp: 3200,  hp: 20, wow: 0.0035 },
+  lofi:    { name: 'LO-FI',   lp: 1500,  hp: 420, wow: 0.0014 },
+  triplet: { name: 'TRIPLET', lp: 3500,  hp: 20, time: 2 / 3 },
+  slap:    { name: 'SLAPBACK', lp: 5200, hp: 20, fixed: 0.095, fb: 0.4 },
+  double:  { name: 'DOUBLER', lp: 8000,  hp: 20, fixed: 0.032, fb: 0 }
+};
+
 class TS303Engine {
   constructor() {
     /** @type {AudioContext|null} */
@@ -81,9 +109,11 @@ class TS303Engine {
       lfoDepth: 0,
       lfoTarget: 'cutoff',
       driveOn: true,
+      driveType: 'soft',
       drive: 0.32,
       driveMix: 0.55,
       delayOn: true,
+      delayType: 'tape',
       delayDiv: 0.75,
       delayFb: 0.38,
       delayMix: 0.26,
@@ -290,7 +320,20 @@ class TS303Engine {
     // Drive -> delay (direct + écho)
     postDrive.connect(this.delayDry);
     postDrive.connect(this.delayNode);
-    this.delayNode.connect(this.delayFilter);
+    // Coupe-bas et flottement de bande, réglés par le type de delay
+    this.delayHp = ctx.createBiquadFilter();
+    this.delayHp.type = 'highpass';
+    this.delayHp.frequency.value = 20;
+    this.delayHp.Q.value = 0.5;
+    this.delayWow = ctx.createOscillator();
+    this.delayWow.frequency.value = 0.7;
+    this.delayWowGain = ctx.createGain();
+    this.delayWowGain.gain.value = 0;
+    this.delayWow.connect(this.delayWowGain);
+    this.delayWowGain.connect(this.delayNode.delayTime);
+    this.delayWow.start();
+    this.delayNode.connect(this.delayHp);
+    this.delayHp.connect(this.delayFilter);
     this.delayFilter.connect(this.delayFeedback);
     this.delayFeedback.connect(this.delayNode);
     this.delayFilter.connect(this.delayWet);
@@ -315,6 +358,17 @@ class TS303Engine {
   }
 
   /** Courbe de saturation symétrique, sortie entre -1 et +1 */
+  _makeDriveCurve(type, shape) {
+    const fn = (DRIVE_TYPES[type] || DRIVE_TYPES.soft).fn;
+    const n = 4097;
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * 2 - 1;
+      curve[i] = Math.max(-1, Math.min(1, fn(x, shape)));
+    }
+    return curve;
+  }
+
   _makeSaturationCurve(shape) {
     const n = 4097;
     const curve = new Float32Array(n);
@@ -403,9 +457,10 @@ class TS303Engine {
 
     // Overdrive : la courbe n'est recalculée que si DRIVE a bougé
     const k = p.drive * 65 + 1;
-    if (this._driveCurveFor !== p.drive) {
-      this._driveCurveFor = p.drive;
-      this.driveShaper.curve = this._makeSaturationCurve(1 + k * 0.14);
+    const driveKey = `${p.driveType}|${p.drive}`;
+    if (this._driveCurveFor !== driveKey) {
+      this._driveCurveFor = driveKey;
+      this.driveShaper.curve = this._makeDriveCurve(p.driveType, 1 + k * 0.14);
     }
     const drvMix = p.driveOn ? p.driveMix : 0;
     // (1 + k * 0.25) / DIODE_GAIN : même équilibre direct / saturé qu'avant
@@ -414,8 +469,14 @@ class TS303Engine {
 
     // Delay calé sur le tempo
     const beatSec = 60 / this.bpm;
-    this._apply('delayTime', Math.min(1.9, beatSec * p.delayDiv), (v) => this.delayNode.delayTime.setTargetAtTime(v, now, 0.02));
-    this._apply('delayFb', p.delayOn ? p.delayFb : 0, (v) => this.delayFeedback.gain.setTargetAtTime(v, now, 0.02));
+    const dly = DELAY_TYPES[p.delayType] || DELAY_TYPES.tape;
+    this._apply('delayTime', dly.fixed || Math.min(1.9, beatSec * p.delayDiv * (dly.time || 1)), (v) => this.delayNode.delayTime.setTargetAtTime(v, now, 0.02));
+    this._apply('delayFb', p.delayOn ? Math.min(0.92, p.delayFb * (dly.fb === undefined ? 1 : dly.fb)) : 0, (v) => this.delayFeedback.gain.setTargetAtTime(v, now, 0.02));
+    this._apply('delayTone', p.delayType, () => {
+      this.delayFilter.frequency.setTargetAtTime(dly.lp, now, 0.02);
+      this.delayHp.frequency.setTargetAtTime(dly.hp, now, 0.02);
+      this.delayWowGain.gain.setTargetAtTime(dly.wow || 0, now, 0.05);
+    });
     this._apply('delayWet', p.delayOn ? p.delayMix : 0, (v) => this.delayWet.gain.setTargetAtTime(v, now, 0.02));
 
     // Volume de sortie, placé après le compresseur et le plafond : OUTPUT est un vrai volume
@@ -535,7 +596,7 @@ let visualStepQueue = [];
 let playingStepIndex = -1;
 
 // Points d'accroche pour js/studio.js (mesures, automation, export, MIDI)
-const studioHooks = { knobMoved: null, step: null, visual: null, loopLength: () => 16, loopOn: () => true, note: null, keyTap: null, start: null, deleteAuto: null };
+const studioHooks = { knobMoved: null, step: null, visual: null, loopLength: () => 16, loopOn: () => true, note: null, keyTap: null, start: null, deleteAuto: null, presetLoaded: null, loadMotion: null };
 
 // Éléments de la page
 const chassis = document.getElementById('chassis');
@@ -1353,6 +1414,22 @@ function refreshPresetLabels() {
   copyPresetsBtn.hidden = !userPresets.every(Boolean);
 }
 
+// Types de distorsion et de delay : deux menus dans le module 05
+const driveTypeSel = document.getElementById('driveTypeSel');
+const delayTypeSel = document.getElementById('delayTypeSel');
+driveTypeSel.innerHTML = Object.keys(DRIVE_TYPES).map((k) => `<option value="${k}">${DRIVE_TYPES[k].name}</option>`).join('');
+delayTypeSel.innerHTML = Object.keys(DELAY_TYPES).map((k) => `<option value="${k}">${DELAY_TYPES[k].name}</option>`).join('');
+/** Met les deux menus (et le moteur) en accord avec des réglages chargés */
+function applyFxTypes(params) {
+  engine.params.driveType = DRIVE_TYPES[params && params.driveType] ? params.driveType : 'soft';
+  engine.params.delayType = DELAY_TYPES[params && params.delayType] ? params.delayType : 'tape';
+  driveTypeSel.value = engine.params.driveType;
+  delayTypeSel.value = engine.params.delayType;
+}
+driveTypeSel.addEventListener('change', () => { engine.ensureAudio(); engine.params.driveType = driveTypeSel.value; engine.syncAllParams(); });
+delayTypeSel.addEventListener('change', () => { engine.ensureAudio(); engine.params.delayType = delayTypeSel.value; engine.syncAllParams(); });
+applyFxTypes(engine.params);
+
 function loadPreset(idx) {
   const preset = userPresets[idx] || DEFAULT_PRESETS[idx];
   pattern = JSON.parse(JSON.stringify(preset.pattern));
@@ -1361,6 +1438,8 @@ function loadPreset(idx) {
     if (Number.isFinite(val)) wrap.setKnobValue(val);
   });
   Object.entries(switchSetters).forEach(([key, set]) => set(preset.params[key]));
+  applyFxTypes(preset.params);
+  if (studioHooks.presetLoaded) studioHooks.presetLoaded(idx);
   engine.params.driveOn = preset.params.driveOn !== false;
   engine.params.delayOn = preset.params.delayOn !== false;
   refreshBypassLeds();
@@ -1378,11 +1457,18 @@ function flashButton(btn, text, normalText) {
   btn.flashTimer = setTimeout(() => { btn.textContent = normalText; }, 1400);
 }
 
-presetSelect.addEventListener('change', () => loadPreset(parseInt(presetSelect.value, 10)));
+presetSelect.addEventListener('change', () => {
+  const idx = parseInt(presetSelect.value, 10);
+  // Au-delà des 4 presets mémorisables : les presets animés (avec mouvements de potards)
+  if (idx >= DEFAULT_PRESETS.length) { if (studioHooks.loadMotion) studioHooks.loadMotion(idx - DEFAULT_PRESETS.length); return; }
+  loadPreset(idx);
+});
 
 // SAVE : mémorise tout dans le PAT affiché
 savePresetBtn.addEventListener('click', () => {
   const idx = parseInt(presetSelect.value, 10);
+  // SAVE n'écrit que dans PAT 1 à 4 : les presets animés ne sont pas remplaçables
+  if (idx >= DEFAULT_PRESETS.length) { flashButton(savePresetBtn, 'PAT 1-4', 'SAVE'); return; }
   const next = userPresets.slice();
   next[idx] = JSON.parse(JSON.stringify({
     pattern,

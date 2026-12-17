@@ -736,3 +736,12 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
 .kpn-meas b { font-size: 18px; font-weight: 400; color: #d8ff2e; }
 .kps.auto { border-style: dashed; border-color: #ff6a45; }
 .kps.auto.cur { border-style: solid; border-color: #d8ff2e; box-shadow: 0 0 0 2px #ff6a45, 0 0 22px rgba(216,255,46,.35); }
+
+/* Types de distorsion et de delay */
+.fx-types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.fx-types label { display: flex; flex-direction: column; gap: 3px; }
+.fx-types span { font-size: 9px; font-weight: 800; letter-spacing: .1em; color: var(--yk-mu); }
+.fx-types .hw-select { padding: 7px 6px; font-size: 11px; text-align: left; }
+
+/* Signature : visible, mais discrète */
+.credit { color: #aab4ab; }
