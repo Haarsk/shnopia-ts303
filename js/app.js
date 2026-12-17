@@ -624,6 +624,44 @@ function updateKnobVisual(wrap, val) {
   readout.textContent = text;
 }
 
+// Sur écran tactile, le potard touché devient un grand curseur vertical sur toute la hauteur
+// de l'écran, pour régler finement ; il se replie en rond dès qu'on lâche.
+const knobSlider = (() => {
+  let el, fill, thumb, lab, val, on = false;
+  function make() {
+    el = document.createElement('div');
+    el.className = 'ksl';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<b></b><em></em><div class="ksl-t"><i class="ksl-f"></i><i class="ksl-h"></i></div>';
+    document.body.appendChild(el);
+    lab = el.querySelector('b'); val = el.querySelector('em');
+    fill = el.querySelector('.ksl-f'); thumb = el.querySelector('.ksl-h');
+  }
+  return {
+    get on() { return on; },
+    // Course du doigt pour parcourir toute la plage : la hauteur de la piste
+    get range() { return Math.max(200, window.innerHeight - 110); },
+    show(anchor, label) {
+      if (!el) make();
+      const r = anchor.getBoundingClientRect();
+      const w = 76;
+      el.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
+      el.style.setProperty('--oy', (r.top + r.height / 2) + 'px');
+      lab.textContent = label;
+      on = true;
+      el.classList.add('on');
+    },
+    set(norm, text) {
+      if (!on) return;
+      const p = Math.max(0, Math.min(1, norm)) * 100;
+      fill.style.height = p + '%';
+      thumb.style.bottom = p + '%';
+      val.textContent = text;
+    },
+    hide() { on = false; if (el) el.classList.remove('on'); }
+  };
+})();
+
 document.querySelectorAll('.knob-wrap').forEach((wrap) => {
   const param = wrap.dataset.param;
   const min = parseFloat(wrap.dataset.min);
@@ -703,15 +741,22 @@ document.querySelectorAll('.knob-wrap').forEach((wrap) => {
     startY = e.clientY;
     startNorm = getCurrentNorm();
     try { body.setPointerCapture(e.pointerId); } catch (err) { /* sans importance */ }
+    if (e.pointerType !== 'mouse') {
+      knobSlider.show(body, wrap.querySelector('.knob-label').textContent);
+      knobSlider.set(startNorm, wrap.querySelector('.knob-value').textContent);
+    }
   });
 
   body.addEventListener('pointermove', (e) => {
     if (e.pointerId !== dragId) return;
-    applyNorm(startNorm + (startY - e.clientY) / 130);
+    applyNorm(startNorm + (startY - e.clientY) / (knobSlider.on ? knobSlider.range : 130));
+    knobSlider.set(getCurrentNorm(), wrap.querySelector('.knob-value').textContent);
   });
 
   const endDrag = (e) => {
-    if (e.pointerId === dragId) dragId = null;
+    if (e.pointerId !== dragId) return;
+    dragId = null;
+    knobSlider.hide();
   };
   body.addEventListener('pointerup', endDrag);
   body.addEventListener('pointercancel', endDrag);

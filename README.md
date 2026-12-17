@@ -64,6 +64,11 @@ Il faut Chrome, Edge ou Firefox : Safari ne gère pas le MIDI.
 
 Avec Ableton : glisse le `.wav` exporté sur une piste audio (boucle calée au tempo du nom de fichier), ou le `.mid` sur une piste MIDI.
 
+## Sur téléphone
+
+Un potard touché se déplie en grand curseur vertical sur toute la hauteur de l'écran, pour régler finement. Il se replie en rond dès qu'on lâche.
+L'écran affiche le pas, la note et la mesure en grand, le tempo en petit, et une LED de réception MIDI avec le canal du dernier message.
+
 ## Presets
 
 **SAVE** mémorise les 16 pas, tous les réglages du son, le tempo et le swing dans le PAT affiché, en remplaçant ce qu'il contenait.

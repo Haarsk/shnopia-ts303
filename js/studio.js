@@ -385,6 +385,8 @@
   const midiBtn = $('midiBtn');
   const midiLed = $('midiLed');
   const midiLabel = $('midiLabel');
+  const lcdMidiLed = $('lcdMidiLed');
+  const lcdMidiCh = $('lcdMidiCh');
   const dialog = $('midiDialog');
   let access = null;
   let learn = null;          // { kind: 'param' | 'action', key }
@@ -437,6 +439,11 @@
     midiLed.classList.add('on-green');
     clearTimeout(midiLed.timer);
     midiLed.timer = setTimeout(() => midiLed.classList.remove('on-green'), 120);
+    // Écran : LED de réception et canal du dernier message
+    lcdMidiLed.classList.add('on-green');
+    clearTimeout(lcdMidiLed.timer);
+    lcdMidiLed.timer = setTimeout(() => lcdMidiLed.classList.remove('on-green'), 120);
+    if (lcdMidiCh.dataset.ch !== String(ch)) { lcdMidiCh.dataset.ch = String(ch); lcdMidiCh.textContent = `CANAL ${ch + 1}`; }
 
     if (type === 0x90 && d2 > 0) {
       const key = `n:${ch}:${d1}`;

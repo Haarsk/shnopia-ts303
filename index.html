@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=13" />
-  <link rel="stylesheet" href="css/tailwind.css?v=13" />
+  <link rel="stylesheet" href="css/style.css?v=14" />
+  <link rel="stylesheet" href="css/tailwind.css?v=14" />
 </head>
 <body>
 
@@ -56,15 +56,15 @@
 
       <!-- Real-Time Oscilloscope & Status LCD -->
       <div class="lcd-screen px-2.5 py-1.5 flex items-center justify-between gap-3 w-full">
-        <div class="text-[11px] leading-tight">
-          <div class="flex items-center gap-1.5">
-            <span class="text-emerald-300 font-bold">STEP</span>
-            <span id="lcdStep" class="text-sm font-bold">01</span>
-            <span class="text-emerald-500">|</span>
-            <span id="lcdNote" class="text-sm font-bold text-amber-300">C2</span>
+        <div class="lcd-info">
+          <div class="lcd-main">
+            <div class="lcd-cell"><small>STEP</small><b id="lcdStep">01</b></div>
+            <div class="lcd-cell"><small>NOTE</small><b id="lcdNote" class="lcd-note">C2</b></div>
+            <div class="lcd-cell lcd-meas"><small>MESURE</small><b id="lcdBar">1/1</b></div>
           </div>
-          <div class="text-[10px] text-emerald-400/90">
-            <span id="lcdBpm">132</span> BPM • <span id="lcdWave">SAW</span> • <span id="lcdBar">1/1</span>
+          <div class="lcd-sub">
+            <span><span id="lcdBpm">132</span> BPM · <span id="lcdWave">SAW</span></span>
+            <span class="lcd-midi" title="Réception MIDI et canal du dernier message"><i class="led" id="lcdMidiLed"></i>MIDI <span id="lcdMidiCh">—</span></span>
           </div>
         </div>
         <canvas id="scopeCanvas" aria-hidden="true" class="w-[105px] h-[34px] rounded bg-black/40 border border-emerald-500/20"></canvas>
@@ -356,12 +356,12 @@
 
   </main>
 
-  <script src="js/presets.js?v=13"></script>
+  <script src="js/presets.js?v=14"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=13"></script>
-  <script src="js/studio.js?v=13"></script>
+  <script src="js/app.js?v=14"></script>
+  <script src="js/studio.js?v=14"></script>
 </body>
 </html>

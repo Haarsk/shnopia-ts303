@@ -600,3 +600,30 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
 #prefsDialog .hw-select { padding: 8px 6px; font-size: 13px; text-align: left; }
 
 .midi-ch { flex: 0 0 26px; font: 700 10px 'JetBrains Mono', monospace; color: var(--yk-mu); text-align: center; }
+
+/* Potard -> grand curseur vertical au toucher */
+.ksl{position:fixed;top:6px;bottom:6px;width:76px;z-index:2147483000;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0 22px;border-radius:38px;background:linear-gradient(180deg,#1a1f1d,#101413);border:2px solid #d8ff2e;box-shadow:0 0 0 100vmax rgba(0,0,0,.35),0 0 26px rgba(216,255,46,.35);pointer-events:none;opacity:0;transform:scale(.1);transform-origin:50% var(--oy,50%);transition:transform .16s cubic-bezier(.2,.9,.3,1.1),opacity .12s}
+.ksl.on{opacity:1;transform:scale(1)}
+.ksl b{font:800 9px/1.1 Inter,Arial,sans-serif;letter-spacing:.06em;color:#f3f5ee;text-align:center;padding:0 4px}
+.ksl em{font:700 13px ui-monospace,monospace;font-style:normal;color:#d8ff2e;white-space:nowrap}
+.ksl-t{position:relative;flex:1;width:16px;margin-top:8px;border-radius:8px;background:#0d1110;border:1px solid #39423c}
+.ksl-f{position:absolute;left:0;right:0;bottom:0;border-radius:8px;background:#d8ff2e}
+.ksl-h{position:absolute;left:50%;width:50px;height:18px;margin:0 0 -9px -25px;border-radius:9px;background:linear-gradient(#f4f5f1,#969d97);border:1px solid #151a18;box-shadow:0 2px 6px rgba(0,0,0,.7)}
+@media (prefers-reduced-motion:reduce){.ksl{transition:none}}
+
+/* Écran : pas, note et mesure en grand ; tempo en petit ; LED de réception MIDI */
+.lcd-screen { padding: 8px 10px; align-items: stretch; }
+.lcd-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
+.lcd-main { display: flex; align-items: flex-end; gap: 14px; }
+.lcd-cell { display: flex; flex-direction: column; line-height: 1; }
+.lcd-cell small { font-size: 8px; letter-spacing: .14em; color: #9bb526; text-shadow: none; margin-bottom: 3px; }
+.lcd-cell b { font: 400 24px/1 'Share Tech Mono', monospace; color: var(--yk-ac); min-width: 2ch; }
+.lcd-cell .lcd-note { color: var(--yk-red); text-shadow: 0 0 6px rgba(255,106,69,.5); min-width: 3ch; }
+.lcd-meas { margin-left: auto; padding: 3px 8px 4px; border-radius: 6px; border: 1px solid rgba(216,255,46,.45); background: rgba(216,255,46,.08); align-items: center; }
+.lcd-meas b { font-size: 28px; }
+.lcd-sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 9px; letter-spacing: .06em; color: #9bb526; text-shadow: none; white-space: nowrap; }
+.lcd-midi { display: inline-flex; align-items: center; gap: 5px; }
+.lcd-midi .led { width: 9px; height: 9px; background: #1d2a10; border-color: #39423c; }
+.lcd-midi .led.on-green { background: #5fe3a1; box-shadow: 0 0 9px #5fe3a1; }
+.lcd-screen canvas { align-self: center; flex: none; }
+@container chassis (min-width: 700px) { .yk-row .lcd-screen { width: 330px; } }
