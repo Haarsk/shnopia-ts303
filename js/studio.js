@@ -1085,6 +1085,14 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.26",
+      "18 décembre 2026",
+      [
+        "Corrigé : choisir un preset animé ne coupe plus la boîte à rythme ni le compresseur.",
+        "Tous les presets d'usine s'ouvrent avec DRV MIX et DLY MIX à 25 % au maximum. On peut les remonter à la main ensuite ; un preset enregistré avec SAVE garde ses propres valeurs."
+      ]
+    ],
+    [
       "2.25",
       "17 décembre 2026",
       [
@@ -1486,7 +1494,8 @@
     const m = BAR_CHOICES.includes(st.m) ? st.m : 1;
     const seg = document.querySelector(`.tp-seg[data-bars="${m}"]`);
     if (seg) seg.click();
-    if (window.Drums) Drums.set(st.d && typeof st.d === 'object' ? st.d : null);
+    // Un preset du synthé ne touche ni à la boîte à rythme ni au mixer ; un lien ou un fichier, si
+    if (window.Drums && !st.keepDrums) Drums.set(st.d && typeof st.d === 'object' ? st.d : null);
     lanes = {};
     if (st.a && typeof st.a === 'object') {
       for (const param in st.a) {
@@ -1529,7 +1538,12 @@
     if (!m) return;
     const wasPlaying = engine.isPlaying;
     // Un preset d'usine est construit à la demande, à partir de sa recette
-    if (applyLoopState(m.state ? JSON.parse(JSON.stringify(m.state)) : m.make())) motionLoaded = true;
+    const st = m.state ? JSON.parse(JSON.stringify(m.state)) : m.make();
+    // DRV MIX et DLY MIX plafonnés à 25 %, mouvements enregistrés compris
+    if (st) st.keepDrums = true;
+    if (st && st.k) capPresetMix(st.k);
+    if (st && st.a) Object.keys(PRESET_MIX_CAP).forEach((k) => { if (Array.isArray(st.a[k])) st.a[k].forEach((pt) => { pt[1] = Math.min(pt[1], PRESET_MIX_CAP[k]); }); });
+    if (applyLoopState(st)) motionLoaded = true;
     if (wasPlaying) startTransport(); // repart du début, calé sur les mouvements
   };
   /* Grand sélecteur : flèches précédent / suivant, compteur, raccourcis par style */

@@ -1533,8 +1533,16 @@ driveTypeSel.addEventListener('change', () => { engine.ensureAudio(); engine.par
 delayTypeSel.addEventListener('change', () => { engine.ensureAudio(); engine.params.delayType = delayTypeSel.value; engine.syncAllParams(); });
 applyFxTypes(engine.params);
 
+/* Presets d'usine : DRV MIX et DLY MIX plafonnés à 25 % au chargement (on peut remonter ensuite à la main).
+   Un preset que l'utilisateur a enregistré lui-même avec SAVE garde ses valeurs. */
+const PRESET_MIX_CAP = { driveMix: 0.25, delayMix: 0.2 }; // 25 % de la course de chaque potard
+function capPresetMix(params) {
+  Object.keys(PRESET_MIX_CAP).forEach((k) => { if (Number.isFinite(params[k])) params[k] = Math.min(params[k], PRESET_MIX_CAP[k]); });
+  return params;
+}
+
 function loadPreset(idx) {
-  const preset = userPresets[idx] || DEFAULT_PRESETS[idx];
+  const preset = userPresets[idx] || { ...DEFAULT_PRESETS[idx], params: capPresetMix({ ...DEFAULT_PRESETS[idx].params }) };
   pattern = JSON.parse(JSON.stringify(preset.pattern));
   document.querySelectorAll('.knob-wrap').forEach((wrap) => {
     const val = preset.params[wrap.dataset.param];
