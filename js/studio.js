@@ -951,6 +951,13 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.14",
+      "17 décembre 2026",
+      [
+        "Boutons ENREGISTRER et CHARGER : tout le preset du moment (pas, son, tempo, mesures, types d'effets et mouvements de potards) part dans un fichier, et se recharge depuis ce fichier."
+      ]
+    ],
+    [
       "2.13",
       "17 décembre 2026",
       [
@@ -1228,6 +1235,32 @@
     if (seg) seg.click();
   };
   studioHooks.render = renderLoop; // pour les vérifications automatiques du niveau de sortie
+
+  /* ----- ENREGISTRER / CHARGER : tout le preset du moment, dans un fichier ----- */
+  const fileSaveBtn = $('fileSaveBtn');
+  const fileLoadBtn = $('fileLoadBtn');
+  const fileLoadInput = $('fileLoadInput');
+  fileSaveBtn.addEventListener('click', () => {
+    const data = Object.assign({ app: 'shnopia-ts303', saved: new Date().toISOString() }, loopState());
+    download(JSON.stringify(data), `shnopia-ts303-preset-${engine.bpm}bpm-${nextExportNumber()}.json`, 'application/json');
+    flash(fileSaveBtn, 'ENREGISTRÉ ✓');
+  });
+  fileLoadBtn.addEventListener('click', () => fileLoadInput.click());
+  fileLoadInput.addEventListener('change', async () => {
+    const file = fileLoadInput.files[0];
+    fileLoadInput.value = ''; // permet de recharger le même fichier
+    if (!file) return;
+    let ok = false;
+    try {
+      const wasPlaying = engine.isPlaying;
+      ok = applyLoopState(JSON.parse(await file.text()));
+      if (ok) {
+        motionLoaded = true; // revenir à PAT 1-4 retirera ces mouvements
+        if (wasPlaying) startTransport();
+      }
+    } catch (err) { ok = false; }
+    flash(fileLoadBtn, ok ? 'CHARGÉ ✓' : 'FICHIER ILLISIBLE', 2200);
+  });
 
   let sharedLoop = false; // la page a été ouverte par un lien de partage
   window.addEventListener('DOMContentLoaded', () => {

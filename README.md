@@ -92,6 +92,10 @@ Dans **PRÉFS** : le choix de la langue (français, anglais, espagnol, italien, 
 - **DELAY** : 10 types (TAPE, DIGITAL, DARK, BRIGHT, DUB, WOW, LO-FI, TRIPLET, SLAPBACK, DOUBLER).
 - **PAT 5 à 24** : 20 presets animés, marqués « ~ », avec des mouvements de cutoff, de résonance et d'enveloppe déjà enregistrés sur 2 ou 4 mesures. SAVE n'écrit que dans PAT 1 à 4.
 
+## Enregistrer et charger un preset
+
+**ENREGISTRER** écrit dans un fichier `.json` tout le preset tel qu'il est à cet instant : pas, son, tempo, swing, mesures, types de distorsion et de delay, mouvements de potards. **CHARGER** le remet tel quel depuis ce fichier. C'est le moyen de garder ses réglages ou de les passer à quelqu'un.
+
 ## Presets
 
 **SAVE** mémorise les 16 pas, tous les réglages du son, le tempo et le swing dans le PAT affiché, en remplaçant ce qu'il contenait.

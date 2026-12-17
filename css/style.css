@@ -745,3 +745,12 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
 
 /* Signature : visible, mais discrète */
 .credit { color: #aab4ab; }
+
+/* Enregistrer / Charger un preset dans un fichier */
+.tp-file { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tp-file .tp-btn { min-height: 48px; flex-direction: row; gap: 8px; }
+.tp-file .tp-btn span { font-size: 11px; }
+.tp-file .tp-share { grid-column: 1 / -1; }
+.tp-save { --c: #7fd4ff; } .tp-load { --c: #ffd84a; }
+.tp-save, .tp-load { color: var(--c); }
+@container chassis (min-width: 700px) { .tp-file { grid-template-columns: 1fr 1fr 2fr; } .tp-file .tp-share { grid-column: auto; } }
