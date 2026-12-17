@@ -22,7 +22,7 @@
   const parse = (s) => [...s].map((c) => (c === 'X' ? 2 : c === 'x' ? 1 : 0));
   const stylePat = (id) => STYLES[id].slice(1).map(parse);
   const DEFAULTS = () => ({
-    on: true, mix: 0.5, style: 'techno', brk: true, pat: stylePat('techno'),
+    on: true, mix: 0, style: 'techno', brk: true, pat: stylePat('techno'),
     tr: [
       { tune: 0.35, decay: 0.4, tone: 0.5, level: 0.85, mute: false },
       { tune: 0.4, decay: 0.35, tone: 0.6, level: 0.75, mute: false },

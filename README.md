@@ -140,5 +140,5 @@ npm run build:css
 - **BREAK / 4** : un break automatique toutes les 4 mesures (roulement de snare, vide, roulement de kick, à tour de rôle). Sur une boucle de 1 ou 2 mesures, il tombe toutes les 4 mesures jouées.
 - Sept rythmes de départ : techno, trance, acid, hard, minimal, electro, breakbeat. La grille se modifie : un appui allume le pas, un deuxième l'accentue, un troisième l'éteint.
 - Par piste : **tonalité**, **decay**, **couleur**, **volume**, **MUET**. Pour toute la boîte : **reverb**, **taille**, **TRASH** en DRIVE ou en FUZZ.
-- Entre le synthé et la boîte à rythme, un **curseur de mix** : au centre les deux à fond, à gauche le synthé seul, à droite la boîte seule.
+- Entre le synthé et la boîte à rythme, un **curseur de mix**, au départ complètement sur le synthé : au centre les deux à fond, à gauche le synthé seul, à droite la boîte seule.
 - La boîte à rythme part dans l'export WAV, le lien de partage et le fichier enregistré. Elle n'est pas dans l'export MIDI.

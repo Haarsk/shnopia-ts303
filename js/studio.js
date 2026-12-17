@@ -1085,6 +1085,13 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.22",
+      "17 décembre 2026",
+      [
+        "Au départ, le curseur de mix est complètement sur le synthé : on entend le synthé seul, et on pousse le curseur vers la droite pour faire entrer la boîte à rythme."
+      ]
+    ],
+    [
       "2.21",
       "17 décembre 2026",
       [
