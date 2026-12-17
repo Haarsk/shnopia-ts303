@@ -10,11 +10,14 @@
   knobWraps.forEach((w) => { knobs[w.dataset.param] = w; });
   const knobLabel = (param) => knobs[param].querySelector('.knob-label').textContent;
 
+  // Le libellé d'un bouton de transport est dans son <span> (le pictogramme reste en place)
+  const labelOf = (btn) => btn.querySelector('span') || btn;
+  const setLabel = (btn, text) => { btn.dataset.label = text; if (!btn.flashTimer) labelOf(btn).textContent = text; };
   const flash = (btn, text, ms = 1600) => {
-    if (btn.dataset.label === undefined) btn.dataset.label = btn.textContent;
-    btn.textContent = text;
+    if (btn.dataset.label === undefined) btn.dataset.label = labelOf(btn).textContent;
+    labelOf(btn).textContent = text;
     clearTimeout(btn.flashTimer);
-    btn.flashTimer = setTimeout(() => { btn.textContent = btn.dataset.label; }, ms);
+    btn.flashTimer = setTimeout(() => { btn.flashTimer = 0; labelOf(btn).textContent = btn.dataset.label; }, ms);
   };
 
   /* -----------------------------------------------------------------------
@@ -43,8 +46,8 @@
     const names = Object.keys(lanes);
     knobWraps.forEach((w) => w.classList.toggle('has-auto', !!lanes[w.dataset.param]));
     autoDelBtn.disabled = names.length === 0;
-    autoDelBtn.textContent = names.length ? `DEL (${names.length})` : 'DEL';
-    autoDelBtn.dataset.label = autoDelBtn.textContent;
+    autoDelBtn.classList.toggle('lit', names.length > 0);
+    setLabel(autoDelBtn, names.length ? `DEL ${names.length}` : 'DEL');
   }
 
   /** Valeur en vigueur à une position : la dernière case remplie, en remontant la boucle */
@@ -95,15 +98,15 @@
 
   autoRecBtn.addEventListener('click', () => {
     armed = !armed;
-    autoRecBtn.classList.toggle('on', armed);
+    autoRecBtn.classList.toggle('lit', armed);
     autoRecBtn.setAttribute('aria-pressed', String(armed));
-    if (armed && !engine.isPlaying) flash(autoRecBtn, 'LANCE PLAY', 1400);
+    if (armed && !engine.isPlaying) flash(autoRecBtn, '+ PLAY', 1400);
   });
 
   autoDelBtn.addEventListener('click', () => {
     lanes = {};
     refreshAutoUI();
-    flash(autoDelBtn, 'EFFACÉ', 1000);
+    flash(autoDelBtn, 'VIDE', 1000);
   });
 
   barsSelect.addEventListener('change', () => {
@@ -120,6 +123,22 @@
     lcdBar.textContent = `${Math.floor(heardPos / 16) + 1}/${bars}`;
   });
   barsSelect.value = '1';
+  const segs = Array.from(document.querySelectorAll('.tp-seg'));
+  segs.forEach((seg) => seg.addEventListener('click', () => {
+    barsSelect.value = seg.dataset.bars;
+    barsSelect.dispatchEvent(new Event('change'));
+    segs.forEach((x) => x.classList.toggle('lit', x === seg));
+  }));
+
+  // LOOP : allumé, la séquence tourne sans fin ; éteint, elle s'arrête à la fin des mesures
+  const loopBtn = $('loopBtn');
+  let loopOn = true;
+  studioHooks.loopOn = () => loopOn;
+  loopBtn.addEventListener('click', () => {
+    loopOn = !loopOn;
+    loopBtn.classList.toggle('lit', loopOn);
+    loopBtn.setAttribute('aria-pressed', String(loopOn));
+  });
   refreshAutoUI();
 
   /* -----------------------------------------------------------------------
@@ -249,6 +268,7 @@
   exportWavBtn.addEventListener('click', async () => {
     if (exportWavBtn.disabled) return;
     exportWavBtn.disabled = true;
+    exportWavBtn.classList.add('lit');
     flash(exportWavBtn, '…', 60000);
     try {
       const { samples, sampleRate } = await renderLoop();
@@ -259,6 +279,7 @@
       flash(exportWavBtn, 'ERREUR');
     }
     exportWavBtn.disabled = false;
+    exportWavBtn.classList.remove('lit');
   });
 
   const exportMidBtn = $('exportMidBtn');
@@ -306,7 +327,7 @@
   }
 
   const ACTIONS = [
-    ['play', 'PLAY / STOP', () => $('playStopBtn').click()],
+    ['play', 'PLAY / STOP', () => togglePlayStop()],
     ['rec', 'REC potards', () => autoRecBtn.click()],
     ['pat1', 'PAT 1', () => choosePreset(0)],
     ['pat2', 'PAT 2', () => choosePreset(1)],

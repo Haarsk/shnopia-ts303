@@ -534,7 +534,7 @@ let visualStepQueue = [];
 let playingStepIndex = -1;
 
 // Points d'accroche pour js/studio.js (mesures, automation, export, MIDI)
-const studioHooks = { knobMoved: null, step: null, visual: null, loopLength: () => 16 };
+const studioHooks = { knobMoved: null, step: null, visual: null, loopLength: () => 16, loopOn: () => true };
 
 // Éléments de la page
 const chassis = document.getElementById('chassis');
@@ -542,7 +542,9 @@ const synthGrid = document.getElementById('synthGrid');
 const stepGrid = document.getElementById('stepGrid');
 const layoutToggleBtn = document.getElementById('layoutToggleBtn');
 const layoutLabel = document.getElementById('layoutLabel');
-const playStopBtn = document.getElementById('playStopBtn');
+const playBtn = document.getElementById('playBtn');
+const stopBtn = document.getElementById('stopBtn');
+const tpHint = document.getElementById('tpHint');
 const runLed = document.getElementById('runLed');
 const lcdStep = document.getElementById('lcdStep');
 const lcdNote = document.getElementById('lcdNote');
@@ -955,6 +957,12 @@ function scheduleSequencer() {
   const now = engine.ctx.currentTime;
   const lookaheadSec = document.hidden ? 1.5 : 0.1;
 
+  // LOOP éteint : la dernière mesure est programmée, on attend qu'elle ait fini de sonner
+  if (engine.endAt != null) {
+    if (now >= engine.endAt) stopTransport();
+    return;
+  }
+
   // Très en retard (page figée un moment) : on saute les pas manqués au lieu de
   // les jouer tous d'un coup, en restant calé sur le tempo.
   while (engine.nextNoteTime < now - 0.05) {
@@ -985,6 +993,12 @@ function scheduleSequencer() {
     engine.nextNoteTime += stepDur;
     engine.currentStep = (engine.currentStep + 1) % 16;
     engine.loopStep = (loopPos + 1) % studioHooks.loopLength();
+
+    if (engine.loopStep === 0 && !studioHooks.loopOn()) {
+      engine.endAt = engine.nextNoteTime;
+      if (!engine.params.hold) engine.vca.gain.setTargetAtTime(0.0001, engine.endAt, 0.015);
+      break;
+    }
   }
   if (visualStepQueue.length > 64) visualStepQueue.splice(0, visualStepQueue.length - 64);
 }
@@ -1036,7 +1050,16 @@ document.addEventListener('visibilitychange', scheduleSequencer);
 
 let transportBusy = false;
 
-async function togglePlayStop() {
+function refreshTransportUI() {
+  playBtn.classList.toggle('lit', engine.isPlaying);
+  playBtn.setAttribute('aria-pressed', String(engine.isPlaying));
+  stopBtn.classList.toggle('lit', !engine.isPlaying);
+  runLed.classList.toggle('on-red', engine.isPlaying);
+  tpHint.textContent = engine.isPlaying ? 'LECTURE' : 'PRÊT';
+}
+
+/** PLAY : lance la lecture ; si elle tourne déjà, repart du premier pas */
+async function startTransport() {
   if (transportBusy) return;
   transportBusy = true;
   try {
@@ -1046,33 +1069,37 @@ async function togglePlayStop() {
     transportBusy = false;
   }
   if (!engine.ctx) return;
-
-  engine.isPlaying = !engine.isPlaying;
-  playStopBtn.setAttribute('aria-pressed', String(engine.isPlaying));
-  if (engine.isPlaying) {
-    engine.currentStep = 0;
-    engine.loopStep = 0;
-    engine.nextNoteTime = engine.ctx.currentTime + 0.04;
-    visualStepQueue = [];
-    playStopBtn.textContent = '■ STOP';
-    playStopBtn.classList.remove('hw-btn-accent');
-    playStopBtn.classList.add('hw-btn-dark');
-    runLed.classList.add('on-red');
-    scheduleSequencer();
-    sequencerTicker.start();
-  } else {
-    sequencerTicker.stop();
-    visualStepQueue = [];
-    playStopBtn.textContent = '▶ PLAY';
-    playStopBtn.classList.add('hw-btn-accent');
-    playStopBtn.classList.remove('hw-btn-dark');
-    runLed.classList.remove('on-red');
-    setPlayingStep(-1);
-    engine.silence();
-  }
+  if (engine.isPlaying) engine.silence(); // coupe les notes déjà programmées avant de repartir
+  engine.isPlaying = true;
+  engine.currentStep = 0;
+  engine.loopStep = 0;
+  engine.endAt = null;
+  engine.nextNoteTime = engine.ctx.currentTime + 0.04;
+  visualStepQueue = [];
+  refreshTransportUI();
+  scheduleSequencer();
+  sequencerTicker.start();
 }
 
-playStopBtn.addEventListener('click', togglePlayStop);
+function stopTransport() {
+  if (!engine.isPlaying) return;
+  engine.isPlaying = false;
+  engine.endAt = null;
+  sequencerTicker.stop();
+  visualStepQueue = [];
+  setPlayingStep(-1);
+  engine.silence();
+  refreshTransportUI();
+}
+
+// Bascule lecture / arrêt (pad MIDI)
+function togglePlayStop() {
+  if (engine.isPlaying) { stopTransport(); return Promise.resolve(); }
+  return startTransport();
+}
+
+playBtn.addEventListener('click', startTransport);
+stopBtn.addEventListener('click', stopTransport);
 
 // Tempo et swing
 tempoSlider.addEventListener('input', (e) => {
