@@ -36,6 +36,26 @@ Tout tient dans `voice-tune-pro/index.html`.
 - Le **LFO vers le filtre** balaie en intervalles (jusqu'à 2 octaves de part et d'autre du CUTOFF).
 - Le séquenceur garde le tempo quand l'onglet passe en arrière-plan sur ordinateur. Sur téléphone, le système peut couper le son d'une page cachée : il reprend au retour sur la page.
 
+## Boucle, mouvements de potards et export
+
+- **MESURES** (1, 2, 4 ou 8) fixe la longueur de la boucle, pour la lecture, les mouvements enregistrés et l'export.
+- **● REC** (potards) : pendant la lecture, les mouvements de potards sont enregistrés et rejoués en boucle. Un potard enregistré est cerclé de rouge. **DEL** efface tout.
+- **EXPORT WAV** : la boucle en audio, à la longueur et au tempo choisis, mouvements compris. Elle boucle sans trou (la queue du delay est déjà dedans).
+- **EXPORT MIDI** : les notes de la ligne en fichier `.mid` (accent = vélocité forte, slide = notes liées).
+
+Les mouvements de potards ne sont pas gardés par SAVE : ils disparaissent quand on recharge la page.
+
+## Clavier MIDI (Arturia ou autre)
+
+Le bouton **MIDI** demande au navigateur l'accès aux claviers branchés, puis ouvre le panneau des correspondances.
+Il faut Chrome, Edge ou Firefox : Safari ne gère pas le MIDI.
+
+- Le clavier joue la basse : notes liées = slide, frappe forte = accent, pitch bend = ± 2 demi-tons.
+- Le modèle est reconnu à son nom (MiniLab 3, MiniLab mkII, KeyLab Essential, KeyLab) et ses potards et faders sont reliés à ceux du synthé avec leurs réglages d'usine. Le sélecteur **MODÈLE** permet de changer.
+- **APPRENDRE** relie n'importe quel bouton, fader ou pad : aux potards du synthé, ou à PLAY/STOP, REC et PAT 1 à 4.
+
+Avec Ableton : glisse le `.wav` exporté sur une piste audio (boucle calée au tempo du nom de fichier), ou le `.mid` sur une piste MIDI.
+
 ## Presets
 
 **SAVE** mémorise les 16 pas, tous les réglages du son, le tempo et le swing dans le PAT affiché, en remplaçant ce qu'il contenait.
@@ -61,4 +81,5 @@ npm run build:css
 | `css/style.css` | Le look : style Yenkov (alu brossé, plaque gravée, jaune acide) |
 | `css/tailwind.css` | Mise en page, fichier généré |
 | `js/presets.js` | Les 4 presets par défaut |
+| `js/studio.js` | Mesures, mouvements de potards, export, clavier MIDI |
 | `js/app.js` | Moteur audio (Web Audio), séquenceur et interface |

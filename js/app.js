@@ -94,6 +94,7 @@ class TS303Engine {
     this.swing = 8;
     this.isPlaying = false;
     this.currentStep = 0;
+    this.loopStep = 0; // position dans la boucle de plusieurs mesures
     this.nextNoteTime = 0;
     this.lastNote = { note: 0, octave: 0 }; // dernière note jouée (C2 au départ)
     this._applied = {};                     // dernières valeurs envoyées aux nœuds audio
@@ -357,9 +358,9 @@ class TS303Engine {
   }
 
   /** Met le moteur audio en accord avec les réglages (seulement ce qui a changé) */
-  syncAllParams() {
+  syncAllParams(at) {
     if (!this.ctx) return;
-    const now = this.ctx.currentTime;
+    const now = at !== undefined ? at : this.ctx.currentTime;
     const p = this.params;
 
     this._apply('waveform', p.waveform, (v) => { this.vco.type = v; });
@@ -532,6 +533,9 @@ let isDesktopMode = false;
 let visualStepQueue = [];
 let playingStepIndex = -1;
 
+// Points d'accroche pour js/studio.js (mesures, automation, export, MIDI)
+const studioHooks = { knobMoved: null, step: null, visual: null, loopLength: () => 16 };
+
 // Éléments de la page
 const chassis = document.getElementById('chassis');
 const synthGrid = document.getElementById('synthGrid');
@@ -647,10 +651,12 @@ document.querySelectorAll('.knob-wrap').forEach((wrap) => {
 
   const setValue = (val) => {
     if (val === currentVal) return;
+    const prev = currentVal;
     currentVal = val;
     engine.params[param] = currentVal;
     updateKnobVisual(wrap, currentVal);
     engine.syncAllParams();
+    if (studioHooks.knobMoved) studioHooks.knobMoved(param, currentVal, prev);
   };
 
   const normToValue = (norm) => {
@@ -659,6 +665,14 @@ document.querySelectorAll('.knob-wrap').forEach((wrap) => {
   };
 
   const applyNorm = (norm) => setValue(snap(normToValue(norm)));
+  wrap.applyNorm = applyNorm; // potard piloté par un contrôleur MIDI
+
+  // Affiche une valeur rejouée par l'automation, sans toucher au moteur
+  wrap.showKnobValue = (val) => {
+    if (val === currentVal) return;
+    currentVal = clamp(val);
+    updateKnobVisual(wrap, currentVal);
+  };
 
   // Utilisé au chargement d'un preset (valeur exacte, sans arrondi)
   wrap.setKnobValue = (val) => {
@@ -946,6 +960,7 @@ function scheduleSequencer() {
   while (engine.nextNoteTime < now - 0.05) {
     engine.nextNoteTime += stepDuration(engine.currentStep);
     engine.currentStep = (engine.currentStep + 1) % 16;
+    engine.loopStep = (engine.loopStep + 1) % studioHooks.loopLength();
   }
 
   while (engine.nextNoteTime < now + lookaheadSec) {
@@ -953,6 +968,10 @@ function scheduleSequencer() {
     const step = pattern[sIdx];
     const prevStep = pattern[(sIdx + 15) % 16];
     const stepDur = stepDuration(sIdx);
+    const loopPos = engine.loopStep % studioHooks.loopLength();
+
+    // Mouvements de potards enregistrés : appliqués juste avant la note
+    if (studioHooks.step) studioHooks.step(loopPos, engine.nextNoteTime);
 
     if (step.gate) {
       const glideFromPrev = prevStep.gate && prevStep.slide;
@@ -961,10 +980,11 @@ function scheduleSequencer() {
       engine.vca.gain.setTargetAtTime(0.0001, engine.nextNoteTime, 0.015);
     }
 
-    visualStepQueue.push({ step: sIdx, time: engine.nextNoteTime });
+    visualStepQueue.push({ step: sIdx, time: engine.nextNoteTime, loopPos });
 
     engine.nextNoteTime += stepDur;
     engine.currentStep = (engine.currentStep + 1) % 16;
+    engine.loopStep = (loopPos + 1) % studioHooks.loopLength();
   }
   if (visualStepQueue.length > 64) visualStepQueue.splice(0, visualStepQueue.length - 64);
 }
@@ -1031,6 +1051,7 @@ async function togglePlayStop() {
   playStopBtn.setAttribute('aria-pressed', String(engine.isPlaying));
   if (engine.isPlaying) {
     engine.currentStep = 0;
+    engine.loopStep = 0;
     engine.nextNoteTime = engine.ctx.currentTime + 0.04;
     visualStepQueue = [];
     playStopBtn.textContent = '■ STOP';
@@ -1245,6 +1266,7 @@ function renderVisuals() {
       lcdStep.textContent = String(last.step + 1).padStart(2, '0');
       lcdNote.textContent = s.gate ? `${NOTE_NAMES[s.note]}${2 + s.octave}` : '---';
       setPlayingStep(last.step);
+      if (studioHooks.visual) studioHooks.visual(last);
     }
   }
 

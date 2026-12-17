@@ -1,0 +1,571 @@
+/* =========================================================================
+   STUDIO : boucle de plusieurs mesures, mouvements de potards (REC / DEL),
+   export WAV et MIDI, clavier MIDI (Arturia ou autre) avec correspondances.
+   Chargé après app.js, dont il utilise engine, pattern et studioHooks.
+   ========================================================================= */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const knobWraps = Array.from(document.querySelectorAll('.knob-wrap'));
+  const knobs = {};
+  knobWraps.forEach((w) => { knobs[w.dataset.param] = w; });
+  const knobLabel = (param) => knobs[param].querySelector('.knob-label').textContent;
+
+  const flash = (btn, text, ms = 1600) => {
+    if (btn.dataset.label === undefined) btn.dataset.label = btn.textContent;
+    btn.textContent = text;
+    clearTimeout(btn.flashTimer);
+    btn.flashTimer = setTimeout(() => { btn.textContent = btn.dataset.label; }, ms);
+  };
+
+  /* -----------------------------------------------------------------------
+     1. BOUCLE : NOMBRE DE MESURES
+     ----------------------------------------------------------------------- */
+  const barsSelect = $('barsSelect');
+  const lcdBar = $('lcdBar');
+  let bars = 1;
+  const loopLen = () => 16 * bars;
+  studioHooks.loopLength = loopLen;
+
+  /* -----------------------------------------------------------------------
+     2. MOUVEMENTS DE POTARDS (automation au pas près)
+     lanes[param] = tableau de 16 * mesures cases ; une case vide garde la valeur précédente
+     ----------------------------------------------------------------------- */
+  const autoRecBtn = $('autoRecBtn');
+  const autoDelBtn = $('autoDelBtn');
+  let lanes = {};
+  let armed = false;
+  let heardPos = 0;          // position de boucle qu'on entend en ce moment
+  const touched = {};        // param -> dernier instant où la main (ou le MIDI) l'a tourné
+  const TOUCH_MS = 450;
+  const isTouched = (param) => performance.now() - (touched[param] || -1e9) < TOUCH_MS;
+
+  function refreshAutoUI() {
+    const names = Object.keys(lanes);
+    knobWraps.forEach((w) => w.classList.toggle('has-auto', !!lanes[w.dataset.param]));
+    autoDelBtn.disabled = names.length === 0;
+    autoDelBtn.textContent = names.length ? `DEL (${names.length})` : 'DEL';
+    autoDelBtn.dataset.label = autoDelBtn.textContent;
+  }
+
+  /** Valeur en vigueur à une position : la dernière case remplie, en remontant la boucle */
+  function laneValueAt(lane, pos) {
+    for (let i = 0; i < lane.length; i++) {
+      const v = lane[(pos - i + lane.length) % lane.length];
+      if (v !== undefined) return v;
+    }
+    return undefined;
+  }
+
+  studioHooks.knobMoved = (param, val, prev) => {
+    touched[param] = performance.now();
+    if (!armed || !engine.isPlaying) return;
+    let lane = lanes[param];
+    if (!lane) {
+      lane = lanes[param] = new Array(loopLen());
+      if (heardPos !== 0) lane[0] = prev; // la boucle repart de la valeur d'avant le geste
+      refreshAutoUI();
+    }
+    lane[heardPos] = val;
+  };
+
+  // Juste avant chaque pas : on rejoue les mouvements, ou on les écrit si le potard est tenu
+  studioHooks.step = (pos, time) => {
+    let changed = false;
+    for (const param in lanes) {
+      const lane = lanes[param];
+      if (isTouched(param)) {
+        if (armed) lane[pos] = engine.params[param];
+      } else if (lane[pos] !== undefined && engine.params[param] !== lane[pos]) {
+        engine.params[param] = lane[pos];
+        changed = true;
+      }
+    }
+    if (changed) engine.syncAllParams(time);
+  };
+
+  studioHooks.visual = (item) => {
+    heardPos = item.loopPos;
+    lcdBar.textContent = `${Math.floor(item.loopPos / 16) + 1}/${bars}`;
+    for (const param in lanes) {
+      if (isTouched(param)) continue;
+      const v = laneValueAt(lanes[param], item.loopPos);
+      if (v !== undefined) knobs[param].showKnobValue(v);
+    }
+  };
+
+  autoRecBtn.addEventListener('click', () => {
+    armed = !armed;
+    autoRecBtn.classList.toggle('on', armed);
+    autoRecBtn.setAttribute('aria-pressed', String(armed));
+    if (armed && !engine.isPlaying) flash(autoRecBtn, 'LANCE PLAY', 1400);
+  });
+
+  autoDelBtn.addEventListener('click', () => {
+    lanes = {};
+    refreshAutoUI();
+    flash(autoDelBtn, 'EFFACÉ', 1000);
+  });
+
+  barsSelect.addEventListener('change', () => {
+    bars = parseInt(barsSelect.value, 10) || 1;
+    const len = loopLen();
+    for (const param in lanes) {
+      const old = lanes[param];
+      const lane = new Array(len);
+      for (let i = 0; i < Math.min(len, old.length); i++) lane[i] = old[i];
+      lanes[param] = lane;
+    }
+    engine.loopStep %= len;
+    heardPos %= len;
+    lcdBar.textContent = `${Math.floor(heardPos / 16) + 1}/${bars}`;
+  });
+  barsSelect.value = '1';
+  refreshAutoUI();
+
+  /* -----------------------------------------------------------------------
+     3. EXPORT
+     ----------------------------------------------------------------------- */
+  const fileStem = () => `shnopia-ts303-${engine.bpm}bpm-${bars}mes`;
+
+  function download(bytes, name, type) {
+    const url = URL.createObjectURL(new Blob([bytes], { type }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
+  /**
+   * Rend la boucle hors ligne avec le même moteur. On joue la boucle deux fois et on
+   * garde le second passage : la queue du delay y est déjà, donc la boucle tourne sans trou.
+   */
+  async function renderLoop() {
+    const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Offline) throw new Error('offline');
+    const SR = 44100;
+    const len = loopLen();
+    let loopSec = 0;
+    for (let i = 0; i < len; i++) loopSec += stepDuration(i % 16);
+    const loopFrames = Math.round(loopSec * SR);
+
+    const eng = new TS303Engine();
+    eng.params = JSON.parse(JSON.stringify(engine.params));
+    // Point de départ : les valeurs du début de boucle, pas celles où le potard s'est arrêté
+    for (const param in lanes) {
+      const v = laneValueAt(lanes[param], len - 1);
+      if (v !== undefined) eng.params[param] = v;
+    }
+    eng.bpm = engine.bpm;
+    eng.swing = engine.swing;
+    eng.isPlaying = true;
+    eng.ctx = new Offline(1, loopFrames * 2, SR);
+    eng._buildGraph();
+
+    let t = 0;
+    for (let i = 0; i < len * 2; i++) {
+      const pos = i % len;
+      const sIdx = i % 16;
+      const step = pattern[sIdx];
+      const prevStep = pattern[(sIdx + 15) % 16];
+      const dur = stepDuration(sIdx);
+      let changed = false;
+      for (const param in lanes) {
+        const v = lanes[param][pos];
+        if (v !== undefined && eng.params[param] !== v) { eng.params[param] = v; changed = true; }
+      }
+      if (changed) eng.syncAllParams(t);
+      if (step.gate) eng.triggerStep(step, t, dur, prevStep.gate && prevStep.slide);
+      else if (!eng.params.hold) eng.vca.gain.setTargetAtTime(0.0001, t, 0.015);
+      t += dur;
+    }
+    const rendered = await eng.ctx.startRendering();
+    return { samples: rendered.getChannelData(0).subarray(loopFrames, loopFrames * 2), sampleRate: SR };
+  }
+
+  /** WAV mono 16 bits */
+  function encodeWav(samples, sampleRate) {
+    const buf = new ArrayBuffer(44 + samples.length * 2);
+    const v = new DataView(buf);
+    const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); str(8, 'WAVE');
+    str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, samples.length * 2, true);
+    for (let i = 0; i < samples.length; i++) {
+      const s = Math.max(-1, Math.min(1, samples[i]));
+      v.setInt16(44 + i * 2, Math.round(s * 32767), true);
+    }
+    return buf;
+  }
+
+  /** Fichier MIDI (format 0) : les notes de la ligne, accent = vélocité forte, slide = notes liées */
+  function encodeMidi() {
+    const PPQ = 480;
+    const SIX = PPQ / 4;
+    const swingTicks = Math.round(SIX * (engine.swing / 100) * 0.65);
+    const startOf = (i) => i * SIX + (i % 2 === 1 ? swingTicks : 0);
+    const total = loopLen();
+    const events = [];
+    for (let i = 0; i < total; i++) {
+      const step = pattern[i % 16];
+      if (!step.gate) continue;
+      const next = pattern[(i + 1) % 16];
+      const start = startOf(i);
+      const tied = step.slide && next.gate && i + 1 < total;
+      const end = tied ? startOf(i + 1) + 12 : step.slide ? Math.min(startOf(i + 1), total * SIX) : start + Math.round(SIX * 0.56);
+      const pitch = Math.max(0, Math.min(127, 36 + step.note + step.octave * 12));
+      events.push({ t: start, order: 1, bytes: [0x90, pitch, step.accent ? 127 : 90] });
+      events.push({ t: end, order: 0, bytes: [0x80, pitch, 0] });
+    }
+    events.sort((a, b) => a.t - b.t || a.order - b.order);
+
+    const vlq = (n) => {
+      const out = [n & 0x7f];
+      while ((n >>= 7)) out.unshift((n & 0x7f) | 0x80);
+      return out;
+    };
+    const name = Array.from('SHNOPIA TS303').map((c) => c.charCodeAt(0));
+    const usPerBeat = Math.round(60000000 / engine.bpm);
+    const track = [
+      0, 0xff, 0x03, name.length, ...name,
+      0, 0xff, 0x51, 3, (usPerBeat >> 16) & 0xff, (usPerBeat >> 8) & 0xff, usPerBeat & 0xff,
+      0, 0xff, 0x58, 4, 4, 2, 24, 8
+    ];
+    let last = 0;
+    events.forEach((e) => { track.push(...vlq(e.t - last), ...e.bytes); last = e.t; });
+    track.push(...vlq(Math.max(0, total * SIX - last)), 0xff, 0x2f, 0); // fin pile sur la dernière mesure
+    const u32 = (n) => [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff];
+    return new Uint8Array([
+      0x4d, 0x54, 0x68, 0x64, ...u32(6), 0, 0, 0, 1, (PPQ >> 8) & 0xff, PPQ & 0xff,
+      0x4d, 0x54, 0x72, 0x6b, ...u32(track.length), ...track
+    ]);
+  }
+
+  const exportWavBtn = $('exportWavBtn');
+  exportWavBtn.addEventListener('click', async () => {
+    if (exportWavBtn.disabled) return;
+    exportWavBtn.disabled = true;
+    flash(exportWavBtn, '…', 60000);
+    try {
+      const { samples, sampleRate } = await renderLoop();
+      download(encodeWav(samples, sampleRate), `${fileStem()}.wav`, 'audio/wav');
+      flash(exportWavBtn, '✓ WAV');
+    } catch (err) {
+      console.warn('Export WAV impossible', err);
+      flash(exportWavBtn, 'ERREUR');
+    }
+    exportWavBtn.disabled = false;
+  });
+
+  const exportMidBtn = $('exportMidBtn');
+  exportMidBtn.addEventListener('click', () => {
+    if (!pattern.some((s) => s.gate)) return flash(exportMidBtn, 'VIDE');
+    download(encodeMidi(), `${fileStem()}.mid`, 'audio/midi');
+    flash(exportMidBtn, '✓ MIDI');
+  });
+
+  /* -----------------------------------------------------------------------
+     4. CLAVIER MIDI
+     ----------------------------------------------------------------------- */
+  // Réglages d'usine des contrôleurs Arturia (numéros de CC). Si le clavier a été
+  // reprogrammé dans le MIDI Control Center, « APPRENDRE » prend le relais.
+  const seq = (prefix, first, ccs) => ccs.map((cc, i) => ({ label: `${prefix} ${first + i}`, cc }));
+  const WHEEL = { label: 'Molette mod.', cc: 1 };
+  const KEYLAB_KNOBS = [74, 71, 76, 77, 93, 18, 19, 16, 17];
+  const KEYLAB_FADERS = [73, 75, 79, 72, 80, 81, 82, 83, 85];
+  const MODELS = [
+    { id: 'minilab3', name: 'Arturia MiniLab 3', match: /minilab\s*-?\s*3/i,
+      controls: [...seq('Potard', 1, [74, 71, 76, 77, 93, 18, 19, 16]), ...seq('Fader', 1, [82, 83, 85, 17])], master: 17 },
+    { id: 'minilabmk2', name: 'Arturia MiniLab mkII', match: /minilab/i,
+      controls: [...seq('Potard', 2, [74, 71, 76, 77, 93, 73, 75]), ...seq('Potard', 10, [18, 19, 16, 17, 91, 79, 72])], master: 72 },
+    { id: 'keylabess', name: 'Arturia KeyLab Essential (mk1 / mk3)', match: /essential/i,
+      controls: [...seq('Potard', 1, KEYLAB_KNOBS), ...seq('Fader', 1, KEYLAB_FADERS)], master: 85 },
+    { id: 'keylab', name: 'Arturia KeyLab / KeyLab mkII', match: /keylab/i,
+      controls: [...seq('Potard', 1, KEYLAB_KNOBS), ...seq('Fader', 1, KEYLAB_FADERS)], master: 85 },
+    { id: 'other', name: 'Autre clavier (touches seules ou à apprendre)', match: null, controls: [], master: null }
+  ];
+  MODELS.forEach((m) => m.controls.push(WHEEL));
+  const PARAM_ORDER = ['cutoff', 'resonance', 'envMod', 'decay', 'accent', 'glide', 'drive', 'driveMix',
+    'delayMix', 'delayFb', 'lfoRate', 'subLevel', 'tune'];
+
+  function defaultMap(model) {
+    const map = {};
+    const params = PARAM_ORDER.filter((p) => knobs[p]);
+    model.controls.forEach((c) => {
+      if (c === WHEEL) map.lfoDepth = c.cc;
+      else if (c.cc === model.master) map.masterVol = c.cc;
+      else if (params.length) map[params.shift()] = c.cc;
+    });
+    return map;
+  }
+
+  const ACTIONS = [
+    ['play', 'PLAY / STOP', () => $('playStopBtn').click()],
+    ['rec', 'REC potards', () => autoRecBtn.click()],
+    ['pat1', 'PAT 1', () => choosePreset(0)],
+    ['pat2', 'PAT 2', () => choosePreset(1)],
+    ['pat3', 'PAT 3', () => choosePreset(2)],
+    ['pat4', 'PAT 4', () => choosePreset(3)]
+  ];
+  function choosePreset(i) {
+    const sel = $('presetSelect');
+    sel.value = String(i);
+    sel.dispatchEvent(new Event('change'));
+  }
+
+  const STORE = 'shnopia-ts303-midi';
+  let cfg = { model: null, maps: {}, actions: {} };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE));
+    if (saved && typeof saved === 'object') cfg = { model: saved.model || null, maps: saved.maps || {}, actions: saved.actions || {} };
+  } catch (err) { /* réglages illisibles : on repart des réglages d'usine */ }
+  const saveCfg = () => { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (err) { /* sans importance */ } };
+
+  const model = () => MODELS.find((m) => m.id === cfg.model) || MODELS[MODELS.length - 1];
+  const map = () => (cfg.maps[cfg.model] = cfg.maps[cfg.model] || defaultMap(model()));
+
+  const midiBtn = $('midiBtn');
+  const midiLed = $('midiLed');
+  const midiLabel = $('midiLabel');
+  const dialog = $('midiDialog');
+  let access = null;
+  let learn = null;          // { kind: 'param' | 'action', key }
+  let portNames = [];
+
+  /* ----- Jeu au clavier : mono, notes liées = slide, comme sur une 303 ----- */
+  const held = [];
+  function soundNote(n, velocity, glide) {
+    const semis = n - 36;
+    const note = ((semis % 12) + 12) % 12;
+    engine.triggerStep({ note, octave: Math.floor(semis / 12), gate: true, accent: velocity >= 100, slide: true },
+      engine.ctx.currentTime, 0.25, glide);
+  }
+  function noteOn(n, velocity) {
+    engine.ensureAudio();
+    if (!engine.ctx) return;
+    const glide = held.length > 0;
+    held.push({ n, velocity });
+    soundNote(n, velocity, glide);
+  }
+  function noteOff(n) {
+    const i = held.findIndex((h) => h.n === n);
+    if (i < 0 || !engine.ctx) return;
+    const wasTop = i === held.length - 1;
+    held.splice(i, 1);
+    if (!held.length) {
+      const now = engine.ctx.currentTime;
+      engine.vca.gain.cancelScheduledValues(now);
+      engine.vca.gain.setTargetAtTime(0.0001, now, 0.018);
+    } else if (wasTop) {
+      const back = held[held.length - 1];
+      soundNote(back.n, back.velocity, true);
+    }
+  }
+  function pitchBend(value14) {
+    if (!engine.ctx) return;
+    const cents = ((value14 - 8192) / 8192) * 200; // ± 2 demi-tons
+    const now = engine.ctx.currentTime;
+    engine.vco.detune.setTargetAtTime(cents, now, 0.005);
+    engine.subOsc.detune.setTargetAtTime(cents, now, 0.005);
+  }
+
+  function onMidiMessage(e) {
+    const d = e.data;
+    if (!d || d.length < 2 || d[0] >= 0xf0) return;
+    const type = d[0] & 0xf0;
+    const ch = d[0] & 0x0f;
+    const d1 = d[1];
+    const d2 = d.length > 2 ? d[2] : 0;
+    midiLed.classList.add('on-green');
+    clearTimeout(midiLed.timer);
+    midiLed.timer = setTimeout(() => midiLed.classList.remove('on-green'), 120);
+
+    if (type === 0x90 && d2 > 0) {
+      const key = `n:${ch}:${d1}`;
+      if (learn && learn.kind === 'action') return bindAction(key);
+      const action = ACTIONS.find((a) => cfg.actions[a[0]] === key);
+      if (action) return action[2]();
+      noteOn(d1, d2);
+    } else if (type === 0x80 || type === 0x90) {
+      if (!ACTIONS.some((a) => cfg.actions[a[0]] === `n:${ch}:${d1}`)) noteOff(d1);
+    } else if (type === 0xb0) {
+      const key = `c:${ch}:${d1}`;
+      if (learn && learn.kind === 'param') return bindParam(learn.key, d1);
+      if (learn && learn.kind === 'action') { if (d2 > 0) bindAction(key); return; }
+      const action = ACTIONS.find((a) => cfg.actions[a[0]] === key);
+      if (action) { if (d2 > 0) action[2](); return; }
+      const m = map();
+      for (const param in m) {
+        if (m[param] === d1 && knobs[param]) knobs[param].applyNorm(d2 / 127);
+      }
+    } else if (type === 0xe0) {
+      pitchBend((d2 << 7) | d1);
+    }
+  }
+
+  function bindParam(param, cc) {
+    const m = map();
+    for (const p in m) if (m[p] === cc) delete m[p]; // un bouton du clavier = un seul potard
+    m[param] = cc;
+    learn = null;
+    saveCfg();
+    renderDialog();
+  }
+  function bindAction(key) {
+    for (const a in cfg.actions) if (cfg.actions[a] === key) delete cfg.actions[a];
+    cfg.actions[learn.key] = key;
+    learn = null;
+    saveCfg();
+    renderDialog();
+  }
+
+  function attachInputs() {
+    portNames = [];
+    access.inputs.forEach((input) => {
+      input.onmidimessage = onMidiMessage;
+      if (input.state !== 'disconnected') portNames.push(input.name || 'Entrée MIDI');
+    });
+    midiLabel.textContent = portNames.length ? `MIDI: ${portNames.length}` : 'MIDI: 0';
+    midiLed.classList.toggle('on-amber', portNames.length > 0);
+    if (dialog.open) renderDialog();
+  }
+
+  /** Reconnaît le modèle au nom du port (« MiniLab3 MIDI », « KeyLab Essential 49 »...) */
+  function detectModels() {
+    const found = [];
+    portNames.forEach((name) => {
+      const m = MODELS.find((mod) => mod.match && mod.match.test(name));
+      if (m && !found.includes(m)) found.push(m);
+    });
+    return found;
+  }
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const describeKey = (key) => {
+    if (!key) return '—';
+    const [kind, ch, num] = key.split(':');
+    return `${kind === 'n' ? 'Note / pad' : 'CC'} ${num} · canal ${Number(ch) + 1}`;
+  };
+
+  function renderDialog() {
+    const mod = model();
+    const m = map();
+    const detected = detectModels();
+    const rows = knobWraps.map((w) => {
+      const param = w.dataset.param;
+      const cc = m[param];
+      const known = mod.controls.some((c) => c.cc === cc);
+      const options = ['<option value="">—</option>']
+        .concat(mod.controls.map((c) => `<option value="${c.cc}"${c.cc === cc ? ' selected' : ''}>${esc(c.label)} · ${c.cc}</option>`))
+        .concat(cc !== undefined && !known ? [`<option value="${cc}" selected>CC ${cc} (appris)</option>`] : []);
+      const learning = learn && learn.kind === 'param' && learn.key === param;
+      return `<div class="midi-row"><span class="midi-name">${esc(knobLabel(param))}</span>
+        <select class="hw-select" data-map="${param}" aria-label="Contrôle pour ${esc(knobLabel(param))}">${options.join('')}</select>
+        <button class="hw-btn${learning ? ' on' : ''}" data-learn="${param}">${learning ? 'BOUGE-LE…' : 'APPRENDRE'}</button></div>`;
+    }).join('');
+    const actions = ACTIONS.map(([id, label]) => {
+      const learning = learn && learn.kind === 'action' && learn.key === id;
+      return `<div class="midi-row"><span class="midi-name">${label}</span>
+        <span class="midi-key">${describeKey(cfg.actions[id])}</span>
+        <button class="hw-btn${learning ? ' on' : ''}" data-learn-action="${id}">${learning ? 'APPUIE…' : 'APPRENDRE'}</button>
+        <button class="hw-btn" data-clear-action="${id}" aria-label="Retirer ${label}"${cfg.actions[id] ? '' : ' disabled'}>×</button></div>`;
+    }).join('');
+
+    dialog.innerHTML = `
+      <div class="midi-head">
+        <h2 id="midiTitle">CLAVIER MIDI</h2>
+        <button class="hw-btn hw-btn-dark" data-close>FERMER</button>
+      </div>
+      <p class="midi-status">${portNames.length
+        ? `Branché : <b>${portNames.map(esc).join('</b>, <b>')}</b>`
+        : 'Aucun clavier détecté. Branche-le en USB : il apparaît ici tout seul.'}</p>
+      <label class="midi-model${detected.length !== 1 ? ' ask' : ''}">
+        <span>MODÈLE${detected.length > 1 ? ' — plusieurs claviers reconnus, choisis celui à régler' : ''}</span>
+        <select id="midiModel" class="hw-select">
+          ${MODELS.map((x) => `<option value="${x.id}"${x.id === mod.id ? ' selected' : ''}>${esc(x.name)}${detected.includes(x) ? ' ✓ détecté' : ''}</option>`).join('')}
+        </select>
+      </label>
+      <h3>TOUCHES</h3>
+      <p class="midi-note">Le clavier joue la basse : notes liées = slide, frappe forte = accent. Pitch bend : ± 2 demi-tons.</p>
+      <h3>POTARDS DU SYNTHÉ ← BOUTONS DU CLAVIER (N° DE CC)</h3>
+      <div class="midi-grid">${rows}</div>
+      <h3>PADS ET BOUTONS</h3>
+      <p class="midi-note">Clique APPRENDRE puis frappe un pad ou un bouton du clavier.</p>
+      <div class="midi-grid">${actions}</div>
+      <div class="midi-foot">
+        <button class="hw-btn" data-reset>CORRESPONDANCES D'USINE</button>
+        <span class="midi-note">Réglages d'usine Arturia. Si le clavier a été reprogrammé, utilise APPRENDRE.</span>
+      </div>`;
+  }
+
+  dialog.addEventListener('click', (e) => {
+    const t = e.target;
+    if (t === dialog || t.dataset.close !== undefined) { learn = null; dialog.close(); return; }
+    if (t.dataset.learn) {
+      learn = learn && learn.key === t.dataset.learn ? null : { kind: 'param', key: t.dataset.learn };
+    } else if (t.dataset.learnAction) {
+      learn = learn && learn.key === t.dataset.learnAction ? null : { kind: 'action', key: t.dataset.learnAction };
+    } else if (t.dataset.clearAction) {
+      delete cfg.actions[t.dataset.clearAction];
+      saveCfg();
+    } else if (t.dataset.reset !== undefined) {
+      cfg.maps[cfg.model] = defaultMap(model());
+      learn = null;
+      saveCfg();
+    } else return;
+    renderDialog();
+  });
+  dialog.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.id === 'midiModel') {
+      cfg.model = t.value;
+      learn = null;
+    } else if (t.dataset.map) {
+      const m = map();
+      const cc = t.value === '' ? null : parseInt(t.value, 10);
+      if (cc !== null) for (const p in m) if (m[p] === cc) delete m[p];
+      if (cc === null) delete m[t.dataset.map]; else m[t.dataset.map] = cc;
+    } else return;
+    saveCfg();
+    renderDialog();
+  });
+  dialog.addEventListener('close', () => { learn = null; midiBtn.setAttribute('aria-expanded', 'false'); });
+
+  function openDialog() {
+    const detected = detectModels();
+    // Premier branchement : on prend le modèle reconnu ; l'utilisateur garde la main ensuite
+    if (!cfg.model || (detected.length === 1 && !cfg.maps[cfg.model])) {
+      cfg.model = (detected[0] || MODELS[MODELS.length - 1]).id;
+      saveCfg();
+    }
+    renderDialog();
+    if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+    midiBtn.setAttribute('aria-expanded', 'true');
+  }
+
+  midiBtn.addEventListener('click', async () => {
+    engine.ensureAudio(); // le clic débloque le son : les notes MIDI ne sont pas un « geste »
+    if (access) return openDialog();
+    if (!navigator.requestMIDIAccess) {
+      midiLabel.textContent = 'MIDI: CHROME';
+      midiBtn.title = 'Ce navigateur ne gère pas le MIDI. Sur Mac, ouvre la page dans Chrome, Edge ou Firefox (pas Safari).';
+      return;
+    }
+    midiLabel.textContent = 'MIDI…';
+    try {
+      // C'est ici que le navigateur demande l'accès aux appareils MIDI
+      access = await navigator.requestMIDIAccess();
+    } catch (err) {
+      midiLabel.textContent = 'MIDI REFUSÉ';
+      midiBtn.title = 'Accès MIDI refusé. Autorise le MIDI pour ce site dans le navigateur, puis reclique.';
+      return;
+    }
+    access.onstatechange = attachInputs;
+    attachInputs();
+    openDialog();
+  });
+})();

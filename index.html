@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=8" />
-  <link rel="stylesheet" href="css/tailwind.css?v=8" />
+  <link rel="stylesheet" href="css/style.css?v=9" />
+  <link rel="stylesheet" href="css/tailwind.css?v=9" />
 </head>
 <body>
 
@@ -34,6 +34,10 @@
 
       <!-- RIGHT CONTROLS: LAYOUT MODE SWITCH & SCREW -->
       <div class="flex items-center gap-2">
+        <button id="midiBtn" class="hw-btn hw-btn-dark flex items-center gap-1.5 text-[10px]" title="Brancher un clavier MIDI (Arturia ou autre)">
+          <span class="led" id="midiLed"></span>
+          <span id="midiLabel">MIDI</span>
+        </button>
         <button id="layoutToggleBtn" class="hw-btn hw-btn-dark flex items-center gap-1.5 text-[10px]" title="Basculer entre le format mobile compact et le rack studio large">
           <span class="led on-amber" id="layoutLed"></span>
           <span id="layoutLabel">MODE: TÉL</span>
@@ -58,7 +62,7 @@
             <span id="lcdNote" class="text-sm font-bold text-amber-300">C2</span>
           </div>
           <div class="text-[10px] text-emerald-400/90">
-            <span id="lcdBpm">132</span> BPM • <span id="lcdWave">SAW</span>
+            <span id="lcdBpm">132</span> BPM • <span id="lcdWave">SAW</span> • <span id="lcdBar">1/1</span>
           </div>
         </div>
         <canvas id="scopeCanvas" aria-hidden="true" class="w-[105px] h-[34px] rounded bg-black/40 border border-emerald-500/20"></canvas>
@@ -104,6 +108,26 @@
           <span class="text-[9px] font-extrabold tracking-wider">SWING</span>
           <input id="swingSlider" type="range" aria-label="Swing" min="0" max="50" value="8" class="w-full accent-amber-600 cursor-pointer" />
           <span id="swingReadout" class="knob-value min-w-[36px] text-center">8%</span>
+        </div>
+      </div>
+
+      <!-- Mesures, automation des potards, export -->
+      <div class="studio-bar">
+        <label class="studio-grp" title="Longueur de la boucle : lecture, mouvements de potards et export">
+          <span>MESURES</span>
+          <select id="barsSelect" class="hw-select" aria-label="Nombre de mesures de la boucle">
+            <option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option>
+          </select>
+        </label>
+        <div class="studio-grp">
+          <span>POTARDS</span>
+          <button id="autoRecBtn" class="hw-btn rec-btn" aria-pressed="false" title="Enregistrer les mouvements de potards pendant la lecture">● REC</button>
+          <button id="autoDelBtn" class="hw-btn" disabled title="Effacer les mouvements de potards enregistrés">DEL</button>
+        </div>
+        <div class="studio-grp">
+          <span>EXPORT</span>
+          <button id="exportWavBtn" class="hw-btn hw-btn-dark" title="Télécharger la boucle en audio (WAV), prête à glisser dans Ableton">WAV</button>
+          <button id="exportMidBtn" class="hw-btn hw-btn-dark" title="Télécharger les notes de la boucle (fichier MIDI)">MIDI</button>
         </div>
       </div>
 
@@ -334,7 +358,10 @@
 
   </main>
 
-  <script src="js/presets.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/presets.js?v=9"></script>
+  <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
+
+  <script src="js/app.js?v=9"></script>
+  <script src="js/studio.js?v=9"></script>
 </body>
 </html>
