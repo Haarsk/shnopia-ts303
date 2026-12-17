@@ -54,13 +54,16 @@ Les mouvements de potards ne sont pas gardés par SAVE : ils disparaissent quand
 
 ## Clavier MIDI (Arturia ou autre)
 
-Le bouton **MIDI** demande au navigateur l'accès aux claviers branchés, puis ouvre le panneau des correspondances.
+Les claviers et contrôleurs MIDI sont branchés automatiquement : le navigateur demande l'accès une seule fois, au premier geste (plaque d'intro ou PLAY) ; ensuite tout est détecté à l'ouverture et au branchement. Le bouton **MIDI** ouvre le panneau des correspondances.
 Il faut Chrome, Edge ou Firefox : Safari ne gère pas le MIDI.
 
 - Le clavier joue la basse : notes liées = slide, frappe forte = accent, pitch bend = ± 2 demi-tons.
 - Le modèle est reconnu à son nom (MiniLab 3, MiniLab mkII, KeyLab Essential, KeyLab) et ses potards et faders sont reliés à ceux du synthé avec leurs réglages d'usine. Le sélecteur **MODÈLE** permet de changer.
 - **CLAVIER** ouvre un bandeau qui dessine le clavier choisi, avec ce que commande chaque potard, fader et pad ; un bouton que tu bouges s'y allume.
 - Chaque bouton garde son canal MIDI (affiché « c.1 », « c.5 »...) : deux boutons au même numéro de CC sur deux canaux commandent deux potards différents.
+- Modèles reconnus : Arturia MiniLab 3, MiniLab mkII, KeyLab Essential, KeyLab ; Akai MPK mini mk3 ; Novation Launchkey et Launch Control XL. Tout autre appareil utilise les numéros standard du MIDI (CC 74 cutoff, 71 résonance, 7 volume, 5 portamento, 1 molette).
+- **Mappage automatique** : un bouton inconnu que l'on tourne prend le premier réglage essentiel encore libre (cutoff, résonance, enveloppe, decay, accent...). Il se coupe dans le panneau MIDI.
+- Les messages Start et Stop d'un séquenceur externe ou d'un DAW pilotent PLAY et STOP.
 - **APPRENDRE** relie n'importe quel bouton, fader ou pad : aux potards du synthé, ou à PLAY/STOP, REC et PAT 1 à 4.
 
 Avec Ableton : glisse le `.wav` exporté sur une piste audio (boucle calée au tempo du nom de fichier), ou le `.mid` sur une piste MIDI.

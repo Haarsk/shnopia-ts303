@@ -596,7 +596,7 @@ let visualStepQueue = [];
 let playingStepIndex = -1;
 
 // Points d'accroche pour js/studio.js (mesures, automation, export, MIDI)
-const studioHooks = { knobMoved: null, step: null, visual: null, loopLength: () => 16, loopOn: () => true, note: null, keyTap: null, start: null, deleteAuto: null, presetLoaded: null, loadMotion: null };
+const studioHooks = { knobMoved: null, step: null, visual: null, loopLength: () => 16, loopOn: () => true, note: null, keyTap: null, start: null, deleteAuto: null, presetLoaded: null, loadMotion: null, autoMidi: null };
 
 // Éléments de la page
 const chassis = document.getElementById('chassis');

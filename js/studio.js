@@ -161,6 +161,14 @@
     heardPos = item.loopPos;
     showStrip(item.loopPos);
     lcdBar.textContent = `${Math.floor(item.loopPos / 16) + 1}/${bars}`;
+    // Le cadre MESURE bat la mesure : éclair vert à chaque temps, rouge sur le premier temps
+    if (item.loopPos % 4 === 0) {
+      const box = lcdBar.parentElement;
+      const first = item.loopPos % 16 === 0;
+      box.classList.remove('beat', 'beat1');
+      void box.offsetWidth; // relance l'animation
+      box.classList.add(first ? 'beat1' : 'beat');
+    }
     for (const param in lanes) {
       if (isTouched(param)) continue;
       const v = laneValueAt(lanes[param], item.loopPos);
@@ -438,13 +446,24 @@
       controls: [...seq('Potard', 1, KEYLAB_KNOBS), ...seq('Fader', 1, KEYLAB_FADERS)], master: 85, perRow: 9, pads: 8, keys: 49 },
     { id: 'keylab', name: 'Arturia KeyLab / KeyLab mkII', match: /keylab/i,
       controls: [...seq('Potard', 1, KEYLAB_KNOBS), ...seq('Fader', 1, KEYLAB_FADERS)], master: 85, perRow: 9, pads: 16, keys: 49 },
-    { id: 'other', name: 'Autre clavier (touches seules ou à apprendre)', match: null, controls: [], master: null, perRow: 8, pads: 0, keys: 37 }
+    { id: 'mpkmini', name: 'Akai MPK mini mk3', match: /mpk\s*mini/i,
+      controls: seq('Potard', 1, [70, 71, 72, 73, 74, 75, 76, 77]), master: null, perRow: 4, pads: 8, keys: 25 },
+    { id: 'launchkey', name: 'Novation Launchkey', match: /launchkey/i,
+      controls: seq('Potard', 1, [21, 22, 23, 24, 25, 26, 27, 28]), master: null, perRow: 8, pads: 16, keys: 25 },
+    { id: 'lcxl', name: 'Novation Launch Control XL', match: /launch\s*control\s*xl/i,
+      controls: [...seq('Potard', 1, [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]), ...seq('Fader', 1, [5, 6, 7, 8, 9, 10, 11, 12])], master: 12,
+      perRow: 8, pads: 0, keys: 0 },
+    // Tout autre appareil : les numéros standard du MIDI, puis le mappage automatique au premier mouvement
+    { id: 'other', name: 'Contrôleur générique (standard MIDI + mappage automatique)', match: null,
+      controls: [{ label: 'Brillance', cc: 74 }, { label: 'Résonance', cc: 71 }, { label: 'Volume', cc: 7 }, { label: 'Portamento', cc: 5 }],
+      std: { cutoff: 74, resonance: 71, masterVol: 7, glide: 5 }, master: null, perRow: 4, pads: 0, keys: 37 }
   ];
   MODELS.forEach((m) => m.controls.push(WHEEL));
   const PARAM_ORDER = ['cutoff', 'resonance', 'envMod', 'decay', 'accent', 'glide', 'drive', 'driveMix',
     'delayMix', 'delayFb', 'lfoRate', 'subLevel', 'tune'];
 
   function defaultMap(model) {
+    if (model.std) return Object.assign({ lfoDepth: WHEEL.cc }, model.std);
     const map = {};
     const params = PARAM_ORDER.filter((p) => knobs[p]);
     model.controls.forEach((c) => {
@@ -473,7 +492,7 @@
   let cfg = { model: null, maps: {}, actions: {}, input: '', outId: '' };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE));
-    if (saved && typeof saved === 'object') cfg = { chans: saved.chans || {}, model: saved.model || null, maps: saved.maps || {}, actions: saved.actions || {}, input: saved.input || '', outId: saved.outId || '', outLabel: saved.outLabel || '' };
+    if (saved && typeof saved === 'object') cfg = { auto: saved.auto !== false, chans: saved.chans || {}, model: saved.model || null, maps: saved.maps || {}, actions: saved.actions || {}, input: saved.input || '', outId: saved.outId || '', outLabel: saved.outLabel || '' };
   } catch (err) { /* réglages illisibles : on repart des réglages d'usine */ }
   const saveCfg = () => { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (err) { /* sans importance */ } };
 
@@ -590,6 +609,12 @@
 
   function onMidiMessage(e) {
     const d = e.data;
+    // Transport MIDI standard : Start, Continue et Stop pilotent PLAY et STOP (séquenceur externe, DAW)
+    if (d && d.length === 1) {
+      if ((d[0] === 0xfa || d[0] === 0xfb) && !engine.isPlaying) startTransport();
+      else if (d[0] === 0xfc) stopTransport();
+      return;
+    }
     if (!d || d.length < 2 || d[0] >= 0xf0) return;
     const type = d[0] & 0xf0;
     const ch = d[0] & 0x0f;
@@ -620,15 +645,48 @@
       if (action) { if (d2 > 0) action[2](); return; }
       const m = map();
       const cs = chans();
+      let hit = false;
       for (const param in m) {
         if (m[param] !== d1 || !knobs[param] || !chanMatches(param, ch)) continue;
         if (!cs[param]) { cs[param] = { ch, strict: false }; saveCfg(); } else if (!cs[param].strict && cs[param].ch !== ch) { cs[param].ch = ch; saveCfg(); }
         knobs[param].applyNorm(d2 / 127);
+        hit = true;
       }
+      if (!hit) autoAssign(d1, ch, d2);
       hitControl(d1);
     } else if (type === 0xe0) {
       pitchBend((d2 << 7) | d1);
     }
+  }
+
+  /* ----- Mappage automatique : un bouton inconnu que l'on tourne prend le premier réglage
+     essentiel encore libre (cutoff, puis résonance, enveloppe...). Marche avec tout contrôleur. ----- */
+  const AUTO_ORDER = ['cutoff', 'resonance', 'envMod', 'decay', 'accent', 'drive', 'delayMix', 'glide',
+    'driveMix', 'delayFb', 'lfoRate', 'lfoDepth', 'subLevel', 'masterVol', 'tune'];
+  // Numéros réservés par la norme MIDI (banques, pédales, RPN, modes) : jamais mappés tout seuls
+  const AUTO_SKIP = (cc) => cc === 0 || cc === 6 || cc === 32 || cc === 38 || (cc >= 64 && cc <= 69) || (cc >= 96 && cc <= 101) || cc >= 120;
+  const sweeps = {};
+  function autoAssign(cc, ch, value) {
+    if (cfg.auto === false || AUTO_SKIP(cc)) return;
+    // Un vrai potard balaie plusieurs valeurs ; un bouton n'en envoie qu'une ou deux
+    const key = `${ch}:${cc}`;
+    const now = performance.now();
+    const sw = sweeps[key] && now - sweeps[key].t < 1500 ? sweeps[key] : (sweeps[key] = { vals: new Set(), t: now });
+    sw.vals.add(value);
+    sw.t = now;
+    if (sw.vals.size < 4) return;
+    const m = map();
+    const param = AUTO_ORDER.find((p) => knobs[p] && m[p] === undefined);
+    delete sweeps[key];
+    if (!param) return;
+    m[param] = cc;
+    chans()[param] = { ch, strict: true };
+    saveCfg();
+    knobs[param].applyNorm(value / 127);
+    lcdMidiCh.dataset.ch = '';
+    lcdMidiCh.textContent = `CC ${cc} → ${knobLabel(param)}`;
+    if (dialog.open) renderDialog();
+    if (kbdDialog.open) renderKeyboard();
   }
 
   function bindParam(param, cc, ch) {
@@ -660,6 +718,20 @@
     });
     midiLabel.textContent = portNames.length ? `MIDI: ${portNames.length}` : 'MIDI: 0';
     midiLed.classList.toggle('on-amber', portNames.length > 0);
+    // Détection automatique : un modèle reconnu est choisi tout seul, sauf si le modèle
+    // déjà choisi est lui aussi branché (plusieurs appareils : on garde le choix en cours)
+    const found = detectModels();
+    const current = MODELS.find((x) => x.id === cfg.model);
+    if (portNames.length && (!current || !found.includes(current))) {
+      const pick = found[0] || MODELS[MODELS.length - 1];
+      if (cfg.model !== pick.id) { cfg.model = pick.id; saveCfg(); }
+    }
+    const shown = portNames.join(' + ');
+    if (shown !== attachInputs.last) {
+      attachInputs.last = shown;
+      lcdMidiCh.dataset.ch = '';
+      lcdMidiCh.textContent = portNames.length ? (found[0] ? found[0].name.replace(/^(Arturia|Novation|Akai) /, '') : portNames[0]).slice(0, 18).toUpperCase() : '—';
+    }
     if (dialog.open) renderDialog();
     if (prefsDialog.open) renderPrefs();
   }
@@ -729,6 +801,8 @@
       <h3>PADS ET BOUTONS</h3>
       <p class="midi-note">Clique APPRENDRE puis frappe un pad ou un bouton du clavier.</p>
       <div class="midi-grid">${actions}</div>
+      <label class="midi-auto"><input type="checkbox" data-auto${cfg.auto === false ? '' : ' checked'}>
+        <span><b>Mappage automatique</b> : un bouton inconnu que tu tournes prend le premier réglage libre (cutoff, résonance, enveloppe...).</span></label>
       <div class="midi-foot">
         <button class="hw-btn" data-reset>CORRESPONDANCES D'USINE</button>
         <span class="midi-note">Réglages d'usine Arturia. Si le clavier a été reprogrammé, utilise APPRENDRE.</span>
@@ -759,6 +833,8 @@
     if (t.id === 'midiModel') {
       cfg.model = t.value;
       learn = null;
+    } else if (t.dataset.auto !== undefined) {
+      cfg.auto = t.checked;
     } else if (t.dataset.map) {
       const m = map();
       const cc = t.value === '' ? null : parseInt(t.value, 10);
@@ -959,13 +1035,13 @@
     navigator.mediaDevices.addEventListener('devicechange', () => { if (prefsDialog.open) renderPrefs(); });
   }
 
-  midiBtn.addEventListener('click', async () => {
-    engine.ensureAudio(); // le clic débloque le son : les notes MIDI ne sont pas un « geste »
-    if (access) return openDialog();
+  /** Demande l'accès MIDI (une fois) et branche toutes les entrées. Renvoie true si c'est fait. */
+  async function connectMidi() {
+    if (access) return true;
     if (!navigator.requestMIDIAccess) {
       midiLabel.textContent = 'MIDI: CHROME';
       midiBtn.title = 'Ce navigateur ne gère pas le MIDI. Sur Mac, ouvre la page dans Chrome, Edge ou Firefox (pas Safari).';
-      return;
+      return false;
     }
     midiLabel.textContent = 'MIDI…';
     try {
@@ -974,17 +1050,49 @@
     } catch (err) {
       midiLabel.textContent = 'MIDI REFUSÉ';
       midiBtn.title = 'Accès MIDI refusé. Autorise le MIDI pour ce site dans le navigateur, puis reclique.';
-      return;
+      return false;
     }
-    access.onstatechange = attachInputs;
+    access.onstatechange = attachInputs; // branchement ou débranchement à chaud
     attachInputs();
-    openDialog();
+    return true;
+  }
+
+  midiBtn.addEventListener('click', async () => {
+    engine.ensureAudio(); // le clic débloque le son : les notes MIDI ne sont pas un « geste »
+    if (await connectMidi()) openDialog();
   });
+
+  /* Connexion automatique : tout de suite si le MIDI a déjà été autorisé pour ce site ;
+     sinon au premier geste (plaque d'intro ou PLAY), où le navigateur pose sa question une seule fois.
+     Firefox demande d'installer un module pour le MIDI : là, on attend le bouton MIDI. */
+  const quietMidi = /firefox/i.test(navigator.userAgent);
+  studioHooks.autoMidi = () => { if (!access && navigator.requestMIDIAccess && !quietMidi && cfg.autoConnect !== false) connectMidi(); };
+  if (navigator.permissions && navigator.permissions.query && navigator.requestMIDIAccess) {
+    navigator.permissions.query({ name: 'midi' }).then((st) => { if (st.state === 'granted') connectMidi(); }).catch(() => {});
+  }
+  $('playBtn').addEventListener('click', () => studioHooks.autoMidi());
+
+  // Cartes son : une carte branchée ou débranchée est prise en compte toute seule
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener('devicechange', () => { if (engine.ctx) applyOutput(); });
+  }
 
   /* -----------------------------------------------------------------------
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+    [
+      "2.20",
+      "17 décembre 2026",
+      [
+        "Le cadre MESURE de l'écran bat la mesure : éclair vert à chaque temps, rouge sur le premier temps.",
+        "MIDI branché tout seul : dès que le navigateur l'a autorisé une fois, claviers et contrôleurs sont détectés à l'ouverture et au branchement, sans passer par le bouton MIDI.",
+        "Le modèle est reconnu et ses boutons sont reliés automatiquement. Nouveaux modèles : Akai MPK mini mk3, Novation Launchkey, Novation Launch Control XL.",
+        "Tout autre contrôleur : numéros standard du MIDI (cutoff, résonance, volume, portamento), puis mappage automatique — un bouton inconnu que l'on tourne prend le premier réglage libre.",
+        "Les messages Start et Stop d'un séquenceur ou d'un DAW pilotent PLAY et STOP.",
+        "Une carte son branchée ou débranchée est prise en compte toute seule."
+      ]
+    ],
     [
       "2.19",
       "17 décembre 2026",
@@ -1498,6 +1606,7 @@
     if (intro.classList.contains('gone')) return;
     toggleFullscreen(true);
     engine.ensureAudio(); // ce premier geste débloque aussi le son
+    if (studioHooks.autoMidi) studioHooks.autoMidi(); // ... et branche les claviers et contrôleurs MIDI
     intro.classList.add('gone');
     setTimeout(() => { intro.hidden = true; }, 450);
     if (sharedLoop && !engine.isPlaying) startTransport(); // lien de partage : la loop démarre tout de suite

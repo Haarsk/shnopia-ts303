@@ -836,3 +836,16 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
 /* Format TÉL : toujours 4 pas par rangée (un temps par rangée), même sur grand écran */
 #chassis.chassis-mobile #stepGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (min-width: 640px) { .chassis-mobile .step-cell select.hw-select { font-size: 10px; } .chassis-mobile .mini-flag { font-size: 9px; } .chassis-mobile .step-cell select.hw-select:first-of-type { font-size: 16px; } .chassis-mobile .step-beat { display: inline; } }
+
+.midi-auto { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; padding: 8px; border-radius: 8px; border: 1px solid #39423c; font-size: 12px; line-height: 1.4; color: #dde3db; cursor: pointer; }
+.midi-auto input { width: 18px; height: 18px; accent-color: #d8ff2e; flex: none; margin-top: 1px; }
+.midi-auto b { color: var(--yk-ac); }
+
+/* Le cadre MESURE bat la mesure */
+.lcd-meas.beat { animation: measBeat .22s ease-out; }
+.lcd-meas.beat1 { animation: measBeat1 .3s ease-out; }
+@keyframes measBeat { 0% { background: #5fe3a1; border-color: #c9ffe2; box-shadow: 0 0 18px #5fe3a1; } 100% { background: rgba(216,255,46,.08); border-color: rgba(216,255,46,.45); box-shadow: none; } }
+@keyframes measBeat1 { 0% { background: #ff4a36; border-color: #ffd0c8; box-shadow: 0 0 24px #ff4a36; } 100% { background: rgba(216,255,46,.08); border-color: rgba(216,255,46,.45); box-shadow: none; } }
+.lcd-meas.beat b, .lcd-meas.beat1 b { animation: measText .25s ease-out; }
+@keyframes measText { 0% { color: #0a0d0c; text-shadow: none; } 100% { color: var(--yk-ac); } }
+@media (prefers-reduced-motion: reduce) { .lcd-meas.beat, .lcd-meas.beat1, .lcd-meas.beat b, .lcd-meas.beat1 b { animation: none; } }
