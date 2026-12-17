@@ -84,7 +84,7 @@ Dans **PRÉFS** : le choix de la langue (français, anglais, espagnol, italien, 
 
 ## Partager une loop
 
-**PARTAGER CETTE LOOP** crée un lien qui rouvre le synthé avec les mêmes pas, les mêmes réglages, le même tempo, les mêmes mesures et les mêmes mouvements de potards. Tout est contenu dans le lien : rien n'est envoyé ni stocké ailleurs. Sur téléphone, il ouvre la feuille de partage ; sur ordinateur, le lien est copié. Ouvert par ce lien, le synthé lance la loop dès qu'on touche la plaque d'intro.
+**PARTAGER CETTE LOOP (LIEN)** crée un lien court qui rouvre le synthé avec les mêmes pas, les mêmes réglages, le même tempo, les mêmes mesures et les mêmes mouvements de potards. Tout est contenu dans le lien : rien n'est envoyé ni stocké ailleurs. Sur téléphone, il ouvre la feuille de partage ; sur ordinateur, le lien est copié. Ouvert par ce lien, le synthé lance la loop dès qu'on touche la plaque d'intro.
 
 ## Distorsions, delays et presets animés
 

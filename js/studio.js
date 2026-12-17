@@ -986,6 +986,13 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.16",
+      "17 décembre 2026",
+      [
+        "« Partager cette loop (lien) » : le lien est beaucoup plus court. Les anciens liens fonctionnent toujours."
+      ]
+    ],
+    [
       "2.15",
       "17 décembre 2026",
       [
@@ -1210,7 +1217,67 @@
       a
     };
   }
-  const shareUrl = () => `${window.location.origin}${window.location.pathname}#l=${b64.enc(JSON.stringify(loopState()))}`;
+  /* Lien court : on ne garde que ce qui diffère des réglages de départ, les pas sont tassés
+     sur 2 caractères chacun, les mouvements en écarts, puis le tout est compressé. */
+  const A64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const BASE_PARAMS = new TS303Engine().params;
+  const sig = (v) => (typeof v === 'number' && !Number.isInteger(v) ? Number(v.toPrecision(6)) : v);
+  function packState(st) {
+    const steps = st.p.map((x) => { const v = (x[0] & 15) | (((x[1] + 2) & 7) << 4) | ((x[2] & 7) << 7); return A64[v >> 6] + A64[v & 63]; }).join('');
+    const k = {};
+    for (const key in st.k) if (st.k[key] !== BASE_PARAMS[key]) k[key] = sig(st.k[key]);
+    const a = {};
+    for (const param in st.a) {
+      const flat = [];
+      let last = 0;
+      st.a[param].forEach((pt) => { flat.push(pt[0] - last, sig(pt[1])); last = pt[0]; });
+      a[param] = flat;
+    }
+    return [2, st.b, st.s, st.m, steps, k, a];
+  }
+  function unpackState(arr) {
+    if (!Array.isArray(arr) || arr[0] !== 2 || typeof arr[4] !== 'string' || arr[4].length !== 32) return null;
+    const p = [];
+    for (let i = 0; i < 16; i++) {
+      const v = (A64.indexOf(arr[4][i * 2]) << 6) | A64.indexOf(arr[4][i * 2 + 1]);
+      p.push([v & 15, ((v >> 4) & 7) - 2, (v >> 7) & 7]);
+    }
+    const a = {};
+    const packed = arr[6] && typeof arr[6] === 'object' ? arr[6] : {};
+    for (const param in packed) {
+      if (!Array.isArray(packed[param])) continue;
+      const pts = [];
+      let pos = 0;
+      for (let i = 0; i + 1 < packed[param].length; i += 2) { pos += packed[param][i]; pts.push([pos, packed[param][i + 1]]); }
+      a[param] = pts;
+    }
+    return { v: 1, b: arr[1], s: arr[2], m: arr[3], p, k: Object.assign({}, BASE_PARAMS, arr[5] && typeof arr[5] === 'object' ? arr[5] : {}), a };
+  }
+  const bytesTo64 = (bytes) => { let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); }); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const bytesFrom64 = (str) => Uint8Array.from(atob(str.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  async function pipe(bytes, stream) {
+    const w = stream.writable.getWriter();
+    w.write(bytes);
+    w.close();
+    return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+  }
+  async function shareUrl() {
+    const base = `${window.location.origin}${window.location.pathname}`;
+    const json = JSON.stringify(packState(loopState()));
+    try {
+      // #s= : compressé (navigateurs récents)
+      if (window.CompressionStream) return `${base}#s=${bytesTo64(await pipe(new TextEncoder().encode(json), new CompressionStream('deflate-raw')))}`;
+    } catch (err) { /* on retombe sur le lien non compressé */ }
+    return `${base}#j=${b64.enc(json)}`;
+  }
+  /** Lit l'état contenu dans l'adresse : lien court (#s=, #j=) ou ancien lien long (#l=) */
+  async function stateFromHash() {
+    const m = /[#&]([slj])=([A-Za-z0-9_-]+)/.exec(window.location.hash);
+    if (!m) return null;
+    if (m[1] === 'l') return JSON.parse(b64.dec(m[2]));
+    if (m[1] === 'j') return unpackState(JSON.parse(b64.dec(m[2])));
+    return unpackState(JSON.parse(new TextDecoder().decode(await pipe(bytesFrom64(m[2]), new DecompressionStream('deflate-raw')))));
+  }
 
   /** Remet le synthé dans l'état décrit par un lien. Tout est vérifié : un lien abîmé est ignoré. */
   function applyLoopState(st) {
@@ -1305,10 +1372,9 @@
   });
 
   let sharedLoop = false; // la page a été ouverte par un lien de partage
-  window.addEventListener('DOMContentLoaded', () => {
-    const m = /[#&]l=([A-Za-z0-9_-]+)/.exec(window.location.hash);
-    if (!m) return;
-    try { sharedLoop = applyLoopState(JSON.parse(b64.dec(m[1]))); } catch (err) { sharedLoop = false; }
+  window.addEventListener('DOMContentLoaded', async () => {
+    if (!/[#&][slj]=/.test(window.location.hash)) return;
+    try { sharedLoop = applyLoopState(await stateFromHash()); } catch (err) { sharedLoop = false; }
     if (sharedLoop) {
       const hint = document.querySelector('.intro-hint');
       if (hint) hint.textContent = 'TOUCHE LA PLAQUE POUR ÉCOUTER LA LOOP';
@@ -1316,7 +1382,7 @@
   });
 
   shareBtn.addEventListener('click', async () => {
-    const url = shareUrl();
+    const url = await shareUrl();
     // Sur téléphone : la feuille de partage du système. Sinon : le lien est copié.
     if (navigator.share) {
       try { await navigator.share({ title: 'SHNOPIA TS303', text: 'Écoute cette loop', url }); return; }
