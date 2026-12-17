@@ -1085,6 +1085,13 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.23",
+      "17 décembre 2026",
+      [
+        "Le premier temps de la mesure se repère d'un coup d'œil : il est en ambre dans le séquenceur, la ligne de mélodie et la boîte à rythme, les autres temps restent en vert-jaune."
+      ]
+    ],
+    [
       "2.22",
       "17 décembre 2026",
       [

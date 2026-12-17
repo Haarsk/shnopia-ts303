@@ -906,3 +906,11 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
 .xcomp { order: 4; flex-basis: 100%; display: flex; align-items: center; gap: 12px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); }
 .xcomp .dr-sl { flex: 1; }
 .xcomp .dr-btn { min-width: 92px; }
+
+/* Le premier temps de la mesure a sa couleur à lui (ambre), les autres temps restent en vert-jaune */
+.step-cell.beat-start:first-child { border-left-color: #ffb02e; background: linear-gradient(180deg, #3a3222 0%, #262117 100%); }
+.step-cell:first-child .step-beat { color: #ffb02e; }
+.roll-col:first-child { background: #2e2819; }
+.dr-pad:first-child { background: #3a3020; border-color: #ffb02e; }
+.dr-pad.v1:first-child { background: var(--yk-ac); border-color: #ffb02e; box-shadow: 0 0 0 2px #ffb02e; }
+.dr-pad.v2:first-child { background: var(--yk-red); border-color: #ffb02e; box-shadow: 0 0 0 2px #ffb02e; }
