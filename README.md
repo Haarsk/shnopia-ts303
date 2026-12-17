@@ -47,7 +47,7 @@ Le panneau **TRANSPORT**, en haut, regroupe les gros boutons lumineux : **PLAY**
 - **MESURES** (1, 2, 4 ou 8) fixe la longueur de la boucle, pour la lecture, les mouvements enregistrés et l'export.
 - **● REC** (potards) : pendant la lecture, les mouvements de potards sont enregistrés et rejoués en boucle. Un potard enregistré est cerclé de rouge. **DEL** efface tout.
 - **EXPORT WAV** : la boucle en audio, à la longueur et au tempo choisis, mouvements compris. Elle boucle sans trou (la queue du delay est déjà dedans).
-- **EXPORT MIDI** : les notes de la ligne en fichier `.mid` (accent = vélocité forte, slide = notes liées).
+- **EXPORT MIDI** : les notes de la ligne en fichier `.mid` (accent = vélocité forte, slide = notes liées). Si un clavier MIDI est réglé, le fichier contient aussi ses boutons : chaque potard relié part en CC, sur le canal de son bouton, avec sa position de départ et ses mouvements enregistrés.
 
 Les mouvements de potards ne sont pas gardés par SAVE : ils disparaissent quand on recharge la page.
 
@@ -59,6 +59,7 @@ Il faut Chrome, Edge ou Firefox : Safari ne gère pas le MIDI.
 - Le clavier joue la basse : notes liées = slide, frappe forte = accent, pitch bend = ± 2 demi-tons.
 - Le modèle est reconnu à son nom (MiniLab 3, MiniLab mkII, KeyLab Essential, KeyLab) et ses potards et faders sont reliés à ceux du synthé avec leurs réglages d'usine. Le sélecteur **MODÈLE** permet de changer.
 - **CLAVIER** ouvre un bandeau qui dessine le clavier choisi, avec ce que commande chaque potard, fader et pad ; un bouton que tu bouges s'y allume.
+- Chaque bouton garde son canal MIDI (affiché « c.1 », « c.5 »...) : deux boutons au même numéro de CC sur deux canaux commandent deux potards différents.
 - **APPRENDRE** relie n'importe quel bouton, fader ou pad : aux potards du synthé, ou à PLAY/STOP, REC et PAT 1 à 4.
 
 Avec Ableton : glisse le `.wav` exporté sur une piste audio (boucle calée au tempo du nom de fichier), ou le `.mid` sur une piste MIDI.

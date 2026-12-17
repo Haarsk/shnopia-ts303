@@ -447,15 +447,15 @@ body { background: radial-gradient(circle at 50% 20%, #232a27 0%, #0c0f0e 100%);
 .plate i { position: absolute; width: 13px; height: 13px; border-radius: 50%; background: linear-gradient(35deg, transparent 44%, #3d4540 44% 56%, transparent 56%), linear-gradient(#f4f5f1, #969d97); border: 1px solid #757c76; }
 .plate i:nth-of-type(1) { left: 10px; top: 10px; } .plate i:nth-of-type(2) { right: 10px; top: 10px; }
 .plate i:nth-of-type(3) { left: 10px; bottom: 10px; } .plate i:nth-of-type(4) { right: 10px; bottom: 10px; }
-.plate p { margin: 0; text-align: center; font: 900 clamp(28px, 11cqw, 52px)/1 Unbounded, 'Arial Black', sans-serif; letter-spacing: -0.03em; color: #2b322e; text-shadow: 0 2px 0 rgba(255,255,255,.95), 0 -1px 1px rgba(0,0,0,.5); }
-.plate p small { display: block; font-size: .3em; letter-spacing: 0; margin: 0 0 .25em .08em; }
+.plate p { margin: 0; text-align: center; font: 900 clamp(15px, 5.5cqw, 24px)/1 Unbounded, 'Arial Black', sans-serif; letter-spacing: -0.03em; color: #2b322e; text-shadow: 0 2px 0 rgba(255,255,255,.95), 0 -1px 1px rgba(0,0,0,.5); }
+.plate p small { display: block; font-size: max(8px, .4em); letter-spacing: 0; margin: 0 0 .25em .08em; }
 .plate p small.fr { margin: .3em 0 0 .08em; }
 .plate svg { width: 100%; height: auto; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @container chassis (min-width: 700px) {
   .yk-row { flex-direction: row; align-items: stretch; }
   .yk-row .lcd-screen { width: 235px; flex: none; }
   .plate { flex: 1; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 12px 34px; }
-  .plate p { font-size: clamp(26px, 4.6cqw, 50px); }
+  .plate p { font-size: clamp(14px, 2.2cqw, 22px); }
   .plate svg { flex: 1 1 0; width: auto; max-width: 330px; }
 }
 
@@ -598,3 +598,5 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
 #prefsDialog h2 { margin: 0; font: 700 15px Unbounded, 'Arial Black', sans-serif; }
 #prefsDialog h3 { margin: 14px 0 6px; padding-bottom: 4px; font-size: 10px; font-weight: 800; letter-spacing: .12em; border-bottom: 1px solid rgba(255,255,255,.14); }
 #prefsDialog .hw-select { padding: 8px 6px; font-size: 13px; text-align: left; }
+
+.midi-ch { flex: 0 0 26px; font: 700 10px 'JetBrains Mono', monospace; color: var(--yk-mu); text-align: center; }

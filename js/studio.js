@@ -240,6 +240,32 @@
       events.push({ t: start, order: 1, bytes: [0x90, pitch, step.accent ? 127 : 90] });
       events.push({ t: end, order: 0, bytes: [0x80, pitch, 0] });
     }
+    // Boutons du clavier enregistré : chaque potard relié part en CC, sur le canal de son bouton.
+    // Position de départ au début du fichier, puis les mouvements enregistrés pas à pas.
+    const m = cfg.model ? map() : {};
+    for (const param in m) {
+      const w = knobs[param];
+      if (!w) continue;
+      const min = parseFloat(w.dataset.min);
+      const max = parseFloat(w.dataset.max);
+      const toCc = (v) => {
+        const norm = w.dataset.exp === '1' ? Math.log(v / min) / Math.log(max / min) : (v - min) / (max - min);
+        return Math.max(0, Math.min(127, Math.round(norm * 127)));
+      };
+      const status = 0xb0 | chanOf(param);
+      const lane = lanes[param];
+      const first = lane ? laneValueAt(lane, total - 1) : engine.params[param];
+      let lastSent = toCc(first === undefined ? engine.params[param] : first);
+      events.push({ t: 0, order: -1, bytes: [status, m[param], lastSent] });
+      if (!lane) continue;
+      for (let i = 0; i < total; i++) {
+        if (lane[i] === undefined) continue;
+        const v = toCc(lane[i]);
+        if (v === lastSent) continue;
+        lastSent = v;
+        events.push({ t: startOf(i), order: -1, bytes: [status, m[param], v] });
+      }
+    }
     events.sort((a, b) => a.t - b.t || a.order - b.order);
 
     const vlq = (n) => {
@@ -344,12 +370,17 @@
   let cfg = { model: null, maps: {}, actions: {}, input: '', outId: '' };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE));
-    if (saved && typeof saved === 'object') cfg = { model: saved.model || null, maps: saved.maps || {}, actions: saved.actions || {}, input: saved.input || '', outId: saved.outId || '', outLabel: saved.outLabel || '' };
+    if (saved && typeof saved === 'object') cfg = { chans: saved.chans || {}, model: saved.model || null, maps: saved.maps || {}, actions: saved.actions || {}, input: saved.input || '', outId: saved.outId || '', outLabel: saved.outLabel || '' };
   } catch (err) { /* réglages illisibles : on repart des réglages d'usine */ }
   const saveCfg = () => { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (err) { /* sans importance */ } };
 
   const model = () => MODELS.find((m) => m.id === cfg.model) || MODELS[MODELS.length - 1];
   const map = () => (cfg.maps[cfg.model] = cfg.maps[cfg.model] || defaultMap(model()));
+  // Canal MIDI de chaque bouton : { potard: { ch, strict } }. Appris avec APPRENDRE (strict : seul ce canal
+  // commande le potard), sinon noté dès que le bouton bouge.
+  const chans = () => { cfg.chans = cfg.chans || {}; return (cfg.chans[cfg.model] = cfg.chans[cfg.model] || {}); };
+  const chanOf = (param) => { const c = chans()[param]; return c ? c.ch : 0; };
+  const chanMatches = (param, ch) => { const c = chans()[param]; return !c || !c.strict || c.ch === ch; };
 
   const midiBtn = $('midiBtn');
   const midiLed = $('midiLed');
@@ -417,13 +448,16 @@
       if (!ACTIONS.some((a) => cfg.actions[a[0]] === `n:${ch}:${d1}`)) noteOff(d1);
     } else if (type === 0xb0) {
       const key = `c:${ch}:${d1}`;
-      if (learn && learn.kind === 'param') return bindParam(learn.key, d1);
+      if (learn && learn.kind === 'param') return bindParam(learn.key, d1, ch);
       if (learn && learn.kind === 'action') { if (d2 > 0) bindAction(key); return; }
       const action = ACTIONS.find((a) => cfg.actions[a[0]] === key);
       if (action) { if (d2 > 0) action[2](); return; }
       const m = map();
+      const cs = chans();
       for (const param in m) {
-        if (m[param] === d1 && knobs[param]) knobs[param].applyNorm(d2 / 127);
+        if (m[param] !== d1 || !knobs[param] || !chanMatches(param, ch)) continue;
+        if (!cs[param]) { cs[param] = { ch, strict: false }; saveCfg(); } else if (!cs[param].strict && cs[param].ch !== ch) { cs[param].ch = ch; saveCfg(); }
+        knobs[param].applyNorm(d2 / 127);
       }
       hitControl(d1);
     } else if (type === 0xe0) {
@@ -431,10 +465,13 @@
     }
   }
 
-  function bindParam(param, cc) {
+  function bindParam(param, cc, ch) {
     const m = map();
-    for (const p in m) if (m[p] === cc) delete m[p]; // un bouton du clavier = un seul potard
+    const cs = chans();
+    // un bouton du clavier (numéro de CC + canal) = un seul potard
+    for (const p in m) if (m[p] === cc && (!cs[p] || !cs[p].strict || cs[p].ch === ch)) { delete m[p]; delete cs[p]; }
     m[param] = cc;
+    cs[param] = { ch, strict: true };
     learn = null;
     saveCfg();
     renderDialog();
@@ -489,9 +526,11 @@
       const options = ['<option value="">—</option>']
         .concat(mod.controls.map((c) => `<option value="${c.cc}"${c.cc === cc ? ' selected' : ''}>${esc(c.label)} · ${c.cc}</option>`))
         .concat(cc !== undefined && !known ? [`<option value="${cc}" selected>CC ${cc} (appris)</option>`] : []);
+      const chan = cc === undefined ? '' : `c.${chanOf(param) + 1}`;
       const learning = learn && learn.kind === 'param' && learn.key === param;
       return `<div class="midi-row"><span class="midi-name">${esc(knobLabel(param))}</span>
         <select class="hw-select" data-map="${param}" aria-label="Contrôle pour ${esc(knobLabel(param))}">${options.join('')}</select>
+        <span class="midi-ch" title="Canal MIDI de ce bouton">${chan}</span>
         <button class="hw-btn${learning ? ' on' : ''}" data-learn="${param}">${learning ? 'BOUGE-LE…' : 'APPRENDRE'}</button></div>`;
     }).join('');
     const actions = ACTIONS.map(([id, label]) => {
@@ -519,7 +558,7 @@
       </label>
       <h3>TOUCHES</h3>
       <p class="midi-note">Le clavier joue la basse : notes liées = slide, frappe forte = accent. Pitch bend : ± 2 demi-tons.</p>
-      <h3>POTARDS DU SYNTHÉ ← BOUTONS DU CLAVIER (N° DE CC)</h3>
+      <h3>POTARDS DU SYNTHÉ ← BOUTONS DU CLAVIER (N° DE CC · CANAL)</h3>
       <div class="midi-grid">${rows}</div>
       <h3>PADS ET BOUTONS</h3>
       <p class="midi-note">Clique APPRENDRE puis frappe un pad ou un bouton du clavier.</p>
@@ -543,6 +582,7 @@
       saveCfg();
     } else if (t.dataset.reset !== undefined) {
       cfg.maps[cfg.model] = defaultMap(model());
+      chans(); cfg.chans[cfg.model] = {};
       learn = null;
       saveCfg();
     } else return;
@@ -556,7 +596,9 @@
     } else if (t.dataset.map) {
       const m = map();
       const cc = t.value === '' ? null : parseInt(t.value, 10);
-      if (cc !== null) for (const p in m) if (m[p] === cc) delete m[p];
+      const cs = chans();
+      if (cc !== null) for (const p in m) if (m[p] === cc) { delete m[p]; delete cs[p]; }
+      delete cs[t.dataset.map]; // le canal sera noté dès que le bouton bouge
       if (cc === null) delete m[t.dataset.map]; else m[t.dataset.map] = cc;
     } else return;
     saveCfg();
@@ -583,7 +625,7 @@
   function renderKeyboard() {
     const mod = model();
     const m = map();
-    const paramFor = (cc) => { for (const p in m) if (m[p] === cc) return knobLabel(p); return '—'; };
+    const paramFor = (cc) => { for (const p in m) if (m[p] === cc) return `${knobLabel(p)} · c.${chanOf(p) + 1}`; return '—'; };
     const knobCtl = mod.controls.filter((c) => c.label.startsWith('Potard'));
     const faderCtl = mod.controls.filter((c) => c.label.startsWith('Fader'));
     const learned = Object.keys(m).map((p) => m[p]).filter((cc) => !mod.controls.some((c) => c.cc === cc));
