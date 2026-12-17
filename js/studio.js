@@ -125,8 +125,41 @@
     metroBtn.setAttribute('aria-pressed', String(metroOn));
   });
 
+  /* ----- Bande de LED : position exacte dans la boucle, selon le nombre de mesures ----- */
+  const loopStrip = $('loopStrip');
+  const loopSegs = $('loopSegs');
+  const loopLine = $('loopLine');
+  let segEls = [];
+  let stepsPerSeg = 1;
+  let litSeg = -1;
+  function buildStrip() {
+    // Jusqu'à 32 LED : une par pas (1 ou 2 mesures), puis par demi-temps, temps, mesure...
+    const len = loopLen();
+    const count = Math.min(32, len);
+    stepsPerSeg = len / count;
+    const segsPerBar = 16 / stepsPerSeg; // peut être inférieur à 1 au-delà de 32 mesures
+    loopSegs.innerHTML = Array.from({ length: count }, (_, i) =>
+      `<i class="${segsPerBar >= 1 && i % segsPerBar === 0 ? 'bar' : ''}"></i>`).join('');
+    segEls = Array.from(loopSegs.children);
+    litSeg = -1;
+    showStrip(-1);
+  }
+  function showStrip(pos) {
+    const seg = pos < 0 ? -1 : Math.floor(pos / stepsPerSeg);
+    if (seg !== litSeg) {
+      segEls.forEach((el, i) => { el.classList.toggle('on', i < seg); el.classList.toggle('now', i === seg); });
+      litSeg = seg;
+    }
+    const pct = pos < 0 ? 0 : ((pos + 1) / loopLen()) * 100;
+    loopLine.style.width = pct + '%';
+    loopStrip.setAttribute('aria-valuenow', String(Math.round(pct)));
+  }
+  // À l'arrêt, la bande s'éteint
+  setInterval(() => { if (!engine.isPlaying && (litSeg !== -1 || loopLine.style.width !== '0%')) showStrip(-1); }, 150);
+
   studioHooks.visual = (item) => {
     heardPos = item.loopPos;
+    showStrip(item.loopPos);
     lcdBar.textContent = `${Math.floor(item.loopPos / 16) + 1}/${bars}`;
     for (const param in lanes) {
       if (isTouched(param)) continue;
@@ -174,9 +207,11 @@
     }
     engine.loopStep %= len;
     heardPos %= len;
+    buildStrip();
     lcdBar.textContent = `${Math.floor(heardPos / 16) + 1}/${bars}`;
   });
   barsSelect.value = '1';
+  buildStrip();
   const segs = Array.from(document.querySelectorAll('.tp-seg'));
   segs.forEach((seg) => seg.addEventListener('click', () => {
     barsSelect.value = seg.dataset.bars;
@@ -950,6 +985,13 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+    [
+      "2.15",
+      "17 décembre 2026",
+      [
+        "Bande de LED sur toute la largeur : elle avance avec la lecture et montre où l'on en est dans la boucle, selon le nombre de mesures. Un trait fin en dessous donne la position au pas près."
+      ]
+    ],
     [
       "2.14",
       "17 décembre 2026",

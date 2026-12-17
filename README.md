@@ -68,7 +68,7 @@ Avec Ableton : glisse le `.wav` exporté sur une piste audio (boucle calée au t
 ## Sur téléphone
 
 Toucher un potard ouvre un panneau de grands curseurs verticaux, sur toute la hauteur de l'écran : un par potard de la même rangée, tous réglables au doigt. Le panneau reste 2 secondes après le dernier geste, puis se replie. En haut, un bandeau reprend REC, OVERDUB et CLICK, affiche la mesure en cours sur le total, et propose un DEL qui n'efface que les mouvements des curseurs sélectionnés (ceux qu'on a touchés, entourés de jaune).
-L'écran affiche le pas, la note et la mesure en grand, le tempo en petit, et une LED de réception MIDI avec le canal du dernier message.
+Une bande de LED, sur toute la largeur, avance avec la lecture et montre où l'on en est dans la boucle. L'écran affiche le pas, la note et la mesure en grand, le tempo en petit, et une LED de réception MIDI avec le canal du dernier message.
 
 ## Arpégiateur
 
