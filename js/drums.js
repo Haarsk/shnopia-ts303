@@ -22,14 +22,15 @@
   const parse = (s) => [...s].map((c) => (c === 'X' ? 2 : c === 'x' ? 1 : 0));
   const stylePat = (id) => STYLES[id].slice(1).map(parse);
   const DEFAULTS = () => ({
-    on: true, mix: 0, style: 'techno', brk: true, pat: stylePat('techno'),
+    on: true, mix: 0, style: 'acid', brk: true, pat: stylePat('acid'),
+    eqS: [0, 0, 0], eqD: [0, 0, 0],
     tr: [
-      { tune: 0.35, decay: 0.4, tone: 0.5, level: 0.85, mute: false },
+      { tune: 0.55, decay: 0.4, tone: 0.5, level: 0.88, mute: false },
       { tune: 0.4, decay: 0.35, tone: 0.6, level: 0.75, mute: false },
       { tune: 0.5, decay: 0.25, tone: 0.4, level: 0.6, mute: false },
       { tune: 0.5, decay: 0.4, tone: 0.4, level: 0.6, mute: false }
     ],
-    rev: 0.18, size: 0.4, trash: 0, fuzz: false, comp: 0.4, compOn: false
+    rev: 0.33, size: 0.18, trash: 0.18, fuzz: true, comp: 0.12, compOn: true
   });
   const num = (v, d) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
   /** Ne garde que des valeurs saines (lien partagé, fichier chargé, ancien réglage) */
@@ -59,6 +60,9 @@
     d.fuzz = !!src.fuzz;
     d.comp = num(src.comp, d.comp);
     d.compOn = !!src.compOn;
+    ['eqS', 'eqD'].forEach((k) => {
+      if (Array.isArray(src[k])) d[k] = d[k].map((v, i) => (Number.isFinite(src[k][i]) ? Math.max(-12, Math.min(12, Math.round(src[k][i]))) : v));
+    });
     return d;
   }
   let state = DEFAULTS();
@@ -68,6 +72,7 @@
 
   /* ----------------------------- Le son ----------------------------- */
   function rng(seed) { let s = seed; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  const OUT_LEVEL = 1.0;
   class DrumKit {
     constructor(ctx, eng) {
       this.ctx = ctx;
@@ -86,10 +91,11 @@
       this.conv = ctx.createConvolver();
       this.wet = ctx.createGain();
       this.comp = ctx.createDynamicsCompressor();
-      this.comp.threshold.value = -10; this.comp.knee.value = 6; this.comp.ratio.value = 10;
-      this.comp.attack.value = 0.002; this.comp.release.value = 0.08;
+      // Compression légère du bus : l'attaque lente laisse passer le coup du kick et du snare
+      this.comp.threshold.value = -8; this.comp.knee.value = 6; this.comp.ratio.value = 4;
+      this.comp.attack.value = 0.012; this.comp.release.value = 0.1;
       this.out = ctx.createGain();
-      this.out.gain.value = 0.78;
+      this.out.gain.value = OUT_LEVEL;
       this.bus.connect(this.shaper);
       this.shaper.connect(this.dry);
       this.shaper.connect(this.sendHp);
@@ -132,15 +138,21 @@
       }
       this.wet.gain.setTargetAtTime(s.rev * 0.9, now, 0.02);
       this.dry.gain.setTargetAtTime(1 - s.rev * 0.35, now, 0.02);
-      // Curseur de mix : au centre les deux à fond, à gauche le synthé seul, à droite la boîte seule
-      this.eng.synthMix.gain.setTargetAtTime(s.on ? Math.min(1, 2 * (1 - s.mix)) : 1, now, 0.02);
-      this.eng.drumIn.gain.setTargetAtTime(s.on ? Math.min(1, 2 * s.mix) : 0, now, 0.02);
-      // Compresseur du mix : plus on pousse, plus le seuil descend et plus ça écrase ; le niveau est rattrapé
+      // Curseur de mix à puissance constante : au centre les deux sources pèsent autant (70 % chacune),
+      // à gauche le synthé seul, à droite la boîte seule. La somme ne dépasse plus le plafond.
+      // Quand les deux jouent ensemble, on garde de la marge : -1,7 dB au centre, rien aux extrémités
+      const room = 1 - 0.18 * Math.sin(s.mix * Math.PI);
+      this.eng.synthMix.gain.setTargetAtTime(s.on ? Math.cos(s.mix * Math.PI / 2) * room : 1, now, 0.02);
+      this.eng.drumIn.gain.setTargetAtTime(s.on ? Math.sin(s.mix * Math.PI / 2) * room : 0, now, 0.02);
+      s.eqS.forEach((db, i) => this.eng.synthEq[i].gain.setTargetAtTime(db, now, 0.02));
+      s.eqD.forEach((db, i) => this.eng.drumEq[i].gain.setTargetAtTime(db, now, 0.02));
+      // Compresseur du mix : plus on pousse, plus le seuil descend et plus ça écrase.
+      // Le navigateur remonte déjà le niveau tout seul : on en retire un peu pour rester au niveau du son non compressé
       const thr = -6 - s.comp * 30;
       const ratio = 2 + s.comp * 10;
       this.eng.mixComp.threshold.setTargetAtTime(thr, now, 0.02);
       this.eng.mixComp.ratio.setTargetAtTime(ratio, now, 0.02);
-      const makeup = Math.pow(10, (-thr * (1 - 1 / ratio) * 0.22) / 20);
+      const makeup = Math.pow(10, (-1.9 + 10.9 * s.comp) / 20); // mesuré : même niveau moyen avec ou sans compresseur
       this.eng.mixCompOut.gain.setTargetAtTime(s.compOn ? makeup : 0, now, 0.02);
       this.eng.mixDirect.gain.setTargetAtTime(s.compOn ? 0 : 1, now, 0.02);
     }
@@ -166,33 +178,44 @@
       const ctx = this.ctx;
       const v = vel * p.level;
       if (track === 0) {
+        // Kick : une sinus qui plonge vite vers la note, un corps qui tient, un clic pour l'attaque
         const f0 = 35 * Math.pow(2, p.tune * 1.5);
-        const dec = 0.08 + p.decay * 0.85;
+        const dec = 0.1 + p.decay * 0.8;
         const o = ctx.createOscillator();
-        o.frequency.setValueAtTime(f0 * (2 + p.tone * 7), t);
-        o.frequency.exponentialRampToValueAtTime(f0, t + 0.07);
-        o.connect(this._env(v, t, dec));
-        o.start(t); o.stop(t + dec + 0.02);
-        if (p.tone > 0.05) { // le clic d'attaque
-          const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500;
-          this._noise(t, 0.03).connect(hp); hp.connect(this._env(v * p.tone * 0.35, t, 0.012));
+        o.frequency.setValueAtTime(f0 * (2.2 + p.tone * 6), t);
+        o.frequency.exponentialRampToValueAtTime(f0 * 1.25, t + 0.035);
+        o.frequency.exponentialRampToValueAtTime(f0, t + 0.13);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(v * 1.15, t + 0.0015);
+        g.gain.setTargetAtTime(0.0001, t + 0.03, dec / 4);
+        g.connect(this.bus);
+        o.connect(g);
+        o.start(t); o.stop(t + dec * 1.6 + 0.1);
+        if (p.tone > 0.05) {
+          const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800;
+          this._noise(t, 0.03).connect(hp); hp.connect(this._env(v * p.tone * 0.5, t, 0.014));
         }
       } else if (track === 1) {
-        const f = 140 * Math.pow(2, p.tune * 1.2);
-        const dec = 0.05 + p.decay * 0.5;
-        const o = ctx.createOscillator();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(f * 1.6, t);
-        o.frequency.exponentialRampToValueAtTime(f, t + 0.03);
-        o.connect(this._env(v * 0.6 * (1 - p.tone * 0.6), t, Math.min(dec, 0.16)));
-        o.start(t); o.stop(t + 0.2);
-        const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900 + p.tone * 3500;
-        this._noise(t, dec + 0.02).connect(hp); hp.connect(this._env(v * (0.3 + 0.5 * p.tone), t, dec));
+        // Snare : deux partiels pour la peau, du bruit filtré pour le timbre
+        const f = 150 * Math.pow(2, p.tune * 1.2);
+        const dec = 0.07 + p.decay * 0.45;
+        [[1, 'triangle', 0.55], [1.83, 'sine', 0.3]].forEach(([ratio, type, lvl]) => {
+          const o = ctx.createOscillator();
+          o.type = type;
+          o.frequency.setValueAtTime(f * ratio * 1.5, t);
+          o.frequency.exponentialRampToValueAtTime(f * ratio, t + 0.025);
+          o.connect(this._env(v * lvl * (1 - p.tone * 0.5), t, Math.min(dec, 0.14)));
+          o.start(t); o.stop(t + 0.2);
+        });
+        const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1100 + p.tone * 2600;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000 + p.tone * 5000;
+        this._noise(t, dec + 0.02).connect(hp); hp.connect(lp); lp.connect(this._env(v * (0.55 + 0.4 * p.tone), t, dec));
       } else {
         const open = track === 3;
         const dec = open ? 0.1 + p.decay * 1.3 : 0.015 + p.decay * 0.2;
         const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4000 + p.tune * 7000; hp.Q.value = 0.8;
-        const g = this._env(v * 0.42, t, dec);
+        const g = this._env(v * 0.5, t, dec);
         hp.connect(g);
         this._noise(t, dec + 0.02).connect(hp);
         if (p.tone > 0.03) { // grain métallique
@@ -292,6 +315,11 @@
       $(id).previousElementSibling.querySelector('b').textContent = pct(state[k]);
     });
     $('mixSlider').value = pct(state.mix);
+    document.querySelectorAll('[data-eq]').forEach((el) => {
+      const [k, i] = el.dataset.eq.split(':');
+      el.value = state[k][+i];
+      el.previousElementSibling.querySelector('b').textContent = (state[k][+i] > 0 ? '+' : '') + state[k][+i];
+    });
     $('compOn').classList.toggle('on', state.compOn);
     $('compOn').setAttribute('aria-pressed', state.compOn);
     $('compOn').textContent = state.compOn ? 'COMP ON' : 'COMP OFF';
@@ -357,6 +385,17 @@
   $('mixSlider').addEventListener('input', (e) => { state.mix = e.target.value / 100; mixLabel(); sync(); persist = true; save(); });
   $('compOn').addEventListener('click', () => { engine.ensureAudio(); state.compOn = !state.compOn; render(); sync(); persist = true; save(); });
   $('compSlider').addEventListener('input', (e) => { state.comp = e.target.value / 100; $('compVal').textContent = e.target.value; sync(); persist = true; save(); });
+  document.querySelectorAll('[data-eq]').forEach((el) => {
+    const set = (v) => {
+      const [k, i] = el.dataset.eq.split(':');
+      state[k][+i] = v;
+      el.value = v;
+      el.previousElementSibling.querySelector('b').textContent = (v > 0 ? '+' : '') + v;
+      sync(); persist = true; save();
+    };
+    el.addEventListener('input', () => set(Math.round(+el.value)));
+    el.addEventListener('dblclick', () => set(0)); // double appui : retour à plat
+  });
   $('mixSlider').addEventListener('dblclick', () => { state.mix = 0.5; render(); sync(); save(); });
 
   let nowCol = -1;
@@ -377,10 +416,10 @@
     visual,
     stopVisual,
     /** Réglages complets, pour le lien de partage et le fichier */
-    get: () => Object.assign({}, state, { pat: state.pat.map((r) => r.join('')), tr: state.tr.map((t) => Object.assign({}, t)) }),
+    get: () => Object.assign({}, state, { eqS: state.eqS.slice(), eqD: state.eqD.slice(), pat: state.pat.map((r) => r.join('')), tr: state.tr.map((t) => Object.assign({}, t)) }),
     /** Sans réglages (ancien lien, ancien fichier) : boîte à rythme coupée, pour retrouver le même son */
     set: (d) => {
-      if (d) { state = clean(d); persist = true; save(); } else { state.on = false; persist = false; }
+      if (d) { state = clean(d); persist = true; save(); } else { state.on = false; state.compOn = false; state.eqS = [0, 0, 0]; persist = false; }
       render();
       sync();
     },

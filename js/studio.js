@@ -1085,6 +1085,17 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.24",
+      "17 décembre 2026",
+      [
+        "Mix synthé / boîte à rythme retravaillé : la boîte à rythme sort nettement plus fort, et au centre du curseur les deux sources pèsent autant, sans que la somme sature.",
+        "Kick, snare et charleys refaits : kick avec plus de corps et d'attaque, snare plus présent, compression du bus plus légère.",
+        "Sous le curseur de mix, un égaliseur 3 bandes (bas, médium, aigu, de -12 à +12) pour le synthé et un autre pour la boîte à rythme. Double appui sur un curseur : retour à 0.",
+        "Le compresseur passe sous les égaliseurs ; il est allumé au départ, réglé léger (12).",
+        "Réglages de départ de la boîte à rythme : rythme ACID, reverb 33, taille 18, TRASH 18 en FUZZ."
+      ]
+    ],
+    [
       "2.23",
       "17 décembre 2026",
       [

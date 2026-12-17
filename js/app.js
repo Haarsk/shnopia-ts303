@@ -360,9 +360,26 @@ class TS303Engine {
       sumCurve[i] = ax <= 0.8 ? x : Math.sign(x) * (0.8 + 0.19 * Math.tanh((ax - 0.8) / 0.19));
     }
     this.sumClip.curve = sumCurve;
-    this.safetyClip.connect(this.synthMix);
+    // Égaliseur 3 bandes par source (bas, médium, aigu), à plat au départ
+    const eq3 = (lowHz, midHz, highHz) => [['lowshelf', lowHz], ['peaking', midHz], ['highshelf', highHz]].map(([type, hz]) => {
+      const f = ctx.createBiquadFilter();
+      f.type = type;
+      f.frequency.value = hz;
+      f.Q.value = 0.8;
+      f.gain.value = 0;
+      return f;
+    });
+    this.synthEq = eq3(160, 1100, 5000);
+    this.drumEq = eq3(100, 1000, 7000);
+    this.safetyClip.connect(this.synthEq[0]);
+    this.synthEq[0].connect(this.synthEq[1]);
+    this.synthEq[1].connect(this.synthEq[2]);
+    this.synthEq[2].connect(this.synthMix);
     this.synthMix.connect(this.masterGain);
-    this.drumIn.connect(this.masterGain);
+    this.drumIn.connect(this.drumEq[0]);
+    this.drumEq[0].connect(this.drumEq[1]);
+    this.drumEq[1].connect(this.drumEq[2]);
+    this.drumEq[2].connect(this.masterGain);
     // Compresseur du mix (réglable, débrayable) : deux chemins, on bascule de l'un à l'autre sans clic
     this.mixComp = ctx.createDynamicsCompressor();
     this.mixComp.knee.value = 8;

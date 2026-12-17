@@ -914,3 +914,15 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
 .dr-pad:first-child { background: #3a3020; border-color: #ffb02e; }
 .dr-pad.v1:first-child { background: var(--yk-ac); border-color: #ffb02e; box-shadow: 0 0 0 2px #ffb02e; }
 .dr-pad.v2:first-child { background: var(--yk-red); border-color: #ffb02e; box-shadow: 0 0 0 2px #ffb02e; }
+
+/* Égaliseurs 3 bandes sous le curseur de mix, compresseur en dessous */
+.xeq { order: 4; flex-basis: 100%; display: grid; grid-template-columns: 1fr; gap: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); }
+.xeq-g { margin: 0; padding: 6px 10px 2px; border-radius: 8px; border: 1px solid #39423c; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 12px; min-width: 0; }
+.xeq-g legend { padding: 0 6px; font: 700 9px/1 Unbounded, 'Arial Black', sans-serif; letter-spacing: .05em; color: var(--yk-ac); }
+.xeq-d legend { color: var(--yk-red); }
+.xeq-d .dr-sl b { color: var(--yk-red); }
+.xeq-d .dr-sl input::-webkit-slider-thumb { background: var(--yk-red); }
+.xeq-d .dr-sl input::-moz-range-thumb { background: var(--yk-red); }
+.xcomp { order: 5; }
+@container chassis (min-width: 700px) { .xeq { grid-template-columns: 1fr 1fr; } }
+.xmix .dr-sl input { flex: none; order: 0; height: 34px; }
