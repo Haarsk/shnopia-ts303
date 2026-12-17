@@ -116,6 +116,7 @@ class TS303Engine {
       } catch (err) { /* sans importance */ }
       this.ctx = new AudioCtx();
       this._buildGraph();
+      if (studioHooks.audioReady) studioHooks.audioReady(this.ctx); // sortie audio choisie dans les préférences
     }
     if (this.ctx.state !== 'running') {
       const resumed = this.ctx.resume();

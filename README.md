@@ -36,6 +36,12 @@ Tout tient dans `voice-tune-pro/index.html`.
 - Le **LFO vers le filtre** balaie en intervalles (jusqu'à 2 octaves de part et d'autre du CUTOFF).
 - Le séquenceur garde le tempo quand l'onglet passe en arrière-plan sur ordinateur. Sur téléphone, le système peut couper le son d'une page cachée : il reprend au retour sur la page.
 
+## Transport
+
+Le panneau **TRANSPORT**, en haut, regroupe les gros boutons lumineux : **PLAY** (repart du début s'il joue déjà), **STOP**, **LOOP** (éteint : la séquence s'arrête à la fin des mesures), **REC**, **MESURES**, **DEL** et les exports **WAV** et **MIDI**.
+
+**PRÉFS** ouvre les préférences : choix de la sortie audio (carte son) et de l'entrée MIDI. Le choix de la sortie demande Chrome ou Edge.
+
 ## Boucle, mouvements de potards et export
 
 - **MESURES** (1, 2, 4 ou 8) fixe la longueur de la boucle, pour la lecture, les mouvements enregistrés et l'export.

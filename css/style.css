@@ -591,3 +591,10 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
   .tp-grid > .tp-del { grid-column: auto; }
   .tp-del, .tp-exp { min-height: 58px; }
 }
+
+/* Préférences */
+#prefsDialog { width: min(460px, calc(100vw - 16px)); max-height: calc(100vh - 16px); padding: 14px; border-radius: 12px; border: 1px solid #39423c; background: linear-gradient(180deg, #1a1f1d, #101413); color: var(--yk-tx); font-family: 'Inter', sans-serif; overflow-y: auto; }
+#prefsDialog::backdrop { background: rgba(0,0,0,.6); }
+#prefsDialog h2 { margin: 0; font: 700 15px Unbounded, 'Arial Black', sans-serif; }
+#prefsDialog h3 { margin: 14px 0 6px; padding-bottom: 4px; font-size: 10px; font-weight: 800; letter-spacing: .12em; border-bottom: 1px solid rgba(255,255,255,.14); }
+#prefsDialog .hw-select { padding: 8px 6px; font-size: 13px; text-align: left; }

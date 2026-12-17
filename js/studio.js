@@ -341,10 +341,10 @@
   }
 
   const STORE = 'shnopia-ts303-midi';
-  let cfg = { model: null, maps: {}, actions: {} };
+  let cfg = { model: null, maps: {}, actions: {}, input: '', outId: '' };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE));
-    if (saved && typeof saved === 'object') cfg = { model: saved.model || null, maps: saved.maps || {}, actions: saved.actions || {} };
+    if (saved && typeof saved === 'object') cfg = { model: saved.model || null, maps: saved.maps || {}, actions: saved.actions || {}, input: saved.input || '', outId: saved.outId || '', outLabel: saved.outLabel || '' };
   } catch (err) { /* réglages illisibles : on repart des réglages d'usine */ }
   const saveCfg = () => { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (err) { /* sans importance */ } };
 
@@ -450,12 +450,15 @@
   function attachInputs() {
     portNames = [];
     access.inputs.forEach((input) => {
-      input.onmidimessage = onMidiMessage;
-      if (input.state !== 'disconnected') portNames.push(input.name || 'Entrée MIDI');
+      const name = input.name || 'Entrée MIDI';
+      // Préférences : toutes les entrées, ou une seule
+      input.onmidimessage = cfg.input && cfg.input !== name ? null : onMidiMessage;
+      if (input.state !== 'disconnected') portNames.push(name);
     });
     midiLabel.textContent = portNames.length ? `MIDI: ${portNames.length}` : 'MIDI: 0';
     midiLed.classList.toggle('on-amber', portNames.length > 0);
     if (dialog.open) renderDialog();
+    if (prefsDialog.open) renderPrefs();
   }
 
   /** Reconnaît le modèle au nom du port (« MiniLab3 MIDI », « KeyLab Essential 49 »...) */
@@ -650,6 +653,102 @@
     if (t === kbdDialog || t.dataset.close !== undefined) kbdDialog.close();
     else if (t.dataset.panel !== undefined) { kbdDialog.close(); midiBtn.click(); }
   });
+
+  /* ----- Préférences : sortie audio (carte son) et entrée MIDI ----- */
+  const prefsDialog = $('prefsDialog');
+  const canPickOutput = () => !!(window.AudioContext && AudioContext.prototype.setSinkId);
+
+  async function applyOutput() {
+    if (!engine.ctx || !canPickOutput()) return true;
+    const current = typeof engine.ctx.sinkId === 'string' ? engine.ctx.sinkId : '';
+    if (current === (cfg.outId || '')) return true; // déjà la bonne sortie : on ne touche à rien
+    try {
+      // Le navigateur n'accepte une carte que s'il l'a listée depuis le chargement de la page.
+      // Son identifiant peut changer d'une visite à l'autre : on la retrouve alors par son nom.
+      if (cfg.outId) {
+        const outs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audiooutput');
+        if (!outs.some((d) => d.deviceId === cfg.outId)) {
+          const same = cfg.outLabel && outs.find((d) => d.label === cfg.outLabel);
+          if (!same) throw new Error('carte absente');
+          cfg.outId = same.deviceId;
+          saveCfg();
+          if (current === cfg.outId) return true;
+        }
+      }
+      await engine.ctx.setSinkId(cfg.outId || '');
+      return true;
+    } catch (err) {
+      // Carte débranchée ou pas encore prête : le son reste sur la sortie du système.
+      // Le choix est gardé pour la prochaine fois où la carte sera là.
+      console.warn('Sortie audio indisponible', err);
+      return false;
+    }
+  }
+  studioHooks.audioReady = () => { applyOutput(); };
+  // Si la carte n'était pas prête au démarrage, on réessaie au lancement de la lecture
+  $('playBtn').addEventListener('click', () => { applyOutput(); });
+
+  async function renderPrefs(message) {
+    const md = navigator.mediaDevices;
+    let devices = [];
+    try { if (md && md.enumerateDevices) devices = await md.enumerateDevices(); } catch (err) { /* liste indisponible */ }
+    const outs = devices.filter((d) => d.kind === 'audiooutput' && d.deviceId && d.deviceId !== 'default');
+    const named = devices.some((d) => d.label);
+    const outOptions = '<option value="">Par défaut (celle du système)</option>' + outs.map((d, i) =>
+      `<option value="${esc(d.deviceId)}"${d.deviceId === cfg.outId ? ' selected' : ''}>${esc(d.label || `Sortie ${i + 1}`)}</option>`).join('');
+    const inOptions = '<option value="">Toutes les entrées MIDI</option>' + portNames.map((n) =>
+      `<option value="${esc(n)}"${n === cfg.input ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    prefsDialog.innerHTML = `
+      <div class="midi-head"><h2 id="prefsTitle">PRÉFÉRENCES</h2><button class="hw-btn hw-btn-dark" data-close>FERMER</button></div>
+      <h3>SORTIE AUDIO</h3>
+      <select id="prefOut" class="hw-select"${canPickOutput() ? '' : ' disabled'}>${outOptions}</select>
+      ${canPickOutput() ? '' : '<p class="midi-note">Ce navigateur ne permet pas de choisir la sortie : le son sort sur la sortie du système. Sur ordinateur, Chrome ou Edge le permettent.</p>'}
+      ${canPickOutput() && !named ? `<p class="midi-note">Les noms des cartes son restent cachés tant que le micro n'est pas autorisé : c'est la règle du navigateur. Le synthé n'écoute et n'enregistre rien.</p>
+        <button class="hw-btn hw-btn-accent" data-list>AFFICHER LES CARTES SON</button>` : ''}
+      <h3>ENTRÉE AUDIO</h3>
+      <p class="midi-note">Le TS303 fabrique son propre son : il n'utilise aucune entrée audio.</p>
+      <h3>ENTRÉE MIDI</h3>
+      ${access ? `<select id="prefIn" class="hw-select">${inOptions}</select>`
+        : '<button class="hw-btn hw-btn-accent" data-midi>ACTIVER LE MIDI</button>'}
+      <p class="midi-note">${message ? esc(message) : engine.ctx ? `Moteur audio : ${engine.ctx.sampleRate} Hz` : 'Le moteur audio démarre au premier son.'}</p>`;
+  }
+
+  $('prefsBtn').addEventListener('click', async () => {
+    engine.ensureAudio();
+    await renderPrefs();
+    if (typeof prefsDialog.showModal === 'function') prefsDialog.showModal(); else prefsDialog.setAttribute('open', '');
+  });
+  prefsDialog.addEventListener('click', async (e) => {
+    const t = e.target;
+    if (t === prefsDialog || t.dataset.close !== undefined) prefsDialog.close();
+    else if (t.dataset.midi !== undefined) { prefsDialog.close(); midiBtn.click(); }
+    else if (t.dataset.list !== undefined) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((track) => track.stop());
+        renderPrefs();
+      } catch (err) {
+        renderPrefs('Accès refusé : autorise le micro pour ce site dans le navigateur pour voir les cartes son.');
+      }
+    }
+  });
+  prefsDialog.addEventListener('change', async (e) => {
+    if (e.target.id === 'prefOut') {
+      cfg.outId = e.target.value;
+      cfg.outLabel = cfg.outId ? e.target.selectedOptions[0].textContent : '';
+      saveCfg();
+      await engine.ensureAudio();
+      const ok = await applyOutput();
+      renderPrefs(ok ? 'Sortie audio changée.' : 'Sortie indisponible : sortie du système utilisée.');
+    } else if (e.target.id === 'prefIn') {
+      cfg.input = e.target.value;
+      saveCfg();
+      attachInputs();
+    }
+  });
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener('devicechange', () => { if (prefsDialog.open) renderPrefs(); });
+  }
 
   midiBtn.addEventListener('click', async () => {
     engine.ensureAudio(); // le clic débloque le son : les notes MIDI ne sont pas un « geste »
