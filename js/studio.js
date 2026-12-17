@@ -36,10 +36,11 @@
   const autoRecBtn = $('autoRecBtn');
   const autoDelBtn = $('autoDelBtn');
   let lanes = {};
-  let armed = false;
+  let armed = null;          // null, 'rec' (efface et remplace au passage) ou 'dub' (ajoute par-dessus)
   let heardPos = 0;          // position de boucle qu'on entend en ce moment
   const touched = {};        // param -> dernier instant où la main (ou le MIDI) l'a tourné
   const TOUCH_MS = 450;
+  let recSteps = 0;          // pas écoulés depuis l'armement de REC
   const isTouched = (param) => performance.now() - (touched[param] || -1e9) < TOUCH_MS;
 
   function refreshAutoUI() {
@@ -73,18 +74,56 @@
 
   // Juste avant chaque pas : on rejoue les mouvements, ou on les écrit si le potard est tenu
   studioHooks.step = (pos, time) => {
+    metronomeTick(pos, time);
+    // Comme sur une MPC : après un tour complet en REC, on passe en OVERDUB pour ne pas effacer la prise
+    if (armed === 'rec' && ++recSteps > loopLen()) { armed = 'dub'; showArmed(); }
     let changed = false;
+    let wiped = false;
     for (const param in lanes) {
       const lane = lanes[param];
       if (isTouched(param)) {
         if (armed) lane[pos] = engine.params[param];
+      } else if (armed === 'rec') {
+        // REC sans overdub : ce qui était enregistré s'efface au passage de la tête de lecture
+        if (lane[pos] !== undefined) { lane[pos] = undefined; wiped = true; }
       } else if (lane[pos] !== undefined && engine.params[param] !== lane[pos]) {
         engine.params[param] = lane[pos];
         changed = true;
       }
     }
     if (changed) engine.syncAllParams(time);
+    if (wiped) {
+      let removed = false;
+      for (const param in lanes) {
+        if (!lanes[param].some((v) => v !== undefined)) { delete lanes[param]; removed = true; }
+      }
+      if (removed) refreshAutoUI();
+    }
   };
+
+  /* ----- Métronome : un clic par temps, plus aigu sur le premier temps de la mesure ----- */
+  const metroBtn = $('metroBtn');
+  let metroOn = false;
+  function metronomeTick(pos, time) {
+    if (!metroOn || pos % 4 !== 0 || !engine.ctx) return;
+    const ctx = engine.ctx;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = pos % 16 === 0 ? 2000 : 1200;
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.exponentialRampToValueAtTime(pos % 16 === 0 ? 0.32 : 0.2, time + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.045);
+    osc.connect(g);
+    g.connect(ctx.destination); // directement à la sortie : le clic n'est ni filtré ni exporté
+    osc.start(time);
+    osc.stop(time + 0.06);
+  }
+  metroBtn.addEventListener('click', () => {
+    metroOn = !metroOn;
+    metroBtn.classList.toggle('lit', metroOn);
+    metroBtn.setAttribute('aria-pressed', String(metroOn));
+  });
 
   studioHooks.visual = (item) => {
     heardPos = item.loopPos;
@@ -96,12 +135,21 @@
     }
   };
 
-  autoRecBtn.addEventListener('click', () => {
-    armed = !armed;
-    autoRecBtn.classList.toggle('lit', armed);
-    autoRecBtn.setAttribute('aria-pressed', String(armed));
-    if (armed && !engine.isPlaying) flash(autoRecBtn, '+ PLAY', 1400);
-  });
+  const autoDubBtn = $('autoDubBtn');
+  function showArmed() {
+    autoRecBtn.classList.toggle('lit', armed === 'rec');
+    autoRecBtn.setAttribute('aria-pressed', String(armed === 'rec'));
+    autoDubBtn.classList.toggle('lit', armed === 'dub');
+    autoDubBtn.setAttribute('aria-pressed', String(armed === 'dub'));
+  }
+  function arm(mode) {
+    armed = armed === mode ? null : mode;
+    recSteps = 0;
+    showArmed();
+    if (armed && !engine.isPlaying) flash(mode === 'rec' ? autoRecBtn : autoDubBtn, '+ PLAY', 1400);
+  }
+  autoRecBtn.addEventListener('click', () => arm('rec'));
+  autoDubBtn.addEventListener('click', () => arm('dub'));
 
   autoDelBtn.addEventListener('click', () => {
     lanes = {};
@@ -159,7 +207,7 @@
 
   /**
    * Rend la boucle hors ligne avec le même moteur. On joue la boucle deux fois et on
-   * garde le second passage : la queue du delay y est déjà, donc la boucle tourne sans trou.
+   * garde le passage complet : la queue du delay y est déjà, donc la boucle tourne sans trou.
    */
   async function renderLoop() {
     const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -173,20 +221,25 @@
     const eng = new TS303Engine();
     eng.params = JSON.parse(JSON.stringify(engine.params));
     // Point de départ : les valeurs du début de boucle, pas celles où le potard s'est arrêté
+    // Amorce : les 2 dernières mesures jouées avant la boucle, pour que la queue du delay soit déjà là
+    const pre = Math.min(len, 32);
+    let preSec = 0;
+    for (let i = 0; i < pre; i++) preSec += stepDuration(i % 16);
+    const preFrames = Math.round(preSec * SR);
     for (const param in lanes) {
-      const v = laneValueAt(lanes[param], len - 1);
+      const v = laneValueAt(lanes[param], (len - pre - 1 + len) % len);
       if (v !== undefined) eng.params[param] = v;
     }
     eng.bpm = engine.bpm;
     eng.swing = engine.swing;
     eng.isPlaying = true;
-    eng.ctx = new Offline(1, loopFrames * 2, SR);
+    eng.ctx = new Offline(1, preFrames + loopFrames, SR);
     eng._buildGraph();
 
     let t = 0;
-    for (let i = 0; i < len * 2; i++) {
-      const pos = i % len;
-      const sIdx = i % 16;
+    for (let i = 0; i < pre + len; i++) {
+      const pos = (len - pre + i) % len;
+      const sIdx = pos % 16;
       const step = pattern[sIdx];
       const prevStep = pattern[(sIdx + 15) % 16];
       const dur = stepDuration(sIdx);
@@ -201,7 +254,7 @@
       t += dur;
     }
     const rendered = await eng.ctx.startRendering();
-    return { samples: rendered.getChannelData(0).subarray(loopFrames, loopFrames * 2), sampleRate: SR };
+    return { samples: rendered.getChannelData(0).subarray(preFrames, preFrames + loopFrames), sampleRate: SR };
   }
 
   /** WAV mono 16 bits */
@@ -819,5 +872,140 @@
     access.onstatechange = attachInputs;
     attachInputs();
     openDialog();
+  });
+
+  /* -----------------------------------------------------------------------
+     WHAT'S NEW : nouveautés de la version et historique complet
+     ----------------------------------------------------------------------- */
+  const CHANGELOG = [
+    [
+      "2.7",
+      "17 décembre 2026",
+      [
+        "Boucle jusqu'à 128 mesures (1, 2, 4, 8, 16, 32, 64, 128).",
+        "Métronome : bouton CLICK, un clic par temps, plus aigu au début de chaque mesure. Il n'est pas dans l'export.",
+        "Enregistrement des potards comme sur une MPC : REC efface ce qui était enregistré au passage et le remplace, puis passe en OVERDUB après un tour de boucle ; OVERDUB ajoute par-dessus."
+      ]
+    ],
+    [
+      "2.6",
+      "17 décembre 2026",
+      [
+        "Bouton « What's new » : cette page, avec l'historique de toutes les versions."
+      ]
+    ],
+    [
+      "2.5",
+      "17 décembre 2026",
+      [
+        "Sur téléphone, un potard touché se déplie en grand curseur vertical sur toute la hauteur de l'écran, puis se replie quand on lâche.",
+        "Écran plus lisible : pas, note et mesure en grand, tempo en petit.",
+        "LED de réception MIDI sur l'écran, avec le canal du dernier message.",
+        "Signature « Rossignol Grip Vibe Coding » en bas de page."
+      ]
+    ],
+    [
+      "2.4",
+      "17 décembre 2026",
+      [
+        "Chaque bouton du clavier MIDI garde son canal : deux boutons au même numéro de CC sur deux canaux commandent deux potards différents.",
+        "L'export MIDI contient les boutons du clavier réglé : position de départ et mouvements enregistrés, chacun sur son canal.",
+        "Dédicace de la plaque plus petite, toujours au centre."
+      ]
+    ],
+    [
+      "2.3",
+      "17 décembre 2026",
+      [
+        "Menu PRÉFS : choix de la sortie audio (carte son, casque, enceintes) et de l'entrée MIDI."
+      ]
+    ],
+    [
+      "2.2",
+      "17 décembre 2026",
+      [
+        "Panneau TRANSPORT à part, avec de gros boutons lumineux : PLAY, STOP, LOOP, REC, MESURES, DEL, EXPORT.",
+        "PLAY repart toujours du début ; LOOP éteint, la lecture s'arrête à la fin des mesures."
+      ]
+    ],
+    [
+      "2.1",
+      "17 décembre 2026",
+      [
+        "Bouton CLAVIER : un bandeau dessine le clavier choisi, avec ce que commande chaque potard, fader et pad. Un bouton que l'on bouge s'y allume."
+      ]
+    ],
+    [
+      "2.0",
+      "17 décembre 2026",
+      [
+        "Boucle de 1, 2, 4 ou 8 mesures.",
+        "REC et DEL : enregistrement des mouvements de potards, rejoués en boucle.",
+        "Export WAV de la boucle (elle tourne sans trou) et export MIDI des notes.",
+        "Clavier MIDI : le navigateur demande l'accès, le clavier joue la basse (notes liées = slide, frappe forte = accent, pitch bend).",
+        "Claviers Arturia reconnus (MiniLab 3, MiniLab mkII, KeyLab Essential, KeyLab), panneau des correspondances et bouton APPRENDRE."
+      ]
+    ],
+    [
+      "1.4",
+      "16 décembre 2026",
+      [
+        "Style Yenkov : plaque gravée avec les serres de Pantin et Marseille, panneaux sombres, jaune acide et rouge couchant."
+      ]
+    ],
+    [
+      "1.3",
+      "16 décembre 2026",
+      [
+        "Contrôle complet du moteur : plus de saturation en sortie, OUTPUT devient un vrai volume, attaques sans clic.",
+        "Le sub ne se dérègle plus quand on tourne un potard en lecture ; le filtre ne remonte plus à son pic entre deux notes.",
+        "Le tempo tient quand l'onglet passe en arrière-plan.",
+        "Menus de note et d'octave lisibles partout ; potards réglables au clavier."
+      ]
+    ],
+    [
+      "1.2",
+      "16 décembre 2026",
+      [
+        "Quatre presets par défaut, créés par Pascal.",
+        "STOP coupe toujours le son, même pendant un slide."
+      ]
+    ],
+    [
+      "1.1",
+      "16 décembre 2026",
+      [
+        "Bouton SAVE : quatre presets mémorisés avec les pas, le son, le tempo et le swing."
+      ]
+    ],
+    [
+      "1.0",
+      "16 décembre 2026",
+      [
+        "Première mise en ligne : séquenceur 16 pas, filtre résonant, LFO, overdrive, delay, oscilloscope.",
+        "Format téléphone et rack large ; en rack large, les 16 pas tiennent sur une ligne."
+      ]
+    ]
+  ];
+  const VERSION = CHANGELOG[0][0];
+  const newsBtn = $('newsBtn');
+  newsBtn.textContent = `What's new in v${VERSION}`;
+  const newsDialog = document.createElement('dialog');
+  newsDialog.id = 'newsDialog';
+  newsDialog.setAttribute('aria-labelledby', 'newsTitle');
+  document.body.appendChild(newsDialog);
+  newsBtn.addEventListener('click', () => {
+    newsDialog.innerHTML = `
+      <div class="midi-head"><h2 id="newsTitle">What's new in v${VERSION}</h2><button class="hw-btn hw-btn-dark" data-close>FERMER</button></div>
+      <div class="news-body">${CHANGELOG.map(([ver, date, items], i) => `
+        <section class="news-ver${i === 0 ? ' now' : ''}">
+          <h3>v${ver}<span>${date}${i === 0 ? ' · version actuelle' : ''}</span></h3>
+          <ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+        </section>`).join('')}</div>`;
+    if (typeof newsDialog.showModal === 'function') newsDialog.showModal(); else newsDialog.setAttribute('open', '');
+    newsDialog.scrollTop = 0;
+  });
+  newsDialog.addEventListener('click', (e) => {
+    if (e.target === newsDialog || e.target.dataset.close !== undefined) newsDialog.close();
   });
 })();

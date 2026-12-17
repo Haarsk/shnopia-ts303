@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=15" />
-  <link rel="stylesheet" href="css/tailwind.css?v=15" />
+  <link rel="stylesheet" href="css/style.css?v=17" />
+  <link rel="stylesheet" href="css/tailwind.css?v=17" />
 </head>
 <body>
 
@@ -29,6 +29,7 @@
           <div class="text-[10px] font-bold tracking-[0.22em] uppercase text-neutral-700 -mt-0.5">
             Computer Controlled Acid Bass Line
           </div>
+          <button id="newsBtn" class="news-btn" aria-haspopup="dialog"></button>
         </div>
       </div>
 
@@ -78,13 +79,15 @@
         <button id="playBtn" class="tp-btn tp-play" aria-pressed="false" title="Lancer la lecture (ou repartir du début)"><i>▶</i><span>PLAY</span></button>
         <button id="stopBtn" class="tp-btn tp-stop lit" title="Arrêter la lecture"><i>■</i><span>STOP</span></button>
         <button id="loopBtn" class="tp-btn tp-loop lit" aria-pressed="true" title="Boucle : allumé, la séquence tourne sans fin ; éteint, elle s'arrête à la fin des mesures"><i>⟲</i><span>LOOP</span></button>
-        <button id="autoRecBtn" class="tp-btn tp-rec" aria-pressed="false" title="Enregistrer les mouvements de potards pendant la lecture"><i>●</i><span>REC</span></button>
+        <button id="metroBtn" class="tp-btn tp-click" aria-pressed="false" title="Métronome : un clic par temps"><i>♪</i><span>CLICK</span></button>
+        <button id="autoRecBtn" class="tp-btn tp-rec" aria-pressed="false" title="REC : enregistre les mouvements de potards en effaçant ce qui était enregistré au passage"><i>●</i><span>REC</span></button>
+        <button id="autoDubBtn" class="tp-btn tp-dub" aria-pressed="false" title="OVERDUB : enregistre les mouvements de potards par-dessus ceux déjà enregistrés"><i>⊕</i><span>OVERDUB</span></button>
+        <button id="autoDelBtn" class="tp-btn tp-del" disabled title="Effacer les mouvements de potards enregistrés"><i>✕</i><span>DEL</span></button>
         <div class="tp-measures" role="group" aria-label="Nombre de mesures de la boucle">
           <span>MESURES</span>
-          <button class="tp-seg lit" data-bars="1">1</button><button class="tp-seg" data-bars="2">2</button><button class="tp-seg" data-bars="4">4</button><button class="tp-seg" data-bars="8">8</button>
-          <select id="barsSelect" hidden aria-hidden="true"><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option></select>
+          <div class="tp-segs"><button class="tp-seg lit" data-bars="1">1</button><button class="tp-seg" data-bars="2">2</button><button class="tp-seg" data-bars="4">4</button><button class="tp-seg" data-bars="8">8</button><button class="tp-seg" data-bars="16">16</button><button class="tp-seg" data-bars="32">32</button><button class="tp-seg" data-bars="64">64</button><button class="tp-seg" data-bars="128">128</button></div>
+          <select id="barsSelect" hidden aria-hidden="true"><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32">32</option><option value="64">64</option><option value="128">128</option></select>
         </div>
-        <button id="autoDelBtn" class="tp-btn tp-del" disabled title="Effacer les mouvements de potards enregistrés"><i>✕</i><span>DEL</span></button>
         <button id="exportWavBtn" class="tp-btn tp-exp" title="Exporter la boucle en audio (WAV), prête à glisser dans Ableton"><i>⤓</i><span>WAV</span></button>
         <button id="exportMidBtn" class="tp-btn tp-exp" title="Exporter les notes de la boucle (fichier MIDI)"><i>⤓</i><span>MIDI</span></button>
       </div>
@@ -358,12 +361,12 @@
 
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
-  <script src="js/presets.js?v=15"></script>
+  <script src="js/presets.js?v=17"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=15"></script>
-  <script src="js/studio.js?v=15"></script>
+  <script src="js/app.js?v=17"></script>
+  <script src="js/studio.js?v=17"></script>
 </body>
 </html>

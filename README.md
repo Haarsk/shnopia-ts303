@@ -44,8 +44,9 @@ Le panneau **TRANSPORT**, en haut, regroupe les gros boutons lumineux : **PLAY**
 
 ## Boucle, mouvements de potards et export
 
-- **MESURES** (1, 2, 4 ou 8) fixe la longueur de la boucle, pour la lecture, les mouvements enregistrés et l'export.
-- **● REC** (potards) : pendant la lecture, les mouvements de potards sont enregistrés et rejoués en boucle. Un potard enregistré est cerclé de rouge. **DEL** efface tout.
+- **MESURES** (de 1 à 128) fixe la longueur de la boucle, pour la lecture, les mouvements enregistrés et l'export.
+- **● REC** et **OVERDUB** (potards), comme sur une MPC : pendant la lecture, REC efface ce qui était enregistré au passage et le remplace, puis passe tout seul en OVERDUB après un tour de boucle ; OVERDUB ajoute par-dessus. Un potard enregistré est cerclé de rouge. **DEL** efface tout.
+- **CLICK** : métronome, un clic par temps. Il n'est pas dans l'export.
 - **EXPORT WAV** : la boucle en audio, à la longueur et au tempo choisis, mouvements compris. Elle boucle sans trou (la queue du delay est déjà dedans).
 - **EXPORT MIDI** : les notes de la ligne en fichier `.mid` (accent = vélocité forte, slide = notes liées). Si un clavier MIDI est réglé, le fichier contient aussi ses boutons : chaque potard relié part en CC, sur le canal de son bouton, avec sa position de départ et ses mouvements enregistrés.
 
