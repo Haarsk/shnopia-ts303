@@ -67,7 +67,7 @@ Avec Ableton : glisse le `.wav` exporté sur une piste audio (boucle calée au t
 
 ## Sur téléphone
 
-Toucher un potard ouvre un panneau de grands curseurs verticaux, sur toute la hauteur de l'écran : un par potard de la même rangée, tous réglables au doigt. Le panneau reste 2 secondes après le dernier geste, puis se replie. En haut à gauche, un rappel du bouton REC s'allume comme le REC principal.
+Toucher un potard ouvre un panneau de grands curseurs verticaux, sur toute la hauteur de l'écran : un par potard de la même rangée, tous réglables au doigt. Le panneau reste 2 secondes après le dernier geste, puis se replie. En haut, un bandeau reprend REC, OVERDUB et CLICK, affiche la mesure en cours sur le total, et propose un DEL qui n'efface que les mouvements des curseurs sélectionnés (ceux qu'on a touchés, entourés de jaune).
 L'écran affiche le pas, la note et la mesure en grand, le tempo en petit, et une LED de réception MIDI avec le canal du dernier message.
 
 ## Arpégiateur
@@ -81,6 +81,10 @@ Dans **PRÉFS** : le choix de la langue (français, anglais, espagnol, italien, 
 ## Intro et plein écran
 
 À l'ouverture, la plaque gravée « Welcome to Shnopia TS 303 » accueille. Un appui ouvre le synthé en plein écran (sur iPhone, où le navigateur ne le permet pas, le synthé s'ouvre normalement). Ensuite, chaque appui sur la plaque du synthé entre ou sort du plein écran. L'adresse suivie de `?nointro` ouvre le synthé sans l'intro.
+
+## Partager une loop
+
+**PARTAGER CETTE LOOP** crée un lien qui rouvre le synthé avec les mêmes pas, les mêmes réglages, le même tempo, les mêmes mesures et les mêmes mouvements de potards. Tout est contenu dans le lien : rien n'est envoyé ni stocké ailleurs. Sur téléphone, il ouvre la feuille de partage ; sur ordinateur, le lien est copié. Ouvert par ce lien, le synthé lance la loop dès qu'on touche la plaque d'intro.
 
 ## Presets
 

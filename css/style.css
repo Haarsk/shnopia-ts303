@@ -715,3 +715,24 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
 .kpn-rec.lit { color: #151a18; background: radial-gradient(circle at 50% 35%, #ff9a8c, #ff4a36 70%); border-color: #8a1c10; box-shadow: 0 0 16px rgba(255,74,54,.8); animation: tpBlink 1s steps(2, jump-none) infinite; }
 @media (prefers-reduced-motion: reduce) { .kpn, .kpn-row { transition: none; } .kpn-rec.lit { animation: none; } }
 .kps b { font-size: 8.5px; letter-spacing: 0; }
+
+/* Partager cette loop */
+.tp-share { --c: #5fe3a1; grid-column: 1 / -1; flex-direction: row; gap: 10px; min-height: 48px; color: #5fe3a1; border-color: #1f5a40; }
+.tp-share span { font-size: 12px; }
+
+/* Bandeau en haut du panneau de curseurs */
+.kpn-bar { position: absolute; top: 6px; left: 6px; right: 6px; height: 50px; display: flex; align-items: stretch; gap: 5px; padding: 4px; border-radius: 10px; background: linear-gradient(180deg, #1a1f1d, #101413); border: 1px solid #39423c; box-shadow: 0 4px 12px rgba(0,0,0,.6); }
+.kpn.on .kpn-bar { pointer-events: auto; }
+.kpn-b { flex: 1 1 0; min-width: 0; padding: 0 4px; border-radius: 7px; cursor: pointer; font: 800 10px Inter, Arial, sans-serif; letter-spacing: .04em; white-space: nowrap; background: linear-gradient(180deg, #2c3330, #191e1c); border: 1px solid #070908; border-bottom-width: 3px; }
+.kpn-b i { font-style: normal; }
+.kpn-b:disabled { opacity: .4; cursor: default; }
+.kpn-bar .kpn-rec { position: static; min-width: 0; min-height: 0; color: #ff6a5a; box-shadow: none; }
+.kpn-dub { color: #ffb347; flex-grow: 1.4; } .kpn-click { color: #c9a7ff; } .kpn-del { color: #ff6a45; }
+.kpn-dub.lit { color: #151a18; background: #ffb347; border-color: #8a5a10; box-shadow: 0 0 12px rgba(255,179,71,.7); }
+.kpn-click.lit { color: #151a18; background: #c9a7ff; border-color: #5d3f96; box-shadow: 0 0 12px rgba(201,167,255,.7); }
+.kpn-del.lit { color: #151a18; background: #ff6a45; border-color: #8a2a12; box-shadow: none; }
+.kpn-meas { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 8px; border-radius: 7px; border: 1px solid rgba(216,255,46,.45); background: rgba(216,255,46,.08); font-family: 'Share Tech Mono', ui-monospace, monospace; line-height: 1; }
+.kpn-meas small { font-size: 7px; letter-spacing: .12em; color: #9bb526; margin-bottom: 2px; }
+.kpn-meas b { font-size: 18px; font-weight: 400; color: #d8ff2e; }
+.kps.auto { border-style: dashed; border-color: #ff6a45; }
+.kps.auto.cur { border-style: solid; border-color: #d8ff2e; box-shadow: 0 0 0 2px #ff6a45, 0 0 22px rgba(216,255,46,.35); }

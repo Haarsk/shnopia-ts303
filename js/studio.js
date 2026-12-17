@@ -151,6 +151,12 @@
   autoRecBtn.addEventListener('click', () => arm('rec'));
   autoDubBtn.addEventListener('click', () => arm('dub'));
 
+  // DEL du bandeau des curseurs : seulement les potards sélectionnés
+  studioHooks.deleteAuto = (params) => {
+    params.forEach((param) => { delete lanes[param]; });
+    refreshAutoUI();
+  };
+
   autoDelBtn.addEventListener('click', () => {
     lanes = {};
     refreshAutoUI();
@@ -945,12 +951,20 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.12",
+      "17 décembre 2026",
+      [
+        "Bouton « Partager cette loop » : il crée un lien qui rouvre le synthé avec les mêmes pas, les mêmes réglages, le même tempo et les mêmes mouvements de potards.",
+        "Ouvert par un tel lien, le synthé lance la loop dès qu'on touche la plaque d'intro."
+      ]
+    ],
+    [
       "2.11",
       "17 décembre 2026",
       [
         "Sur téléphone, toucher un potard ouvre un panneau de grands curseurs : un par potard de la même rangée, tous réglables au doigt.",
         "Le panneau reste affiché 2 secondes après le dernier geste, puis se replie.",
-        "Un rappel du bouton REC apparaît en haut à gauche du panneau ; il s'allume comme le REC principal."
+        "En haut du panneau, un bandeau : REC et OVERDUB, la mesure en cours sur le total, le métronome CLICK, et un DEL qui n'efface que les curseurs sélectionnés."
       ]
     ],
     [
@@ -1112,6 +1126,98 @@
   });
 
   /* -----------------------------------------------------------------------
+     PARTAGER CETTE LOOP : un lien qui rouvre le synthé avec exactement les mêmes pas,
+     les mêmes réglages et les mêmes mouvements de potards. Tout est dans le lien lui-même.
+     ----------------------------------------------------------------------- */
+  const shareBtn = $('shareBtn');
+  const BAR_CHOICES = [1, 2, 4, 8, 16, 32, 64, 128];
+  const b64 = {
+    enc: (str) => btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+    dec: (str) => decodeURIComponent(escape(atob(str.replace(/-/g, '+').replace(/_/g, '/'))))
+  };
+  function loopState() {
+    const a = {};
+    for (const param in lanes) {
+      const pts = [];
+      lanes[param].forEach((v, pos) => { if (v !== undefined) pts.push([pos, v]); });
+      if (pts.length) a[param] = pts;
+    }
+    return {
+      v: 1,
+      b: engine.bpm,
+      s: engine.swing,
+      m: bars,
+      p: pattern.map((st) => [st.note, st.octave, (st.gate ? 1 : 0) | (st.accent ? 2 : 0) | (st.slide ? 4 : 0)]),
+      k: engine.params,
+      a
+    };
+  }
+  const shareUrl = () => `${window.location.origin}${window.location.pathname}#l=${b64.enc(JSON.stringify(loopState()))}`;
+
+  /** Remet le synthé dans l'état décrit par un lien. Tout est vérifié : un lien abîmé est ignoré. */
+  function applyLoopState(st) {
+    if (!st || st.v !== 1 || !Array.isArray(st.p) || st.p.length !== 16 || !st.k || typeof st.k !== 'object') return false;
+    const int = (v, lo, hi, d) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : d);
+    pattern = st.p.map((x) => {
+      const f = Array.isArray(x) ? int(x[2], 0, 7, 0) : 0;
+      return { note: int(x && x[0], 0, 11, 0), octave: int(x && x[1], -2, 3, 0), gate: !!(f & 1), accent: !!(f & 2), slide: !!(f & 4) };
+    });
+    knobWraps.forEach((w) => { const v = st.k[w.dataset.param]; if (Number.isFinite(v)) w.setKnobValue(v); });
+    Object.keys(switchSetters).forEach((key) => switchSetters[key](st.k[key]));
+    engine.params.driveOn = st.k.driveOn !== false;
+    engine.params.delayOn = st.k.delayOn !== false;
+    refreshBypassLeds();
+    tempoSlider.value = int(st.b, 60, 200, 132);
+    tempoSlider.dispatchEvent(new Event('input'));
+    swingSlider.value = int(st.s, 0, 50, 8);
+    swingSlider.dispatchEvent(new Event('input'));
+    const m = BAR_CHOICES.includes(st.m) ? st.m : 1;
+    const seg = document.querySelector(`.tp-seg[data-bars="${m}"]`);
+    if (seg) seg.click();
+    lanes = {};
+    if (st.a && typeof st.a === 'object') {
+      for (const param in st.a) {
+        if (!knobs[param] || !Array.isArray(st.a[param])) continue;
+        const lane = new Array(loopLen());
+        st.a[param].forEach((pt) => {
+          if (Array.isArray(pt) && Number.isInteger(pt[0]) && pt[0] >= 0 && pt[0] < lane.length && Number.isFinite(pt[1])) lane[pt[0]] = pt[1];
+        });
+        if (lane.some((v) => v !== undefined)) lanes[param] = lane;
+      }
+    }
+    refreshAutoUI();
+    engine.syncAllParams();
+    renderSequencerGrid();
+    return true;
+  }
+
+  let sharedLoop = false; // la page a été ouverte par un lien de partage
+  window.addEventListener('DOMContentLoaded', () => {
+    const m = /[#&]l=([A-Za-z0-9_-]+)/.exec(window.location.hash);
+    if (!m) return;
+    try { sharedLoop = applyLoopState(JSON.parse(b64.dec(m[1]))); } catch (err) { sharedLoop = false; }
+    if (sharedLoop) {
+      const hint = document.querySelector('.intro-hint');
+      if (hint) hint.textContent = 'TOUCHE LA PLAQUE POUR ÉCOUTER LA LOOP';
+    }
+  });
+
+  shareBtn.addEventListener('click', async () => {
+    const url = shareUrl();
+    // Sur téléphone : la feuille de partage du système. Sinon : le lien est copié.
+    if (navigator.share) {
+      try { await navigator.share({ title: 'SHNOPIA TS303', text: 'Écoute cette loop', url }); return; }
+      catch (err) { if (err && err.name === 'AbortError') return; }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      flash(shareBtn, 'LIEN COPIÉ ✓', 2200);
+    } catch (err) {
+      window.prompt('Copie ce lien pour partager la loop :', url);
+    }
+  });
+
+  /* -----------------------------------------------------------------------
      INTRO ET PLEIN ÉCRAN : la plaque gravée accueille, un appui ouvre le synthé en plein
      écran ; ensuite, chaque appui sur la plaque du synthé entre ou sort du plein écran.
      ----------------------------------------------------------------------- */
@@ -1154,6 +1260,7 @@
     engine.ensureAudio(); // ce premier geste débloque aussi le son
     intro.classList.add('gone');
     setTimeout(() => { intro.hidden = true; }, 450);
+    if (sharedLoop && !engine.isPlaying) startTransport(); // lien de partage : la loop démarre tout de suite
   }
   if (/[?&]nointro\b/.test(window.location.search)) { intro.hidden = true; intro.classList.add('gone'); }
   else {

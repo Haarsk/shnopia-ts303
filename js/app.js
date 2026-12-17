@@ -535,7 +535,7 @@ let visualStepQueue = [];
 let playingStepIndex = -1;
 
 // Points d'accroche pour js/studio.js (mesures, automation, export, MIDI)
-const studioHooks = { knobMoved: null, step: null, visual: null, loopLength: () => 16, loopOn: () => true, note: null, keyTap: null, start: null };
+const studioHooks = { knobMoved: null, step: null, visual: null, loopLength: () => 16, loopOn: () => true, note: null, keyTap: null, start: null, deleteAuto: null };
 
 // Éléments de la page
 const chassis = document.getElementById('chassis');
@@ -634,6 +634,7 @@ const knobSlider = (() => {
   let row = null;
   let recBtn = null;
   let shown = [];       // params affichés
+  let selected = [];    // curseurs sélectionnés (touchés depuis l'ouverture) : cibles du bouton DEL
   let open = false;
   let holds = 0;        // doigts posés sur un potard ou un curseur
   let hideTimer = null;
@@ -642,25 +643,52 @@ const knobSlider = (() => {
   function make() {
     el = document.createElement('div');
     el.className = 'kpn';
-    el.innerHTML = '<button type="button" class="kpn-rec" aria-pressed="false"><i>●</i> REC</button><div class="kpn-row"></div>';
+    // Bandeau du haut : rappels de REC, OVERDUB et CLICK, mesure en cours, DEL des curseurs sélectionnés
+    el.innerHTML = '<div class="kpn-bar">'
+      + '<button type="button" class="kpn-b kpn-rec" data-main="autoRecBtn" aria-pressed="false"><i>●</i> REC</button>'
+      + '<button type="button" class="kpn-b kpn-dub" data-main="autoDubBtn" aria-pressed="false"><i>⊕</i> OVERDUB</button>'
+      + '<span class="kpn-meas"><small>MESURE</small><b>1/1</b></span>'
+      + '<button type="button" class="kpn-b kpn-click" data-main="metroBtn" aria-pressed="false"><i>♪</i> CLICK</button>'
+      + '<button type="button" class="kpn-b kpn-del" disabled><i>✕</i> DEL</button>'
+      + '</div><div class="kpn-row"></div>';
     document.body.appendChild(el);
     row = el.querySelector('.kpn-row');
     recBtn = el.querySelector('.kpn-rec');
-    // Rappel du REC principal : même action, même état allumé
-    recBtn.addEventListener('click', () => {
-      const main = document.getElementById('autoRecBtn');
+    // Rappels : même action et même état allumé que les boutons du panneau TRANSPORT
+    el.querySelectorAll('[data-main]').forEach((btn) => btn.addEventListener('click', () => {
+      const main = document.getElementById(btn.dataset.main);
       if (main) main.click();
+      syncRec();
+      touch();
+    }));
+    // DEL : efface les mouvements enregistrés des seuls curseurs sélectionnés
+    el.querySelector('.kpn-del').addEventListener('click', () => {
+      if (studioHooks.deleteAuto) studioHooks.deleteAuto(selected.slice());
       syncRec();
       touch();
     });
   }
+  function select(param, only) {
+    if (only) selected = [];
+    if (!selected.includes(param)) selected.push(param);
+    row.querySelectorAll('.kps').forEach((box) => box.classList.toggle('cur', selected.includes(box.dataset.kp)));
+  }
   function syncRec() {
     if (!recBtn) return;
-    const rec = document.getElementById('autoRecBtn');
-    const dub = document.getElementById('autoDubBtn');
-    const on = !!((rec && rec.classList.contains('lit')) || (dub && dub.classList.contains('lit')));
-    recBtn.classList.toggle('lit', on);
-    recBtn.setAttribute('aria-pressed', String(on));
+    el.querySelectorAll('[data-main]').forEach((btn) => {
+      const main = document.getElementById(btn.dataset.main);
+      const on = !!(main && main.classList.contains('lit'));
+      btn.classList.toggle('lit', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+    const bar = document.getElementById('lcdBar');
+    if (bar) el.querySelector('.kpn-meas b').textContent = bar.textContent;
+    // DEL n'est actif que si un curseur sélectionné a des mouvements enregistrés
+    const del = el.querySelector('.kpn-del');
+    const has = selected.some((param) => knobApi[param] && knobApi[param].wrap.classList.contains('has-auto'));
+    del.disabled = !has;
+    del.classList.toggle('lit', has);
+    row.querySelectorAll('.kps').forEach((box) => box.classList.toggle('auto', knobApi[box.dataset.kp].wrap.classList.contains('has-auto')));
   }
   function refresh() {
     if (!open) return;
@@ -677,6 +705,7 @@ const knobSlider = (() => {
   }
   function close() {
     open = false;
+    selected = [];
     clearInterval(refreshTimer);
     if (el) el.classList.remove('on');
   }
@@ -685,7 +714,7 @@ const knobSlider = (() => {
     clearTimeout(hideTimer);
     if (holds <= 0) hideTimer = setTimeout(close, HIDE_MS);
   }
-  const range = () => Math.max(200, window.innerHeight - 170);
+  const range = () => Math.max(200, window.innerHeight - 180);
 
   /** Ouvre le panneau pour la rangée du potard touché */
   function show(wrap) {
@@ -701,7 +730,9 @@ const knobSlider = (() => {
       mates = mates.slice(start, start + max);
     }
     const params = mates.map((w) => w.dataset.param);
+    let rebuilt = false;
     if (!open || params.join() !== shown.join()) {
+      rebuilt = true;
       shown = params;
       row.innerHTML = params.map((param) => `<div class="kps" data-kp="${param}"><b>${knobApi[param].label}</b><em></em><div class="ksl-t"><i class="ksl-f"></i><i class="ksl-h"></i></div></div>`).join('');
       const first = mates[0].getBoundingClientRect();
@@ -711,7 +742,7 @@ const knobSlider = (() => {
       row.style.left = Math.max(6, Math.min(window.innerWidth - width - 6, center - width / 2)) + 'px';
       el.style.setProperty('--oy', (top + first.height / 2) + 'px');
     }
-    row.querySelectorAll('.kps').forEach((box) => box.classList.toggle('cur', box.dataset.kp === wrap.dataset.param));
+    select(wrap.dataset.param, rebuilt); // nouvelle rangée : la sélection repart de ce potard
     open = true;
     el.classList.add('on');
     clearInterval(refreshTimer);
@@ -727,7 +758,7 @@ const knobSlider = (() => {
     if (!api) return;
     e.preventDefault();
     engine.ensureAudio();
-    row.querySelectorAll('.kps').forEach((x) => x.classList.toggle('cur', x === box));
+    select(box.dataset.kp, false);
     const id = e.pointerId;
     const startY = e.clientY;
     const startNorm = api.getNorm();
