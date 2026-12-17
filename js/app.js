@@ -624,41 +624,141 @@ function updateKnobVisual(wrap, val) {
   readout.textContent = text;
 }
 
-// Sur écran tactile, le potard touché devient un grand curseur vertical sur toute la hauteur
-// de l'écran, pour régler finement ; il se replie en rond dès qu'on lâche.
+// Sur écran tactile, toucher un potard ouvre un panneau de grands curseurs verticaux, sur toute
+// la hauteur de l'écran : un par potard de la même rangée. Le panneau reste 2 secondes après le
+// dernier geste, puis se replie. En haut à gauche, un rappel du bouton REC.
+const knobApi = {}; // param -> { wrap, getNorm, applyNorm, label, text }
 const knobSlider = (() => {
-  let el, fill, thumb, lab, val, on = false;
+  const HIDE_MS = 2000;
+  let el = null;
+  let row = null;
+  let recBtn = null;
+  let shown = [];       // params affichés
+  let open = false;
+  let holds = 0;        // doigts posés sur un potard ou un curseur
+  let hideTimer = null;
+  let refreshTimer = null;
+
   function make() {
     el = document.createElement('div');
-    el.className = 'ksl';
-    el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<b></b><em></em><div class="ksl-t"><i class="ksl-f"></i><i class="ksl-h"></i></div>';
+    el.className = 'kpn';
+    el.innerHTML = '<button type="button" class="kpn-rec" aria-pressed="false"><i>●</i> REC</button><div class="kpn-row"></div>';
     document.body.appendChild(el);
-    lab = el.querySelector('b'); val = el.querySelector('em');
-    fill = el.querySelector('.ksl-f'); thumb = el.querySelector('.ksl-h');
+    row = el.querySelector('.kpn-row');
+    recBtn = el.querySelector('.kpn-rec');
+    // Rappel du REC principal : même action, même état allumé
+    recBtn.addEventListener('click', () => {
+      const main = document.getElementById('autoRecBtn');
+      if (main) main.click();
+      syncRec();
+      touch();
+    });
   }
+  function syncRec() {
+    if (!recBtn) return;
+    const rec = document.getElementById('autoRecBtn');
+    const dub = document.getElementById('autoDubBtn');
+    const on = !!((rec && rec.classList.contains('lit')) || (dub && dub.classList.contains('lit')));
+    recBtn.classList.toggle('lit', on);
+    recBtn.setAttribute('aria-pressed', String(on));
+  }
+  function refresh() {
+    if (!open) return;
+    shown.forEach((param) => {
+      const api = knobApi[param];
+      const box = row.querySelector(`[data-kp="${param}"]`);
+      if (!api || !box) return;
+      const p = Math.max(0, Math.min(1, api.getNorm())) * 100;
+      box.querySelector('.ksl-f').style.height = p + '%';
+      box.querySelector('.ksl-h').style.bottom = p + '%';
+      box.querySelector('em').textContent = api.text();
+    });
+    syncRec();
+  }
+  function close() {
+    open = false;
+    clearInterval(refreshTimer);
+    if (el) el.classList.remove('on');
+  }
+  /** Relance le compte à rebours de 2 secondes */
+  function touch() {
+    clearTimeout(hideTimer);
+    if (holds <= 0) hideTimer = setTimeout(close, HIDE_MS);
+  }
+  const range = () => Math.max(200, window.innerHeight - 170);
+
+  /** Ouvre le panneau pour la rangée du potard touché */
+  function show(wrap) {
+    if (!el) make();
+    // Les potards de la même rangée : même conteneur, même hauteur à l'écran
+    const top = wrap.getBoundingClientRect().top;
+    let mates = Array.from(wrap.parentElement.querySelectorAll(':scope > .knob-wrap'))
+      .filter((w) => Math.abs(w.getBoundingClientRect().top - top) < 12);
+    const max = Math.max(1, Math.floor((window.innerWidth - 12) / 84));
+    if (mates.length > max) {
+      const i = mates.indexOf(wrap);
+      const start = Math.max(0, Math.min(mates.length - max, i - Math.floor(max / 2)));
+      mates = mates.slice(start, start + max);
+    }
+    const params = mates.map((w) => w.dataset.param);
+    if (!open || params.join() !== shown.join()) {
+      shown = params;
+      row.innerHTML = params.map((param) => `<div class="kps" data-kp="${param}"><b>${knobApi[param].label}</b><em></em><div class="ksl-t"><i class="ksl-f"></i><i class="ksl-h"></i></div></div>`).join('');
+      const first = mates[0].getBoundingClientRect();
+      const last = mates[mates.length - 1].getBoundingClientRect();
+      const width = params.length * 84 - 8;
+      const center = (first.left + last.right) / 2;
+      row.style.left = Math.max(6, Math.min(window.innerWidth - width - 6, center - width / 2)) + 'px';
+      el.style.setProperty('--oy', (top + first.height / 2) + 'px');
+    }
+    row.querySelectorAll('.kps').forEach((box) => box.classList.toggle('cur', box.dataset.kp === wrap.dataset.param));
+    open = true;
+    el.classList.add('on');
+    clearInterval(refreshTimer);
+    refreshTimer = setInterval(refresh, 120); // suit aussi l'automation et le MIDI
+    refresh();
+  }
+
+  // Les curseurs du panneau se règlent directement au doigt
+  document.addEventListener('pointerdown', (e) => {
+    const box = e.target.closest ? e.target.closest('.kps') : null;
+    if (!box || !open) return;
+    const api = knobApi[box.dataset.kp];
+    if (!api) return;
+    e.preventDefault();
+    engine.ensureAudio();
+    row.querySelectorAll('.kps').forEach((x) => x.classList.toggle('cur', x === box));
+    const id = e.pointerId;
+    const startY = e.clientY;
+    const startNorm = api.getNorm();
+    try { box.setPointerCapture(id); } catch (err) { /* sans importance */ }
+    holds++;
+    clearTimeout(hideTimer);
+    const move = (ev) => {
+      if (ev.pointerId !== id) return;
+      api.applyNorm(startNorm + (startY - ev.clientY) / range());
+      refresh();
+    };
+    const up = (ev) => {
+      if (ev.pointerId !== id) return;
+      box.removeEventListener('pointermove', move);
+      box.removeEventListener('pointerup', up);
+      box.removeEventListener('pointercancel', up);
+      holds = Math.max(0, holds - 1);
+      touch();
+    };
+    box.addEventListener('pointermove', move);
+    box.addEventListener('pointerup', up);
+    box.addEventListener('pointercancel', up);
+  });
+
   return {
-    get on() { return on; },
-    // Course du doigt pour parcourir toute la plage : la hauteur de la piste
-    get range() { return Math.max(200, window.innerHeight - 110); },
-    show(anchor, label) {
-      if (!el) make();
-      const r = anchor.getBoundingClientRect();
-      const w = 76;
-      el.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
-      el.style.setProperty('--oy', (r.top + r.height / 2) + 'px');
-      lab.textContent = label;
-      on = true;
-      el.classList.add('on');
-    },
-    set(norm, text) {
-      if (!on) return;
-      const p = Math.max(0, Math.min(1, norm)) * 100;
-      fill.style.height = p + '%';
-      thumb.style.bottom = p + '%';
-      val.textContent = text;
-    },
-    hide() { on = false; if (el) el.classList.remove('on'); }
+    get on() { return open; },
+    get range() { return range(); },
+    show,
+    refresh,
+    hold() { holds++; clearTimeout(hideTimer); },
+    release() { holds = Math.max(0, holds - 1); touch(); }
   };
 })();
 
@@ -726,11 +826,19 @@ document.querySelectorAll('.knob-wrap').forEach((wrap) => {
     if (isExp) return Math.log(currentVal / min) / Math.log(max / min);
     return (currentVal - min) / (max - min);
   };
+  knobApi[param] = {
+    wrap,
+    getNorm: getCurrentNorm,
+    applyNorm,
+    label: wrap.querySelector('.knob-label').textContent,
+    text: () => wrap.querySelector('.knob-value').textContent
+  };
 
   // Glisser vers le haut ou le bas (souris, doigt, stylet)
   let dragId = null;
   let startY = 0;
   let startNorm = 0;
+  let touchDrag = false;
 
   body.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -741,22 +849,20 @@ document.querySelectorAll('.knob-wrap').forEach((wrap) => {
     startY = e.clientY;
     startNorm = getCurrentNorm();
     try { body.setPointerCapture(e.pointerId); } catch (err) { /* sans importance */ }
-    if (e.pointerType !== 'mouse') {
-      knobSlider.show(body, wrap.querySelector('.knob-label').textContent);
-      knobSlider.set(startNorm, wrap.querySelector('.knob-value').textContent);
-    }
+    touchDrag = e.pointerType !== 'mouse';
+    if (touchDrag) { knobSlider.show(wrap); knobSlider.hold(); }
   });
 
   body.addEventListener('pointermove', (e) => {
     if (e.pointerId !== dragId) return;
-    applyNorm(startNorm + (startY - e.clientY) / (knobSlider.on ? knobSlider.range : 130));
-    knobSlider.set(getCurrentNorm(), wrap.querySelector('.knob-value').textContent);
+    applyNorm(startNorm + (startY - e.clientY) / (touchDrag ? knobSlider.range : 130));
+    if (touchDrag) knobSlider.refresh();
   });
 
   const endDrag = (e) => {
     if (e.pointerId !== dragId) return;
     dragId = null;
-    knobSlider.hide();
+    if (touchDrag) { touchDrag = false; knobSlider.release(); }
   };
   body.addEventListener('pointerup', endDrag);
   body.addEventListener('pointercancel', endDrag);

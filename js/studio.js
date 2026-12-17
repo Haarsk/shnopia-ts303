@@ -945,6 +945,15 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.11",
+      "17 décembre 2026",
+      [
+        "Sur téléphone, toucher un potard ouvre un panneau de grands curseurs : un par potard de la même rangée, tous réglables au doigt.",
+        "Le panneau reste affiché 2 secondes après le dernier geste, puis se replie.",
+        "Un rappel du bouton REC apparaît en haut à gauche du panneau ; il s'allume comme le REC principal."
+      ]
+    ],
+    [
       "2.10",
       "17 décembre 2026",
       [

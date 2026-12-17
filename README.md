@@ -67,7 +67,7 @@ Avec Ableton : glisse le `.wav` exporté sur une piste audio (boucle calée au t
 
 ## Sur téléphone
 
-Un potard touché se déplie en grand curseur vertical sur toute la hauteur de l'écran, pour régler finement. Il se replie en rond dès qu'on lâche.
+Toucher un potard ouvre un panneau de grands curseurs verticaux, sur toute la hauteur de l'écran : un par potard de la même rangée, tous réglables au doigt. Le panneau reste 2 secondes après le dernier geste, puis se replie. En haut à gauche, un rappel du bouton REC s'allume comme le REC principal.
 L'écran affiche le pas, la note et la mesure en grand, le tempo en petit, et une LED de réception MIDI avec le canal du dernier message.
 
 ## Arpégiateur
