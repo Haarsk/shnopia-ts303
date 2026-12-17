@@ -986,6 +986,15 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.19",
+      "17 décembre 2026",
+      [
+        "Séquenceur plus clair pour débuter : une légende, un aperçu de la mélodie sur les 16 pas, des pas numérotés et regroupés par temps.",
+        "Les boutons disent ce qu'ils font (♪ JOUE ou MUET, ACCENT, SLIDE ↗), l'octave se choisit entre GRAVE, MOYEN et AIGU, et un pas muet est grisé.",
+        "Clavier plus grand, touches noires nommées, et consigne en deux étapes : touche un pas, puis une note."
+      ]
+    ],
+    [
       "2.18",
       "17 décembre 2026",
       [

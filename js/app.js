@@ -1072,9 +1072,11 @@ delayBypassBtn.addEventListener('click', () => {
 const stepCells = [];
 
 function selectStep(idx) {
-  if (stepCells[selectedStepIndex]) stepCells[selectedStepIndex].cell.classList.remove('is-selected');
+  const old = stepCells[selectedStepIndex];
+  if (old) { old.cell.classList.remove('is-selected'); if (old.col) old.col.classList.remove('is-selected'); }
   selectedStepIndex = idx;
-  if (stepCells[idx]) stepCells[idx].cell.classList.add('is-selected');
+  const cur = stepCells[idx];
+  if (cur) { cur.cell.classList.add('is-selected'); if (cur.col) cur.col.classList.add('is-selected'); }
 }
 
 function updateStepCell(idx) {
@@ -1087,6 +1089,18 @@ function updateStepCell(idx) {
   ui.gateBtn.classList.toggle('on-gate', step.gate);
   ui.accBtn.classList.toggle('on-acc', step.accent);
   ui.slideBtn.classList.toggle('on-slide', step.slide);
+  // Lisible d'un coup d'œil : un pas muet est grisé, les boutons disent ce qu'ils font
+  ui.cell.classList.toggle('muted', !step.gate);
+  ui.gateBtn.textContent = step.gate ? '♪ JOUE' : 'MUET';
+  // Aperçu de la mélodie : un point par pas, placé selon la hauteur de la note
+  if (ui.dot) {
+    const height = Math.max(0, Math.min(35, step.note + (step.octave + 1) * 12));
+    ui.dot.style.bottom = `${4 + (height / 35) * 78}%`;
+    ui.col.classList.toggle('off', !step.gate);
+    ui.col.classList.toggle('acc', step.gate && step.accent);
+    ui.col.classList.toggle('slide', step.gate && step.slide);
+    ui.col.title = step.gate ? `Pas ${idx + 1} : ${NOTE_NAMES[step.note]}${2 + step.octave}${step.accent ? ', accent' : ''}${step.slide ? ', slide' : ''}` : `Pas ${idx + 1} : muet`;
+  }
   ui.gateBtn.setAttribute('aria-pressed', String(step.gate));
   ui.accBtn.setAttribute('aria-pressed', String(step.accent));
   ui.slideBtn.setAttribute('aria-pressed', String(step.slide));
@@ -1095,6 +1109,8 @@ function updateStepCell(idx) {
 function buildSequencerGrid() {
   stepGrid.innerHTML = '';
   stepCells.length = 0;
+  const roll = document.getElementById('stepRoll');
+  if (roll) roll.innerHTML = '';
   for (let idx = 0; idx < 16; idx++) {
     const cell = document.createElement('div');
     cell.className = 'step-cell';
@@ -1104,8 +1120,17 @@ function buildSequencerGrid() {
     const topRow = document.createElement('div');
     topRow.className = 'w-full flex items-center justify-between px-0.5 cursor-pointer';
     const num = document.createElement('span');
-    num.className = 'font-mono text-[9px] font-extrabold text-neutral-800';
-    num.textContent = String(idx + 1).padStart(2, '0');
+    num.className = 'step-num';
+    num.textContent = String(idx + 1);
+    // Les pas vont par 4 : un temps. Le premier de chaque temps porte son numéro.
+    cell.classList.toggle('beat-alt', Math.floor(idx / 4) % 2 === 1);
+    if (idx % 4 === 0) {
+      cell.classList.add('beat-start');
+      const tag = document.createElement('span');
+      tag.className = 'step-beat';
+      tag.textContent = `TEMPS ${idx / 4 + 1}`;
+      num.appendChild(tag);
+    }
     const led = document.createElement('span');
     led.className = 'led';
     led.id = `stepLed-${idx}`;
@@ -1135,7 +1160,7 @@ function buildSequencerGrid() {
     [-1, 0, 1].forEach((oct) => {
       const opt = document.createElement('option');
       opt.value = oct;
-      opt.textContent = oct === -1 ? 'OCT -1' : oct === 0 ? 'OCT 0' : 'OCT +1';
+      opt.textContent = oct === -1 ? '▼ GRAVE' : oct === 0 ? '● MOYEN' : '▲ AIGU';
       octSel.appendChild(opt);
     });
     octSel.addEventListener('change', () => {
@@ -1158,16 +1183,36 @@ function buildSequencerGrid() {
       });
       return btn;
     };
-    const gateBtn = makeFlag('GATE', 'gate');
-    const accBtn = makeFlag('ACC', 'accent');
-    const slideBtn = makeFlag('SLIDE', 'slide');
+    const gateBtn = makeFlag('♪ JOUE', 'gate');
+    const accBtn = makeFlag('ACCENT', 'accent');
+    const slideBtn = makeFlag('SLIDE ↗', 'slide');
+    gateBtn.title = 'La note de ce pas sonne, ou reste muette';
+    accBtn.title = 'Accent : la note est jouée plus fort';
+    slideBtn.title = 'Slide : la note glisse vers la suivante, sans coupure';
+    gateBtn.setAttribute('aria-label', `Pas ${idx + 1} : joué ou muet`);
+    accBtn.setAttribute('aria-label', `Pas ${idx + 1} : accent`);
+    slideBtn.setAttribute('aria-label', `Pas ${idx + 1} : slide`);
 
     // Un clic n'importe où sur la case la sélectionne
     cell.addEventListener('click', () => selectStep(idx));
 
     cell.append(topRow, noteSel, octSel, gateBtn, accBtn, slideBtn);
     stepGrid.appendChild(cell);
-    stepCells.push({ cell, led, noteSel, octSel, gateBtn, accBtn, slideBtn });
+
+    // Colonne correspondante dans l'aperçu de la mélodie
+    let col = null;
+    let dot = null;
+    if (roll) {
+      col = document.createElement('button');
+      col.type = 'button';
+      col.className = `roll-col${idx % 4 === 0 ? ' beat-start' : ''}`;
+      col.setAttribute('aria-label', `Sélectionner le pas ${idx + 1}`);
+      dot = document.createElement('i');
+      col.appendChild(dot);
+      col.addEventListener('click', () => selectStep(idx));
+      roll.appendChild(col);
+    }
+    stepCells.push({ cell, led, noteSel, octSel, gateBtn, accBtn, slideBtn, col, dot });
   }
 }
 
@@ -1180,9 +1225,11 @@ function renderSequencerGrid() {
 
 function setPlayingStep(idx) {
   if (idx === playingStepIndex) return;
-  if (stepCells[playingStepIndex]) stepCells[playingStepIndex].cell.classList.remove('is-playing');
+  const was = stepCells[playingStepIndex];
+  if (was) { was.cell.classList.remove('is-playing'); if (was.col) was.col.classList.remove('is-playing'); }
   playingStepIndex = idx;
-  if (stepCells[idx]) stepCells[idx].cell.classList.add('is-playing');
+  const now = stepCells[idx];
+  if (now) { now.cell.classList.add('is-playing'); if (now.col) now.col.classList.add('is-playing'); }
 }
 
 /** Durée d'un pas, swing compris (les pas pairs s'allongent, les impairs raccourcissent) */

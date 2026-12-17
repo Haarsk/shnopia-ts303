@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=30" />
-  <link rel="stylesheet" href="css/tailwind.css?v=30" />
+  <link rel="stylesheet" href="css/style.css?v=31" />
+  <link rel="stylesheet" href="css/tailwind.css?v=31" />
 </head>
 <body>
 
@@ -153,7 +153,7 @@
       <!-- Tempo & Swing Bar -->
       <div class="flex items-center justify-around gap-3 bg-black/10 rounded-lg p-2 mb-2.5 border border-black/15">
         <div class="flex items-center gap-2 flex-1 max-w-[230px]">
-          <span class="text-[9px] font-extrabold tracking-wider">TEMPO</span>
+          <span class="text-[9px] font-extrabold tracking-wider" title="Vitesse, en battements par minute">TEMPO</span>
           <input id="tempoSlider" type="range" aria-label="Tempo en BPM" min="60" max="200" value="132" class="w-full accent-amber-600 cursor-pointer" />
           <span id="tempoReadout" class="knob-value min-w-[46px] text-center">132</span>
         </div>
@@ -164,14 +164,27 @@
         </div>
       </div>
 
+      <!-- Mode d'emploi en une ligne, puis aperçu de la mélodie -->
+      <div class="seq-legend" aria-label="Légende du séquenceur">
+        <span><b class="lg lg-gate">♪ JOUE</b> la note sonne</span>
+        <span><b class="lg lg-acc">ACCENT</b> plus fort</span>
+        <span><b class="lg lg-slide">SLIDE ↗</b> glisse vers la suivante</span>
+        <span><b class="lg lg-sel"></b> pas sélectionné</span>
+        <span><b class="lg lg-play"></b> pas en cours</span>
+      </div>
+      <div class="roll-wrap">
+        <span class="roll-cap">MÉLODIE · 16 PAS = 1 MESURE (4 TEMPS)</span>
+        <div id="stepRoll" class="step-roll"></div>
+      </div>
+
       <!-- 16-Step Matrix (4x4 on Mobile, 8x2 or 16x1 on PC) -->
       <div id="stepGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5"></div>
 
       <!-- Live Audition & Step Note Entry Mini-Keyboard -->
       <div class="mt-2.5 pt-2 border-t border-black/15">
         <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[9px] font-extrabold tracking-wider uppercase text-neutral-800">LIVE KEYBOARD &amp; STEP ENTRY</span>
-          <span id="kbdHint" class="text-[9px] font-mono text-neutral-700">CLIQUE UN PAS PUIS UNE TOUCHE</span>
+          <span class="kbd-title">CLAVIER · ÉCRIS LES NOTES ICI</span>
+          <span id="kbdHint" class="kbd-hint">① TOUCHE UN PAS  ② TOUCHE UNE NOTE</span>
         </div>
         <div class="relative flex w-full select-none" id="miniKeyboard">
           <!-- White keys (C to C) -->
@@ -185,11 +198,11 @@
           <div class="piano-key-white" data-semi="12">C+</div>
 
           <!-- Black keys positioned accurately -->
-          <div class="piano-key-black" style="left: 9.2%;" data-semi="1"></div>
-          <div class="piano-key-black" style="left: 21.8%;" data-semi="3"></div>
-          <div class="piano-key-black" style="left: 46.8%;" data-semi="6"></div>
-          <div class="piano-key-black" style="left: 59.3%;" data-semi="8"></div>
-          <div class="piano-key-black" style="left: 71.8%;" data-semi="10"></div>
+          <div class="piano-key-black" style="left: 9.2%;" data-semi="1">C#</div>
+          <div class="piano-key-black" style="left: 21.8%;" data-semi="3">D#</div>
+          <div class="piano-key-black" style="left: 46.8%;" data-semi="6">F#</div>
+          <div class="piano-key-black" style="left: 59.3%;" data-semi="8">G#</div>
+          <div class="piano-key-black" style="left: 71.8%;" data-semi="10">A#</div>
         </div>
       </div>
     </section>
@@ -397,15 +410,15 @@
 
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
-  <script src="js/presets.js?v=30"></script>
+  <script src="js/presets.js?v=31"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=30"></script>
-  <script src="js/motion-presets.js?v=30"></script>
-  <script src="js/preset-factory.js?v=30"></script>
-  <script src="js/help.js?v=30"></script>
-  <script src="js/studio.js?v=30"></script>
+  <script src="js/app.js?v=31"></script>
+  <script src="js/motion-presets.js?v=31"></script>
+  <script src="js/preset-factory.js?v=31"></script>
+  <script src="js/help.js?v=31"></script>
+  <script src="js/studio.js?v=31"></script>
 </body>
 </html>
