@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=9" />
-  <link rel="stylesheet" href="css/tailwind.css?v=9" />
+  <link rel="stylesheet" href="css/style.css?v=10" />
+  <link rel="stylesheet" href="css/tailwind.css?v=10" />
 </head>
 <body>
 
@@ -33,11 +33,12 @@
       </div>
 
       <!-- RIGHT CONTROLS: LAYOUT MODE SWITCH & SCREW -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 head-btns">
         <button id="midiBtn" class="hw-btn hw-btn-dark flex items-center gap-1.5 text-[10px]" title="Brancher un clavier MIDI (Arturia ou autre)">
           <span class="led" id="midiLed"></span>
           <span id="midiLabel">MIDI</span>
         </button>
+        <button id="kbdBtn" class="hw-btn hw-btn-dark text-[10px]" title="Voir le clavier choisi et ce que commande chacun de ses boutons">CLAVIER</button>
         <button id="layoutToggleBtn" class="hw-btn hw-btn-dark flex items-center gap-1.5 text-[10px]" title="Basculer entre le format mobile compact et le rack studio large">
           <span class="led on-amber" id="layoutLed"></span>
           <span id="layoutLabel">MODE: TÉL</span>
@@ -358,10 +359,11 @@
 
   </main>
 
-  <script src="js/presets.js?v=9"></script>
+  <script src="js/presets.js?v=10"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
+  <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
 
-  <script src="js/app.js?v=9"></script>
-  <script src="js/studio.js?v=9"></script>
+  <script src="js/app.js?v=10"></script>
+  <script src="js/studio.js?v=10"></script>
 </body>
 </html>

@@ -279,14 +279,16 @@
   const KEYLAB_FADERS = [73, 75, 79, 72, 80, 81, 82, 83, 85];
   const MODELS = [
     { id: 'minilab3', name: 'Arturia MiniLab 3', match: /minilab\s*-?\s*3/i,
-      controls: [...seq('Potard', 1, [74, 71, 76, 77, 93, 18, 19, 16]), ...seq('Fader', 1, [82, 83, 85, 17])], master: 17 },
+      controls: [...seq('Potard', 1, [74, 71, 76, 77, 93, 18, 19, 16]), ...seq('Fader', 1, [82, 83, 85, 17])], master: 17,
+      perRow: 4, pads: 8, keys: 25 },
     { id: 'minilabmk2', name: 'Arturia MiniLab mkII', match: /minilab/i,
-      controls: [...seq('Potard', 2, [74, 71, 76, 77, 93, 73, 75]), ...seq('Potard', 10, [18, 19, 16, 17, 91, 79, 72])], master: 72 },
+      controls: [...seq('Potard', 2, [74, 71, 76, 77, 93, 73, 75]), ...seq('Potard', 10, [18, 19, 16, 17, 91, 79, 72])], master: 72,
+      perRow: 8, reserved: [1, 9], pads: 8, keys: 25 },
     { id: 'keylabess', name: 'Arturia KeyLab Essential (mk1 / mk3)', match: /essential/i,
-      controls: [...seq('Potard', 1, KEYLAB_KNOBS), ...seq('Fader', 1, KEYLAB_FADERS)], master: 85 },
+      controls: [...seq('Potard', 1, KEYLAB_KNOBS), ...seq('Fader', 1, KEYLAB_FADERS)], master: 85, perRow: 9, pads: 8, keys: 49 },
     { id: 'keylab', name: 'Arturia KeyLab / KeyLab mkII', match: /keylab/i,
-      controls: [...seq('Potard', 1, KEYLAB_KNOBS), ...seq('Fader', 1, KEYLAB_FADERS)], master: 85 },
-    { id: 'other', name: 'Autre clavier (touches seules ou à apprendre)', match: null, controls: [], master: null }
+      controls: [...seq('Potard', 1, KEYLAB_KNOBS), ...seq('Fader', 1, KEYLAB_FADERS)], master: 85, perRow: 9, pads: 16, keys: 49 },
+    { id: 'other', name: 'Autre clavier (touches seules ou à apprendre)', match: null, controls: [], master: null, perRow: 8, pads: 0, keys: 37 }
   ];
   MODELS.forEach((m) => m.controls.push(WHEEL));
   const PARAM_ORDER = ['cutoff', 'resonance', 'envMod', 'decay', 'accent', 'glide', 'drive', 'driveMix',
@@ -402,6 +404,7 @@
       for (const param in m) {
         if (m[param] === d1 && knobs[param]) knobs[param].applyNorm(d2 / 127);
       }
+      hitControl(d1);
     } else if (type === 0xe0) {
       pitchBend((d2 << 7) | d1);
     }
@@ -478,7 +481,8 @@
     dialog.innerHTML = `
       <div class="midi-head">
         <h2 id="midiTitle">CLAVIER MIDI</h2>
-        <button class="hw-btn hw-btn-dark" data-close>FERMER</button>
+        <span class="midi-head-btns"><button class="hw-btn hw-btn-accent" data-keyboard>VOIR LE CLAVIER</button>
+        <button class="hw-btn hw-btn-dark" data-close>FERMER</button></span>
       </div>
       <p class="midi-status">${portNames.length
         ? `Branché : <b>${portNames.map(esc).join('</b>, <b>')}</b>`
@@ -505,6 +509,7 @@
   dialog.addEventListener('click', (e) => {
     const t = e.target;
     if (t === dialog || t.dataset.close !== undefined) { learn = null; dialog.close(); return; }
+    if (t.dataset.keyboard !== undefined) { learn = null; dialog.close(); openKeyboard(); return; }
     if (t.dataset.learn) {
       learn = learn && learn.key === t.dataset.learn ? null : { kind: 'param', key: t.dataset.learn };
     } else if (t.dataset.learnAction) {
@@ -546,6 +551,84 @@
     if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
     midiBtn.setAttribute('aria-expanded', 'true');
   }
+
+  /* ----- Bandeau : dessin du clavier choisi, avec ce que commande chaque bouton ----- */
+  const kbdBtn = $('kbdBtn');
+  const kbdDialog = $('kbdDialog');
+
+  function renderKeyboard() {
+    const mod = model();
+    const m = map();
+    const paramFor = (cc) => { for (const p in m) if (m[p] === cc) return knobLabel(p); return '—'; };
+    const knobCtl = mod.controls.filter((c) => c.label.startsWith('Potard'));
+    const faderCtl = mod.controls.filter((c) => c.label.startsWith('Fader'));
+    const learned = Object.keys(m).map((p) => m[p]).filter((cc) => !mod.controls.some((c) => c.cc === cc));
+
+    // Potards rangés comme sur le clavier (les emplacements réservés par Arturia sont grisés)
+    const slots = [];
+    knobCtl.forEach((c) => { slots[parseInt(c.label.split(' ')[1], 10)] = c; });
+    (mod.reserved || []).forEach((n) => { slots[n] = null; });
+    let knobHtml = '';
+    for (let n = 1; n < slots.length; n++) {
+      const c = slots[n];
+      if (c === undefined) continue;
+      knobHtml += c
+        ? `<div class="kb-ctl" data-cc="${c.cc}"><i class="kb-knob"></i><b>${esc(paramFor(c.cc))}</b><small>P${n} · CC ${c.cc}</small></div>`
+        : `<div class="kb-ctl off"><i class="kb-knob"></i><b>réservé</b><small>P${n}</small></div>`;
+    }
+    const faderHtml = faderCtl.map((c) =>
+      `<div class="kb-ctl" data-cc="${c.cc}"><i class="kb-fader"></i><b>${esc(paramFor(c.cc))}</b><small>F${c.label.split(' ')[1]} · CC ${c.cc}</small></div>`).join('');
+    const padActions = ACTIONS.filter((a) => cfg.actions[a[0]]);
+    const padHtml = Array.from({ length: mod.pads }, (_, i) => `<i class="kb-pad">${i + 1}</i>`).join('');
+    const actionHtml = padActions.length
+      ? padActions.map((a) => `<span><b>${a[1]}</b> ${describeKey(cfg.actions[a[0]])}</span>`).join('')
+      : '<span>Aucun pad relié. Panneau MIDI → APPRENDRE.</span>';
+    let keysHtml = '';
+    for (let k = 0; k < mod.keys; k++) keysHtml += `<i class="${[1, 3, 6, 8, 10].includes(k % 12) ? 'kb-black' : 'kb-white'}"></i>`;
+
+    kbdDialog.innerHTML = `
+      <div class="midi-head">
+        <h2 id="kbdTitle">${esc(mod.name)}</h2>
+        <span class="midi-head-btns"><button class="hw-btn" data-panel>CORRESPONDANCES</button>
+        <button class="hw-btn hw-btn-dark" data-close>FERMER</button></span>
+      </div>
+      <div class="kb-scroll"><div class="kb-body">
+        <div class="kb-top">
+          <section class="kb-sec"><h3>MOLETTES</h3><div class="kb-row">
+            <div class="kb-ctl"><i class="kb-strip"></i><b>PITCH ± 2</b><small>Pitch bend</small></div>
+            <div class="kb-ctl" data-cc="1"><i class="kb-strip"></i><b>${esc(paramFor(1))}</b><small>Mod · CC 1</small></div>
+          </div></section>
+          ${mod.pads ? `<section class="kb-sec"><h3>PADS</h3><div class="kb-pads" style="--cols:${Math.min(8, mod.pads)}">${padHtml}</div><div class="kb-actions">${actionHtml}</div></section>` : ''}
+          ${knobHtml ? `<section class="kb-sec"><h3>POTARDS</h3><div class="kb-knobs" style="--cols:${mod.perRow}">${knobHtml}</div></section>` : ''}
+          ${faderHtml ? `<section class="kb-sec"><h3>FADERS</h3><div class="kb-row">${faderHtml}</div></section>` : ''}
+          ${learned.length ? `<section class="kb-sec"><h3>APPRIS</h3><div class="kb-row">${learned.map((cc) =>
+            `<div class="kb-ctl" data-cc="${cc}"><i class="kb-knob"></i><b>${esc(paramFor(cc))}</b><small>CC ${cc}</small></div>`).join('')}</div></section>` : ''}
+        </div>
+        <div class="kb-keys">${keysHtml}</div>
+        <p class="midi-note">Touches : jouent la basse · notes liées = slide · frappe forte = accent. Un bouton que tu bouges s'allume ici.</p>
+      </div></div>`;
+  }
+
+  function hitControl(cc) {
+    if (!kbdDialog.open) return;
+    kbdDialog.querySelectorAll(`[data-cc="${cc}"]`).forEach((el) => {
+      el.classList.add('hit');
+      clearTimeout(el.hitTimer);
+      el.hitTimer = setTimeout(() => el.classList.remove('hit'), 250);
+    });
+  }
+
+  function openKeyboard() {
+    if (!cfg.model) cfg.model = (detectModels()[0] || MODELS[MODELS.length - 1]).id;
+    renderKeyboard();
+    if (typeof kbdDialog.showModal === 'function') kbdDialog.showModal(); else kbdDialog.setAttribute('open', '');
+  }
+  kbdBtn.addEventListener('click', openKeyboard);
+  kbdDialog.addEventListener('click', (e) => {
+    const t = e.target;
+    if (t === kbdDialog || t.dataset.close !== undefined) kbdDialog.close();
+    else if (t.dataset.panel !== undefined) { kbdDialog.close(); midiBtn.click(); }
+  });
 
   midiBtn.addEventListener('click', async () => {
     engine.ensureAudio(); // le clic débloque le son : les notes MIDI ne sont pas un « geste »
