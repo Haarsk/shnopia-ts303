@@ -986,6 +986,13 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.18",
+      "17 décembre 2026",
+      [
+        "Presets bien visibles : un panneau à part, avec un grand sélecteur, des flèches précédent et suivant, le numéro sur 300 et un bouton par style."
+      ]
+    ],
+    [
       "2.17",
       "17 décembre 2026",
       [
@@ -1328,6 +1335,8 @@
   /* ----- Presets animés (PAT 5 et suivants) : avec leurs mouvements de potards ----- */
   const presetSelectEl = $('presetSelect');
   const baseCount = presetSelectEl.options.length;
+  const presetCount = $('presetCount');
+  const presetFams = $('presetFams');
   let motionLoaded = false;
   // Les 20 presets animés, puis les presets d'usine par style (trance, techno...)
   const MOTION_ALL = MOTION_PRESETS.map((m) => Object.assign({ family: 'ANIMÉS' }, m)).concat(FACTORY_PRESETS);
@@ -1351,6 +1360,32 @@
     if (applyLoopState(m.state ? JSON.parse(JSON.stringify(m.state)) : m.make())) motionLoaded = true;
     if (wasPlaying) startTransport(); // repart du début, calé sur les mouvements
   };
+  /* Grand sélecteur : flèches précédent / suivant, compteur, raccourcis par style */
+  const famOf = () => { const o = presetSelectEl.selectedOptions[0]; return o && o.parentElement.label ? o.parentElement.label : ''; };
+  function refreshPresetBar() {
+    presetCount.textContent = `${presetSelectEl.selectedIndex + 1} / ${presetSelectEl.options.length}`;
+    presetFams.querySelectorAll('button').forEach((b) => b.classList.toggle('lit', b.dataset.fam === famOf()));
+  }
+  function gotoPreset(index) {
+    const n = presetSelectEl.options.length;
+    presetSelectEl.selectedIndex = ((index % n) + n) % n;
+    presetSelectEl.dispatchEvent(new Event('change'));
+  }
+  Array.from(presetSelectEl.querySelectorAll('optgroup')).forEach((grp) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ps-fam';
+    btn.dataset.fam = grp.label;
+    btn.textContent = grp.label === 'MES PRESETS' ? 'MES 4' : grp.label;
+    btn.title = `${grp.children.length} presets`;
+    btn.addEventListener('click', () => gotoPreset(grp.children[0].index));
+    presetFams.appendChild(btn);
+  });
+  $('presetPrev').addEventListener('click', () => gotoPreset(presetSelectEl.selectedIndex - 1));
+  $('presetNext').addEventListener('click', () => gotoPreset(presetSelectEl.selectedIndex + 1));
+  presetSelectEl.addEventListener('change', refreshPresetBar);
+  refreshPresetBar();
+
   // En revenant à un preset simple, on retire les mouvements du preset animé
   studioHooks.presetLoaded = () => {
     if (!motionLoaded) return;

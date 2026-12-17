@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=29" />
-  <link rel="stylesheet" href="css/tailwind.css?v=29" />
+  <link rel="stylesheet" href="css/style.css?v=30" />
+  <link rel="stylesheet" href="css/tailwind.css?v=30" />
 </head>
 <body>
 
@@ -84,6 +84,29 @@
       <div class="loop-line"><i id="loopLine"></i></div>
     </div>
 
+    <!-- PRESETS : grand sélecteur, bien visible -->
+    <section class="hw-module presets mb-2.5" aria-label="Presets">
+      <div class="module-header"><span>PRESETS</span><span class="tp-hint" id="presetCount">1 / 300</span></div>
+      <div class="ps-row">
+        <button id="presetPrev" class="ps-nav" aria-label="Preset précédent">◀</button>
+        <select id="presetSelect" class="ps-select" aria-label="Choisir un preset">
+          <optgroup label="MES PRESETS">
+            <option value="0">PAT 1: SHNOPIA ACID</option>
+            <option value="1">PAT 2: PHUTURE 303</option>
+            <option value="2">PAT 3: CARCALOTTE SQUELCH</option>
+            <option value="3">PAT 4: SUB HYPNO</option>
+          </optgroup>
+        </select>
+        <button id="presetNext" class="ps-nav" aria-label="Preset suivant">▶</button>
+      </div>
+      <div class="ps-fams" id="presetFams" role="group" aria-label="Styles de presets"></div>
+      <div class="ps-tools">
+        <button id="savePresetBtn" class="hw-btn hw-btn-accent" title="Mémoriser les pas, le son, le tempo et le swing dans le PAT affiché (PAT 1 à 4)">SAVE</button>
+        <button id="copyPresetsBtn" class="hw-btn hw-btn-dark" title="Copier les 4 presets pour les envoyer" hidden>COPIER LES 4</button>
+        <span class="ps-note">SAVE mémorise dans PAT 1 à 4</span>
+      </div>
+    </section>
+
     <!-- 00. TRANSPORT : gros boutons lumineux, comme sur une vraie machine -->
     <section class="hw-module transport mb-2.5" aria-label="Transport">
       <div class="module-header"><span>00 // TRANSPORT</span><span class="tp-hint" id="tpHint">PRÊT</span></div>
@@ -123,14 +146,6 @@
         <div class="flex items-center gap-1.5 flex-wrap">
           <button id="acidGenBtn" class="hw-btn gen-btn" title="Générer une ligne de basse Acid aléatoire">⚡ GENERATE ACID LEAD THEME</button>
           <button id="arpBtn" class="hw-btn hw-btn-dark" aria-pressed="false" title="Arpégiateur : le séquenceur garde son rythme et joue les notes du clavier">ARP</button>
-          <select id="presetSelect" class="hw-select !w-auto px-2 py-1 text-[10px]" aria-label="Motifs Acid prédéfinis">
-            <option value="0">PAT 1: SHNOPIA ACID</option>
-            <option value="1">PAT 2: PHUTURE 303</option>
-            <option value="2">PAT 3: CARCALOTTE SQUELCH</option>
-            <option value="3">PAT 4: SUB HYPNO</option>
-          </select>
-          <button id="savePresetBtn" class="hw-btn hw-btn-accent" title="Mémoriser les pas, le son, le tempo et le swing dans le PAT affiché">SAVE</button>
-          <button id="copyPresetsBtn" class="hw-btn hw-btn-dark" title="Copier les 4 presets pour les envoyer" hidden>COPIER LES 4</button>
           <button id="clearPatBtn" class="hw-btn text-[9px] px-2">CLEAR</button>
         </div>
       </div>
@@ -382,15 +397,15 @@
 
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
-  <script src="js/presets.js?v=29"></script>
+  <script src="js/presets.js?v=30"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=29"></script>
-  <script src="js/motion-presets.js?v=29"></script>
-  <script src="js/preset-factory.js?v=29"></script>
-  <script src="js/help.js?v=29"></script>
-  <script src="js/studio.js?v=29"></script>
+  <script src="js/app.js?v=30"></script>
+  <script src="js/motion-presets.js?v=30"></script>
+  <script src="js/preset-factory.js?v=30"></script>
+  <script src="js/help.js?v=30"></script>
+  <script src="js/studio.js?v=30"></script>
 </body>
 </html>

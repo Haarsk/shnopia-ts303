@@ -99,6 +99,9 @@ Dans **PRÉFS** : le choix de la langue (français, anglais, espagnol, italien, 
 
 ## Presets
 
+Le panneau **PRESETS** est sous la bande de LED : un grand sélecteur, les flèches ◀ ▶ pour passer au preset précédent ou suivant, le numéro sur 300, et un bouton par style qui saute au premier preset de ce style.
+
+
 **SAVE** mémorise les 16 pas, tous les réglages du son, le tempo et le swing dans le PAT affiché, en remplaçant ce qu'il contenait.
 Les presets restent dans le navigateur de l'appareil utilisé. Ce qui n'est pas enregistré disparaît quand on change de PAT ou qu'on recharge la page.
 Quand les 4 PAT sont enregistrés, **COPIER LES 4** les met dans le presse-papiers.
