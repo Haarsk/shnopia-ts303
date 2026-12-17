@@ -74,6 +74,10 @@ L'écran affiche le pas, la note et la mesure en grand, le tempo en petit, et un
 
 Le bouton **ARP** transforme le séquenceur en arpégiateur : il garde son rythme (gate, accent, slide de chaque pas) et joue, en montant, les notes tenues au clavier MIDI ou allumées sur le clavier de l'écran. Sans note, il se tait. Les exports suivent l'arpège quand des touches sont allumées à l'écran ou tenues.
 
+## Notice et demandes
+
+Dans **PRÉFS** : le choix de la langue (français, anglais, espagnol, italien, allemand), le bouton **Notice** (mode d'emploi et dédicace) et le bouton **Yenkov would love to add**, qui ouvre un message à écrire. **Demander** ouvre l'appli mail avec le message prêt à envoyer.
+
 ## Presets
 
 **SAVE** mémorise les 16 pas, tous les réglages du son, le tempo et le swing dans le PAT affiché, en remplaçant ce qu'il contenait.
@@ -99,5 +103,6 @@ npm run build:css
 | `css/style.css` | Le look : style Yenkov (alu brossé, plaque gravée, jaune acide) |
 | `css/tailwind.css` | Mise en page, fichier généré |
 | `js/presets.js` | Les 4 presets par défaut |
+| `js/help.js` | Notice en 5 langues et demande par e-mail |
 | `js/studio.js` | Mesures, mouvements de potards, export, clavier MIDI |
 | `js/app.js` | Moteur audio (Web Audio), séquenceur et interface |

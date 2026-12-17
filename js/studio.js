@@ -877,7 +877,8 @@
       <h3>ENTRÉE MIDI</h3>
       ${access ? `<select id="prefIn" class="hw-select">${inOptions}</select>`
         : '<button class="hw-btn hw-btn-accent" data-midi>ACTIVER LE MIDI</button>'}
-      <p class="midi-note">${message ? esc(message) : engine.ctx ? `Moteur audio : ${engine.ctx.sampleRate} Hz` : 'Le moteur audio démarre au premier son.'}</p>`;
+      <p class="midi-note">${message ? esc(message) : engine.ctx ? `Moteur audio : ${engine.ctx.sampleRate} Hz` : 'Le moteur audio démarre au premier son.'}</p>
+      ${Help.block()}`;
   }
 
   $('prefsBtn').addEventListener('click', async () => {
@@ -943,6 +944,14 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+    [
+      "2.9",
+      "17 décembre 2026",
+      [
+        "Menu PRÉFS : bouton Notice, avec le mode d'emploi en 5 langues (français, anglais, espagnol, italien, allemand) et une dédicace à Yenkov.",
+        "Bouton « Yenkov would love to add », dans la langue choisie : un message à écrire, envoyé par e-mail avec le bouton Demander."
+      ]
+    ],
     [
       "2.8",
       "17 décembre 2026",
@@ -1062,6 +1071,7 @@
     ]
   ];
   const VERSION = CHANGELOG[0][0];
+  window.TS303_VERSION = VERSION;
   const newsBtn = $('newsBtn');
   newsBtn.textContent = `What's new in v${VERSION}`;
   const newsDialog = document.createElement('dialog');
