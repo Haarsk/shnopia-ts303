@@ -1279,3 +1279,16 @@ button.demo-badge { cursor: pointer; }
 .var-box.newset .var-btn { animation: varNewSet .5s ease-out; }
 @keyframes varNewSet { 0% { background: #ff4a36; color: #fff; transform: scale(1.15); } 100% { } }
 @media (max-width: 700px) { .gen-row { flex-direction: column; gap: 4px; } .gen-row .gen-btn { flex: none; width: 100%; min-height: 40px; font-size: 12px; padding: 8px 10px; } }
+/* v2.52 : la variation suivante, cadre en pointillés qui clignote et tourne dans le sens des aiguilles d'une montre */
+.var-btn { position: relative; }
+.var-btn.next { outline: none; }
+.var-btn.next::after { content: ''; position: absolute; inset: -4px; pointer-events: none; z-index: 2;
+  background:
+    linear-gradient(90deg, var(--yk-ac) 50%, transparent 0) repeat-x top / 8px 2px,
+    linear-gradient(90deg, var(--yk-ac) 50%, transparent 0) repeat-x bottom / 8px 2px,
+    linear-gradient(0deg, var(--yk-ac) 50%, transparent 0) repeat-y left / 2px 8px,
+    linear-gradient(0deg, var(--yk-ac) 50%, transparent 0) repeat-y right / 2px 8px;
+  animation: varAnts .5s linear infinite, varAntsBlink .9s ease-in-out infinite; }
+@keyframes varAnts { from { background-position: 0 0, 0 100%, 0 0, 100% 0; } to { background-position: 8px 0, -8px 100%, 0 -8px, 100% 8px; } }
+@keyframes varAntsBlink { 0%, 100% { opacity: 1; filter: drop-shadow(0 0 3px var(--yk-ac)); } 50% { opacity: .15; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .var-btn.next::after { animation: none; } }

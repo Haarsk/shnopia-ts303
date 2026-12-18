@@ -1326,6 +1326,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.52", "18 décembre 2026", [
+    "VARIATIONS : le cadre en pointillés de la prochaine variation clignote et tourne dans le sens des aiguilles d'une montre.",
+  ], ],
   [ "2.51", "18 décembre 2026", [
     "Nouveau bouton GENERATE NEW VARIATION SET à côté de GENERATE ACID LEAD THEME : il fabrique une nouvelle série de 8 variations (sauts d'octave, rythme décalé, double vitesse, roulements, slides, question / réponse…), tirées au hasard à partir de la mélodie du moment. Survoler un bouton de variation dit ce qu'il fait.",
   ], ],
