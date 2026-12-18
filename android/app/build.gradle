@@ -1,0 +1,73 @@
+plugins {
+    id 'com.android.application'
+}
+
+/* Shnopia TS303 pour Android : une « Trusted Web Activity » (TWA).
+   L'appli ouvre https://ucinegrip.com/musique/ts303/ en plein écran dans Chrome, sans barre d'adresse.
+   Le synthé lui-même reste celui du portail : chaque mise à jour du portail arrive dans l'appli sans repasser par Google Play.
+   Construite par GitHub Actions (.github/workflows/android.yml). */
+def twa = [
+    applicationId : 'com.ucinegrip.ts303',      // ne pourra plus JAMAIS changer une fois publiée
+    hostName      : 'ucinegrip.com',
+    launchUrl     : '/musique/ts303/?source=appli',
+    name          : 'Shnopia TS303',
+    launcherName  : 'TS303',
+    themeColor    : '#121417',
+    navColor      : '#121417',
+    backgroundColor: '#121417',
+]
+
+def signFile = System.getenv('TS303_KEYSTORE')
+
+android {
+    namespace 'com.ucinegrip.ts303'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId twa.applicationId
+        minSdk 23
+        targetSdk 36
+        // versionCode : à monter à CHAQUE envoi sur Google Play (le robot GitHub peut le donner).
+        versionCode Integer.parseInt(System.getenv('TS303_VERSION_CODE') ?: '1')
+        versionName System.getenv('TS303_VERSION_NAME') ?: '2.54'
+
+        resValue 'string', 'appName', twa.name
+        resValue 'string', 'launcherName', twa.launcherName
+        resValue 'string', 'hostName', twa.hostName
+        resValue 'string', 'launchUrl', "https://${twa.hostName}${twa.launchUrl}"
+        resValue 'string', 'providerAuthority', "${twa.applicationId}.fileprovider"
+        resValue 'string', 'asset_statements',
+            "[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://${twa.hostName}\"}}]"
+        resValue 'color', 'colorPrimary', twa.themeColor
+        resValue 'color', 'navigationColor', twa.navColor
+        resValue 'color', 'backgroundColor', twa.backgroundColor
+    }
+
+    signingConfigs {
+        if (signFile) {
+            upload {
+                storeFile file(signFile)
+                storePassword System.getenv('TS303_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('TS303_KEY_ALIAS') ?: 'upload'
+                keyPassword System.getenv('TS303_KEY_PASSWORD') ?: System.getenv('TS303_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (signFile) signingConfig signingConfigs.upload
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}

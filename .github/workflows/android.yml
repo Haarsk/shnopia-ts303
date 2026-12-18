@@ -1,0 +1,66 @@
+# Fabrique l'appli Android Shnopia TS303 (fichier .aab pour Google Play + .apk pour essayer sur un téléphone).
+# Se lance à chaque changement du dossier android/, ou à la main (onglet Actions > Android > Run workflow).
+# Signature : secrets du dépôt TS303_KEYSTORE_B64 (clé d'envoi en base64) et TS303_KEYSTORE_PASSWORD.
+# Sans ces secrets, l'appli est fabriquée sans signature (bonne pour vérifier, pas pour Google Play).
+name: Android
+
+on:
+  push:
+    paths: [ 'android/**', '.github/workflows/android.yml' ]
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "Numéro d'envoi Google Play (à monter de 1 à chaque envoi)"
+        required: false
+      version_name:
+        description: "Version affichée (ex. 2.54)"
+        required: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Clé de signature
+        env:
+          KS: ${{ secrets.TS303_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "TS303_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "Clé d'envoi trouvée : appli signée."
+          else
+            echo "::warning::Pas de clé (secret TS303_KEYSTORE_B64) : appli NON signée."
+          fi
+
+      - name: Fabriquer
+        working-directory: android
+        env:
+          TS303_KEYSTORE_PASSWORD: ${{ secrets.TS303_KEYSTORE_PASSWORD }}
+          TS303_VERSION_CODE: ${{ inputs.version_code || github.run_number }}
+          TS303_VERSION_NAME: ${{ inputs.version_name }}
+        run: gradle --no-daemon bundleRelease assembleRelease
+
+      - name: Empreinte SHA-256 (pour assetlinks.json)
+        if: env.TS303_KEYSTORE != ''
+        env:
+          TS303_KEYSTORE_PASSWORD: ${{ secrets.TS303_KEYSTORE_PASSWORD }}
+        run: keytool -list -v -keystore "$TS303_KEYSTORE" -storepass "$TS303_KEYSTORE_PASSWORD" | grep -E "SHA256|Alias"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shnopia-ts303-android
+          path: |
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
