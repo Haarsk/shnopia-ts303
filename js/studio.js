@@ -1327,6 +1327,15 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.47",
+      "18 décembre 2026",
+      [
+        "VARIATIONS : la variation qui joue s'allume en grand (rouge vif, lueur, bouton grossi). Avec LOOP VARIATION, la suivante est entourée en pointillés.",
+        "SYNC allumé par défaut chez tout le monde (même si tu l'avais éteint avant). Un preset choisi pendant la lecture part toujours sur le 1er temps de la mesure suivante, depuis son début : sa boucle, ses mouvements, les variations et les breaks de la boîte à rythme repartent de zéro, sans arrêter le son.",
+        "Une LED de tempo dans la barre VARIATIONS : verte sur chaque temps, rouge sur le 1, en même temps que le cadre MESURE.",
+      ],
+    ],
+    [
       "2.46",
       "18 décembre 2026",
       [
@@ -2004,8 +2013,9 @@
   (() => {
     const btn = $('presetSyncBtn');
     if (!btn) return;
-    const KEY = 'shnopia-ts303-sync';
-    let on = true; /* v2.42 : SYNC allumé par défaut ; éteint seulement si on l'a éteint soi-même */
+    /* v2.47 : nouvelle clé, SYNC repart allumé chez tout le monde ; éteint seulement si on l'éteint soi-même */
+    const KEY = 'shnopia-ts303-sync2';
+    let on = true;
     try { on = localStorage.getItem(KEY) !== '0'; } catch (err) { /* sans importance */ }
     let pending = null;
     const sel = presetSelectEl;
@@ -2020,7 +2030,12 @@
       if (pending === null) return;
       const idx = pending;
       pending = null;
-      if (synced) engine.loopStep = 0; /* la boucle repart de sa première mesure, calée sur les mouvements */
+      if (synced) {
+        engine.loopStep = 0; /* la boucle repart de sa première mesure, calée sur les mouvements */
+        /* v2.47 : comme un PLAY sur le 1 : variations et breaks de la boîte à rythme recomptent depuis cette mesure */
+        if (studioHooks.restartBars) studioHooks.restartBars();
+        if (window.Drums && Drums.restartBars) Drums.restartBars();
+      }
       applyPresetIndex(idx, synced);
       show();
     };
@@ -2178,8 +2193,11 @@
       /* 8 : acid nerveux, accents sur les contretemps et slide vers chaque temps */
       8: (b) => b.map((st, i) => Object.assign({}, st, { accent: st.gate && i % 4 === 2, slide: st.gate && i % 4 === 3 && b[(i + 1) % 16].gate }))
     };
+    /* v2.47 : avec LOOP VARIATION, la prochaine variation est signalée (contour en pointillés) */
+    const nextChain = () => (chainOn && !loop && !fill ? (Math.floor(barN / 4) % 8) + 1 : 0);
     const light = () => btns.forEach((b) => {
       const n = +b.dataset.variation;
+      b.classList.toggle('next', n === nextChain() && n !== nowOn && engine.isPlaying);
       b.classList.toggle('lit', n === fill);
       b.classList.toggle('loop', n === loop);
       b.classList.toggle('now', n === nowOn);
@@ -2195,6 +2213,7 @@
       setTimeout(() => { nowOn = n; light(); }, delay);
       return n ? MAKE[n](pattern) : null;
     };
+    studioHooks.restartBars = () => { barN = 0; };
     const prevStart = studioHooks.start;
     studioHooks.start = function () { barN = 0; engine.barPat = null; nowOn = 0; light(); if (prevStart) return prevStart.apply(this, arguments); };
     let lastBtn = 0;
@@ -2214,6 +2233,17 @@
       light();
     }));
     window.__varState = () => ({ fill, loop, barN, nowOn, chainOn });
+    /* v2.47 : LED de tempo dans la barre VARIATIONS, en même temps que le cadre MESURE */
+    const led = $('varLed');
+    const prevVisual = studioHooks.visual;
+    studioHooks.visual = function (item) {
+      if (prevVisual) prevVisual.apply(this, arguments);
+      if (led && item.loopPos % 4 === 0) {
+        led.classList.remove('beat', 'beat1');
+        void led.offsetWidth;
+        led.classList.add(item.loopPos % 16 === 0 ? 'beat1' : 'beat');
+      }
+    };
   })();
 
   /* -----------------------------------------------------------------------

@@ -586,6 +586,8 @@
   setInterval(() => { if (!engine.isPlaying && nowCol >= 0) stopVisual(); }, 300);
 
   window.Drums = {
+    /** v2.47 : SYNC, le preset part sur ce « 1 » : les breaks recomptent depuis cette mesure */
+    restartBars: () => { played = -1; },
     visual,
     stopVisual,
     /** Réglages complets, pour le lien de partage et le fichier */
