@@ -986,3 +986,18 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
 .ps-lab2 { margin-top: 12px; padding-top: 10px; border-top: 1px solid #2c3430; }
 .ps-lab2 em { color: var(--yk-ac); }
 .presets .ps-fams { margin-top: 0; }
+
+/* v2.28 : DEL et REC par section, potards sélectionnables */
+.module-header { flex-wrap: wrap; gap: 4px 8px; }
+.sec-auto { display: flex; gap: 6px; margin-right: auto; }
+.sec-auto[hidden] { display: none; }
+.sa-btn { --c: #ff4a36; display: flex; align-items: center; gap: 5px; min-height: 26px; padding: 2px 9px; border-radius: 6px; cursor: pointer; font: 800 10px Inter, Arial, sans-serif; letter-spacing: .08em; color: var(--c); background: linear-gradient(180deg, #2c3330, #191e1c); border: 1px solid #070908; border-bottom-width: 3px; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.sa-btn i { font-style: normal; font-size: 11px; line-height: 1; }
+.sa-btn:active { transform: translateY(1px); border-bottom-width: 2px; }
+.sa-btn:disabled { opacity: .4; cursor: default; }
+.sa-del { --c: #ff6a45; }
+.sa-rec.lit { color: var(--yk-dk); background: var(--c); border-color: #8a2318; box-shadow: 0 0 10px rgba(255,74,54,.7); animation: tpBlink 1s steps(2, jump-none) infinite; }
+@media (prefers-reduced-motion: reduce) { .sa-rec.lit { animation: none; } }
+.knob-wrap.has-auto .knob-body, .knob-wrap.has-auto .knob-label { cursor: pointer; }
+.knob-wrap.auto-sel .knob-dial-ring { box-shadow: 0 0 0 2px var(--yk-red), 0 0 0 5px var(--yk-ac), 0 0 12px rgba(216,255,46,.6); }
+.knob-wrap.auto-sel .knob-label { color: var(--yk-ac); }
