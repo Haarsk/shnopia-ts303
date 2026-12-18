@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>
+/* V0.99.37 : outil vocal pour chanteurs, temps réel au micro en premier ; REC jusqu'à 20 secondes avec compte à rebours */
+/* V0.99.36 : 1000 presets rangés par style (USINE + 19 styles), fenêtre Presets avec styles, recherche, précédent / suivant / au hasard */
 /* V0.99.35 : format TÉLÉPHONE / TABLETTE / PC, détecté tout seul ; le bouton FORMAT permet de choisir quand même */
 (function(){var K='vtp-format';function det(){var w=innerWidth,sm=Math.min(screen.width||w,screen.height||w),t=(navigator.maxTouchPoints||0)>0&&matchMedia('(pointer: coarse)').matches,ua=navigator.userAgent||'';
 if(/iPhone|iPod|Android.*Mobile|Windows Phone/i.test(ua)||(t&&sm<600)||w<700)return'tel';if(/iPad|Android|Tablet/i.test(ua)||t||w<1024)return'tab';return'pc'}
@@ -13,7 +15,7 @@ window.vtpFormat={next:function(){var o=['auto','tel','tab','pc'];c=o[(o.indexOf
 apply();addEventListener('resize',function(){if(c==='auto')apply()});document.addEventListener('DOMContentLoaded',apply)})();
 </script>
 <title>Shnopia Voice Tune Pro</title>
-<meta name="claude:search" content="Shnopia Voice Tune Pro, rack de traitement de voix dans le navigateur : correction de hauteur type auto-tune, EQ, compresseur, de-esser, réverb, delay, doubleur et mastering. On charge un fichier audio ou une voix démo et on règle tout en direct. Façade en métal brossé gravée, accents jaune acide.">
+<meta name="claude:search" content="Shnopia Voice Tune Pro, outil vocal en temps réel pour chanteurs : on chante dans le micro et la voix est corrigée en direct (auto-tune, EQ, compresseur, réverbe…), avec enregistrement jusqu'à 20 secondes. Aussi : correction de hauteur type auto-tune, EQ, compresseur, de-esser, réverb, delay, doubleur et mastering. On charge un fichier audio ou une voix démo et on règle tout en direct. Façade en métal brossé gravée, accents jaune acide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -61,6 +63,15 @@ button,select,input{font:inherit;color:inherit}
 @keyframes lvb{50%{opacity:.25}}
 .bt.rec{border-color:#ff3b4e;color:#ff3b4e}
 .bt.rec.act{background:#ff3b4e;color:#fff}
+/* V0.99.37 : le micro en premier, gros bouton, barre des 20 secondes */
+.hero-live{display:flex;align-items:center;gap:14px;margin:10px 0 4px;padding:12px 14px;border:2px solid #ff3b4e;border-radius:12px;background:linear-gradient(90deg,#3a0d13,#141917 70%);box-shadow:0 0 16px rgba(255,59,78,.35)}
+.bt.mic.big{flex:none;font-size:20px;padding:12px 20px;min-height:54px;border-color:#ff3b4e;animation:micCall 1.6s ease-in-out infinite}
+.bt.mic.big.act{animation:none}
+@keyframes micCall{50%{box-shadow:0 0 18px rgba(255,59,78,.75)}}
+.hl-t{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:14px;color:#d9dfdb}.hl-t>b{color:#fff;font-size:17px}.hl-t span b{color:#ff3b4e}
+.rec-bar{flex:none;width:90px;height:8px;border-radius:4px;background:#2a1216;overflow:hidden}.rec-bar i{display:block;height:100%;width:0;background:#ff3b4e}
+.hint.tr-or{margin:0;color:#2b322e;font-weight:700}
+@media (max-width:700px){.hero-live{flex-direction:column;align-items:stretch;text-align:center;gap:8px}.bt.mic.big{width:100%}}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .sw{flex:none;width:58px;height:26px;border-radius:13px;border:1px solid #2a5a7a;background:#0b1626;color:#7f97ab;font:700 14px/24px 'Barlow Condensed','Arial Narrow',sans-serif;position:relative;cursor:pointer;padding:0 9px;text-align:right}
 .sw::before{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#56697a;transition:left .15s}
@@ -130,6 +141,8 @@ select{background:#08111d;border:1px solid #3f5a74;border-radius:5px;padding:3px
 .dlg .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .dlg input[type=text]{background:#030b16;border:1px solid var(--ln);border-radius:6px;padding:6px 8px;font-size:16px;flex:1}
 .pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.pfam{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.pfam .bt{padding:4px 8px;font-size:11px}.pnav{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}.pnav #pNow{flex:1 1 140px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pFind{width:100%;margin:4px 0 8px;box-sizing:border-box}#pList{max-height:46vh;overflow:auto}
+.dlg .pfam .bt{min-height:0!important;padding:5px 9px!important;font-size:12px!important}
 .ok{color:var(--gn)}.warn{color:var(--yl)}.bad{color:#ff6b6b}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);opacity:0;background:#0b1a2f;border:1px solid var(--ac);border-radius:8px;padding:10px 16px;box-shadow:0 0 18px var(--glow);transition:.25s;z-index:30;max-width:90vw;pointer-events:none}
 #toast.on{opacity:1;transform:translateX(-50%)}
@@ -223,6 +236,11 @@ select,.bpm input,.bs button{background:#0d1110;border-color:#465049;color:var(-
 .plate svg{flex:1 1 0;max-width:430px;height:auto;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .eng{text-align:center;padding:4px 12px 24px;color:#2b322e;font:600 17px/1.3 'Barlow Condensed','Arial Narrow',sans-serif;text-shadow:0 1px 0 rgba(255,255,255,.75)}
 @media (max-width:700px){.plate{flex-direction:column;align-items:stretch;padding:16px 30px}.plate p{font-size:clamp(28px,10vw,52px);text-align:center}.plate svg{flex:none;width:100%;max-width:none}}
+
+/* V0.99.37 : un design coloré par module, comme la TS303 : chaque module a sa couleur (fond, cadre, titre, potards) */
+#pPitch{--t:#d8ff2e}#pGate{--t:#5fe3a1}#pDe{--t:#ff6ad5}#pComp{--t:#ffd84a}#pEq{--t:#4fc3ff}#pEditor{--t:#b07cff}#pSpec{--t:#2ee6d6}#pMb{--t:#ff8a3d}#pRev{--t:#7c8cff}#pDly{--t:#ff4a8a}#pDbl{--t:#ffb020}#pMaster{--t:#ff3b4e}#pFour{--t:#9dff6a}
+.pn[id]{--c:var(--t)!important;--ac:var(--t);--gd:var(--t);background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--t) 34%,#141917),color-mix(in srgb,var(--t) 10%,#0f1312) 70%)!important;border:2px solid color-mix(in srgb,var(--t) 70%,#000)!important;box-shadow:0 0 18px color-mix(in srgb,var(--t) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.12)!important}
+.pn[id] .ph h2{color:var(--t)!important;text-shadow:0 0 10px color-mix(in srgb,var(--t) 55%,transparent)!important}
 </style>
 </head>
 <body>
@@ -231,7 +249,7 @@ select,.bpm input,.bs button{background:#0d1110;border-color:#465049;color:var(-
 <header class="top">
   <div class="brand">
     <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#151a18"/><g fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round"><path d="M9 17v6M14.500 12v16M20 8v24M25.500 13v14M31 17v6"/></g></svg>
-    <div><b>Shnopia Voice Tune Pro</b><small>V0.99.35 &nbsp;|&nbsp; VOCAL PROCESSING</small></div>
+    <div><b>Shnopia Voice Tune Pro</b><small>V0.99.37 &nbsp;|&nbsp; OUTIL VOCAL TEMPS RÉEL</small></div>
   </div>
   <div class="meters">
     <div class="mr"><span>IN</span><div class="mt"><i id="mIn"></i></div><em id="vIn">-∞ dB</em></div>
@@ -252,17 +270,21 @@ select,.bpm input,.bs button{background:#0d1110;border-color:#465049;color:var(-
 <template id="plateYenkov"><svg viewBox="124 -16 496 132" role="img" aria-label="Gravure des serres de Pantin"><use href="#pnt" y="1.6" stroke="#fff"/><use href="#pnt" stroke="#2b322e"/></svg>
 <p><small>To</small>YENKOV<small class="fr">From Pantin</small></p>
 <svg viewBox="0 -16 620 132" role="img" aria-label="Gravure de Marseille : soleil vinyle, Notre-Dame de la Garde, voilier et calanques"><defs><g id="mrs"><path d="M46 96a40 40 0 0 1 80 0M56 96a30 30 0 0 1 60 0M66 96a20 20 0 0 1 40 0M80 96a6 6 0 0 1 12 0"/><path d="M146 96C190 92 212 72 238 62H334C360 72 384 92 424 96"/><path d="M244 62V20H264V62M248 20V6H260V20M254 6V-3M251 -3h6l-1-8h-4zM264 40H322V62M290 40V32H314V40M290 32a12 12 0 0 1 24 0M302 20v-6M250 32h8M250 42h8M272 62V52a4 4 0 0 1 8 0V62M286 62V52a4 4 0 0 1 8 0V62M300 62V52a4 4 0 0 1 8 0V62"/><path d="M434 98h36l-6 8h-24zM452 98V50M456 56l16 36h-16zM448 62l-12 30h12z"/><path d="M492 96L506 58 518 66 532 28 546 42 558 18 576 54 588 46 608 96M532 28l-4 34 8 14M558 18l2 36-8 18M588 46l-2 28"/><path d="M8 96H424M478 96H612M20 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 M484 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0"/></g><g id="pnt"><path d="M170 96V50L240 14L310 50L380 14L450 50L520 14L590 50V96M170 50H590M170 73H590M310 50V96M450 50V96"/><path d="M205 96V32M240 96V14M275 96V32M345 96V32M380 73V14M415 96V32M485 96V32M520 96V14M555 96V32M205 32L275 32M345 32L415 32M485 32L555 32"/><path d="M362 96V88a18 18 0 0 1 36 0V96M380 96V73M240 14v-9M380 14v-12M520 14v-9M374 2h12M234 5h12M514 5h12"/><path d="M148 96c-2-14-10-20-16-22M148 96c0-16 6-24 12-28M148 96c-1-10-6-14-10-15M602 96c-1-12 5-18 10-20M602 96c0-14-6-20-10-22"/><path d="M8 96H612M20 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0M420 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g></defs><use href="#mrs" y="1.6" stroke="#fff"/><use href="#mrs" stroke="#2b322e"/></svg></template>
+<div class="hero-live" id="heroLive">
+  <button class="bt hi mic big" id="bMic" aria-pressed="false">🎤 Chanter en direct</button>
+  <div class="hl-t"><b>L'outil vocal des chanteurs, en temps réel.</b><span>Branche ton micro et chante : ta voix est corrigée et traitée en direct. <b>● REC</b> enregistre jusqu'à <b>20 secondes</b>. Casque conseillé.</span></div>
+</div>
 <div class="sub">
   <div class="tg"><span>Advanced mode</span><button class="sw" data-s="adv"></button></div>
   <div class="tg"><span>Original comparison (A/B)</span><button class="sw" data-s="ab"></button></div>
   <div class="tr">
+    <span class="hint tr-or">Sans micro, essaie :</span>
     <button class="bt" id="bLoad">Charger un fichier</button><input type="file" id="file" accept="audio/*" hidden>
     <button class="bt hi" id="bDemo">Voix démo</button>
     <button class="bt hi" id="bDemo2">Démo Fip</button>
-    <button class="bt hi mic" id="bMic" aria-pressed="false">🎤 Micro live</button>
     <button class="bt" id="bPlay" disabled>▶ Lecture</button>
     <div class="tg"><span>Boucle</span><button class="sw" data-s="loop"></button></div>
-    <span class="nm" id="tName">Lance la voix démo ou glisse un fichier audio ici</span>
+    <span class="nm" id="tName">Appuie sur 🎤 Chanter en direct, ou essaie la voix démo</span>
     <span class="pos" id="tPos">0:00</span>
   </div>
   <!-- v2 : outil vocal temps réel (micro) -->
@@ -270,7 +292,7 @@ select,.bpm input,.bs button{background:#0d1110;border-color:#465049;color:var(-
     <span class="lv-dot" aria-hidden="true"></span><b class="lv-t">LIVE</b>
     <div class="tg"><span>Retour casque</span><button class="sw" data-s="mon"></button></div>
     <label class="sl">Latence :<select data-p="liveLat"></select></label>
-    <button class="bt rec" id="bRec">● REC</button>
+    <button class="bt rec" id="bRec">● REC 20 s</button><span class="rec-bar" aria-hidden="true"><i id="recBar"></i></span>
     <span class="nm" id="liveMsg">Mets un casque pour éviter le larsen</span>
   </div>
 </div>
@@ -418,6 +440,50 @@ const PRE={'Vocal Clean':{},'Radio Pop':{retune:0,flex:0,strength:100,human:10,c
 'Warm Ballad':{retune:60,strength:75,revType:'Hall',rDec:3.8,rMix:28,yMix:10,sDrive:2,eq:EQP.Warm,eqPreset:'Warm'},
 'Rap Lead':{tmix:40,strength:60,dThr:-34,cThr:-24,cRat:6,dblOn:false,rMix:8,yTime:1,yMix:14},
 'Choir Stack':{dblType:'Choir',oMix:80,oWid:200,oMod:55,rMix:30,revType:'Hall',rDec:4.5,mWid:160}};
+/* V0.99.36 : 1000 presets. Les 7 d'origine (USINE) + 993 fabriqués par styles, toujours les mêmes (tirage calé sur le nom).
+   Chaque style a ses plages : correction, dynamique, espace, doublage, saturation, EQ. */
+const PRE_FAM={};Object.keys(PRE).forEach(n=>PRE_FAM[n]='USINE');
+(()=>{
+ const h=s=>{let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return x>>>0};
+ const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const ADJ=['Velvet','Neon','Golden','Midnight','Crystal','Silk','Smoky','Electric','Cosmic','Urban','Dusty','Frozen','Burning','Liquid','Shadow','Bright','Deep','Wild','Royal','Lunar','Solar','Vintage','Hyper','Soft','Raw','Pure','Dark','Sweet','Iron','Paper'];
+ const NOUN=['Voice','Wave','Lead','Hook','Verse','Chorus','Dream','Drive','Glow','Echo','Room','Stage','Night','Heart','Line','Air','Fire','Rain','Street','Sky','Tape','Mic','Soul','Club','Road','Gold','Bloom','Storm','Flow','Light'];
+ /* [nom, nombre, plages {param:[min,max]}, choix {param:[valeurs]}, fixes {param:valeur}] */
+ const FAM=[
+  ['POP',75,{retune:[5,40],flex:[10,40],human:[15,45],strength:[80,100],cThr:[-24,-16],cRat:[3,6],rMix:[10,22],rDec:[1.4,2.6],yMix:[6,16],sDrive:[1,4],oMix:[30,60]},{eqPreset:['Vocal Clean','Air'],revType:['Plate','Room'],yTime:[2,3]},{}],
+  ['TRAP',75,{retune:[0,4],flex:[0,8],human:[0,10],strength:[95,100],cThr:[-26,-20],cRat:[6,10],rMix:[8,16],yMix:[12,24],yFb:[25,45],sDrive:[3,7],oMix:[20,50]},{eqPreset:['Air','Vocal Clean'],yTime:[1,2,3],dlyType:['Ping-Pong','Stereo']},{algo:'Classic'}],
+  ['HARD TUNE',60,{retune:[0,1],flex:[0,3],human:[0,4],strength:[100,100],cThr:[-24,-18],cRat:[6,10],rMix:[10,20],yMix:[10,20],sDrive:[2,6]},{eqPreset:['Air','Radio'],dlyType:['Ping-Pong','Stereo']},{algo:'Classic'}],
+  ['RAP',60,{retune:[80,200],strength:[30,65],tmix:[20,60],dThr:[-36,-30],cThr:[-26,-20],cRat:[5,8],rMix:[4,12],yMix:[6,16],sDrive:[2,6]},{eqPreset:['Vocal Clean','Radio'],yTime:[1,2]},{dblOn:false}],
+  ['R&B',60,{retune:[20,80],flex:[30,60],human:[40,70],strength:[65,90],vib:[5,25],cThr:[-20,-14],cRat:[3,5],rMix:[16,28],rDec:[2,3.4],yMix:[8,16]},{eqPreset:['Warm','Vocal Clean'],revType:['Plate','Hall']},{}],
+  ['BALLADE',60,{retune:[50,140],flex:[40,70],human:[50,80],strength:[55,80],vib:[5,20],cThr:[-18,-12],cRat:[2,4],rMix:[22,34],rDec:[3,5],yMix:[6,14],sDrive:[0,2]},{eqPreset:['Warm'],revType:['Hall','Plate']},{}],
+  ['NATUREL',50,{retune:[120,300],flex:[50,90],human:[60,95],strength:[25,55],cThr:[-16,-10],cRat:[2,3],rMix:[8,18],yMix:[0,8],sDrive:[0,1.5]},{eqPreset:['Vocal Clean','Flat'],revType:['Room','Plate']},{}],
+  ['ROCK',50,{retune:[60,160],strength:[40,70],human:[40,70],cThr:[-22,-16],cRat:[5,8],rMix:[10,20],rDec:[1.2,2.2],yMix:[8,18],sDrive:[5,10],sMix:[35,60]},{eqPreset:['Radio','Vocal Clean'],revType:['Room','Plate'],yTime:[3,4]},{}],
+  ['ÉLECTRO',65,{retune:[0,20],strength:[85,100],cThr:[-24,-18],cRat:[5,8],rMix:[18,32],rDec:[2.5,4.5],yMix:[16,30],yFb:[35,60],sDrive:[2,6],oMix:[40,70],oMod:[30,60]},{eqPreset:['Air'],revType:['Hall','Plate'],dlyType:['Ping-Pong'],yTime:[1,2,3]},{}],
+  ['TECHNO',55,{retune:[0,10],strength:[90,100],cThr:[-26,-20],cRat:[6,10],rMix:[20,36],rDec:[3,6],yMix:[20,34],yFb:[45,70],sDrive:[4,9],mWid:[130,180]},{eqPreset:['Radio','Air'],revType:['Hall'],dlyType:['Ping-Pong','Stereo'],yTime:[1,2,3,4]},{}],
+  ['CHŒURS',53,{retune:[20,80],strength:[70,95],oMix:[65,95],oWid:[170,200],oMod:[40,70],rMix:[26,40],rDec:[3.5,6],mWid:[140,190]},{revType:['Hall'],eqPreset:['Warm','Air']},{dblOn:true,dblType:'Choir'}],
+  ['GOSPEL',40,{retune:[40,120],human:[50,80],strength:[55,80],vib:[10,30],oMix:[50,80],rMix:[24,36],rDec:[3,5],sDrive:[1,3]},{revType:['Hall','Plate'],eqPreset:['Warm']},{dblType:'Choir'}],
+  ['RADIO',40,{retune:[10,60],strength:[70,95],cThr:[-26,-20],cRat:[6,10],dThr:[-34,-28],rMix:[6,14],yMix:[4,12],sDrive:[3,7],sMix:[30,50]},{eqPreset:['Radio']},{}],
+  ['LO-FI',45,{retune:[30,120],strength:[50,80],cThr:[-22,-16],cRat:[4,6],rMix:[14,26],rDamp:[2000,4500],yDamp:[1500,4000],yMix:[10,22],sDrive:[6,12],sMix:[40,70]},{eqPreset:['Radio','Warm'],revType:['Room']},{}],
+  ['AFRO',45,{retune:[10,50],flex:[20,50],strength:[80,100],cThr:[-22,-16],cRat:[4,6],rMix:[12,22],yMix:[12,22],oMix:[30,60]},{eqPreset:['Air','Vocal Clean'],dlyType:['Ping-Pong','Stereo'],yTime:[2,3]},{}],
+  ['REGGAE DUB',40,{retune:[40,120],strength:[50,80],rMix:[18,30],rDec:[2,4],yMix:[24,40],yFb:[50,75],yDamp:[2000,5000]},{eqPreset:['Warm'],dlyType:['Ping-Pong','Mono'],yTime:[2,3,4]},{}],
+  ['CINÉMA',40,{retune:[60,200],human:[50,90],strength:[40,75],rMix:[30,45],rDec:[5,8],rPre:[30,80],yMix:[10,20],mWid:[150,200]},{revType:['Hall'],eqPreset:['Warm','Air']},{}],
+  ['VOIX PARLÉE',40,{retune:[300,400],strength:[0,15],tmix:[0,20],gThr:[-56,-44],dThr:[-34,-28],cThr:[-22,-16],cRat:[3,5],rMix:[0,8],yMix:[0,4],sDrive:[0,2]},{eqPreset:['Vocal Clean','Warm'],revType:['Room']},{dblOn:false}],
+  ['RÉTRO 80',40,{retune:[30,90],strength:[60,85],cThr:[-20,-14],cRat:[3,5],rMix:[24,38],rDec:[2.5,4.5],yMix:[14,26],oMix:[50,80],oMod:[40,70],sDrive:[1,4]},{revType:['Plate','Hall'],eqPreset:['Air','Vocal Clean'],yTime:[3,4]},{}]
+ ];
+ const EQ_OK=Object.keys(EQP);
+ FAM.forEach(([fam,count,R,C,F])=>{
+  const used=new Set();const r0=rng(h(fam));let i=0,guard=0;
+  while(i<count&&guard++<5000){
+   const name=`${fam} · ${ADJ[Math.floor(r0()*ADJ.length)]} ${NOUN[Math.floor(r0()*NOUN.length)]}`;
+   if(used.has(name)||PRE[name])continue;used.add(name);i++;
+   const r=rng(h(name));const o={...F};
+   for(const k in R){const [a,b]=R[k],sp=K[k];let v=a+(b-a)*r();const st=sp&&sp[6]?1:(b-a)<=12?0.1:1;v=Math.round(v/st)*st;o[k]=+v.toFixed(2)}
+   for(const k in C){const l=C[k];o[k]=l[Math.floor(r()*l.length)]}
+   if(o.eqPreset&&EQ_OK.includes(o.eqPreset))o.eq=cp(EQP[o.eqPreset]);
+   PRE[name]=o;PRE_FAM[name]=fam;
+  }
+ });
+})();
 const SK='shawzy-tune-pro-v1',UK='shawzy-user-presets';
 let P=cp(DEF);
 try{const s=JSON.parse(localStorage.getItem(SK)||'null');if(s)P={...P,...s,ab:false}}catch(e){}
@@ -616,14 +682,17 @@ $('#bLoad').onclick=()=>$('#file').click();
 async function rebuild(T){if(ctx&&pitchT===T)return ensure();stop();if(ctx){const old=ctx;ctx=null;try{await old.close()}catch(e){}}pitchT=T;clipKey='';await ensure()}
 async function srcFile(){if(live)micStop();await rebuild(.1)}
 const liveT=()=>P.liveLat==='Qualité'?.1:.04;
-function liveUI(){const b=$('#bMic');b.classList.toggle('act',live);b.setAttribute('aria-pressed',live);b.textContent=live?'■ Couper le micro':'🎤 Micro live';$('#liveRow').hidden=!live;$('#bRec').classList.toggle('act',!!recM);$('#bRec').textContent=recM?'■ Stop REC':'● REC';if(live){$('#tName').textContent='Micro en direct : chante, la voix est corrigée en temps réel';$('#bPlay').disabled=true}else{$('#bPlay').disabled=!buf;$('#tName').textContent=buf?A.nm:'Lance la voix démo ou glisse un fichier audio ici';$('#tPos').textContent='0:00'}}
+function liveUI(){const b=$('#bMic');b.classList.toggle('act',live);b.setAttribute('aria-pressed',live);b.textContent=live?'■ Couper le micro':'🎤 Chanter en direct';$('#liveRow').hidden=!live;$('#bRec').classList.toggle('act',!!recM);$('#bRec').textContent=recM?'■ Stop REC '+recLeft():'● REC 20 s';if(live){$('#tName').textContent='Micro en direct : chante, la voix est corrigée en temps réel';$('#bPlay').disabled=true}else{$('#bPlay').disabled=!buf;$('#tName').textContent=buf?A.nm:'Appuie sur 🎤 Chanter en direct, ou essaie la voix démo';$('#tPos').textContent='0:00'}}
 async function micAttach(){await rebuild(liveT());if(!micStream)return;micNode=ctx.createMediaStreamSource(micStream);micNode.connect(A.src);upd()}
 async function micStart(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast('Micro indisponible ici : il faut une page en https et un navigateur récent');
  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}catch(e){return toast(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'Micro refusé : autorise-le dans le navigateur':'Aucun micro trouvé')}
  stop();micStream=st;live=true;pcLive.fill(0);rmsHist.length=0;aeq.n=0;aeq.acc.fill(0);DOC.n=0;
  st.getTracks().forEach(t=>t.onended=()=>{if(micStream===st)micStop()});
  await micAttach();liveUI();toast('Micro en direct. Mets un casque pour éviter le larsen.',3200)}
-function recStop(){if(recM&&recM.state!=='inactive')recM.stop()}
+/* V0.99.37 : un enregistrement dure au plus 20 secondes, avec compte à rebours et barre */
+const REC_MAX=20;let recT0=0,recTick=null;
+const recLeft=()=>{const s=Math.max(0,REC_MAX-Math.floor((performance.now()-recT0)/1000));return '0:'+String(s).padStart(2,'0')};
+function recStop(){clearInterval(recTick);recTick=null;const bar=$('#recBar');if(bar)bar.style.width='0';if(recM&&recM.state!=='inactive')recM.stop()}
 function micStop(){recStop();if(micNode){try{micNode.disconnect()}catch(e){}micNode=null}if(micStream){micStream.getTracks().forEach(t=>{t.onended=null;t.stop()});micStream=null}live=false;if(ctx)upd();liveUI()}
 $('#bMic').onclick=()=>live?micStop():micStart();
 $('select[data-p="liveLat"]').addEventListener('change',()=>{if(live){if(micNode){try{micNode.disconnect()}catch(e){}micNode=null}recStop();micAttach().then(liveUI)}});
@@ -632,7 +701,7 @@ $('#bRec').onclick=()=>{if(recM)return recStop();if(!live||!window.MediaRecorder
  const dst=ctx.createMediaStreamDestination(),chunks=[];A.bus.connect(dst);let m;try{m=new MediaRecorder(dst.stream)}catch(e){return toast('Enregistrement indisponible dans ce navigateur')}
  m.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
  m.onstop=()=>{try{A.bus.disconnect(dst)}catch(e){}recM=null;liveUI();if(!chunks.length)return;const ty=m.mimeType||'audio/webm',a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:ty}));a.download='voice-tune-live.'+(/mp4/.test(ty)?'m4a':/ogg/.test(ty)?'ogg':'webm');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Enregistrement téléchargé')};
- m.start();recM=m;liveUI()};
+ m.start();recM=m;recT0=performance.now();clearInterval(recTick);recTick=setInterval(()=>{const t=(performance.now()-recT0)/1000;const bar=$('#recBar');if(bar)bar.style.width=Math.min(100,t/REC_MAX*100)+'%';if(t>=REC_MAX){recStop();toast('20 secondes : enregistrement terminé')}else liveUI()},250);liveUI()};
 window.VTP_MIC_OFF=micStop;window.VTP_LIVE=()=>({live,T:pitchT,rec:!!recM,ctx});/* pour la démo (fin) et les essais */
 
 async function loadFile(f){if(!f)return;await srcFile();try{const b=await ctx.decodeAudioData(await f.arrayBuffer());setBuf(b,f.name);toast('Fichier chargé — clique sur Detect Key / BPM pour caler la tonalité')}catch(e){toast('Format audio non lisible par le navigateur')}}
@@ -760,10 +829,31 @@ function closeDlg(){$('#ov').hidden=true}
 $('#dX').onclick=closeDlg;$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeDlg()});
 function loadPreset(o){const keep={adv:P.adv,skin:P.skin,loop:P.loop,bpm:P.bpm,key:P.key,scale:P.scale};P={...cp(DEF),...cp(o),...keep};if(!P.eq)P.eq=cp(EQP['Vocal Clean']);syncAll();changed()}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function presets(){const u=Object.keys(userPre);openDlg('Presets',`<p class="hint">Les presets d’usine gardent ta tonalité, ton BPM et ton thème.</p><div class="pl">${Object.keys(PRE).map(n=>`<button class="bt" data-fp="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+/* V0.99.36 : 1000 presets rangés par style : style, recherche, précédent / suivant / au hasard ; la fenêtre reste ouverte pour écouter */
+let preFam='USINE',preCur='';
+function presets(){
+ const PN=Object.keys(PRE),FAMS=[...new Set(PN.map(n=>PRE_FAM[n]))],u=Object.keys(userPre);
+ openDlg('Presets',`<p class="hint"><b>${PN.length} presets</b>, rangés par style. Ils gardent ta tonalité, ton BPM et ton thème. Un appui charge le preset, la fenêtre reste ouverte pour écouter.</p>
+ <div class="pfam" id="pFam">${FAMS.map(f=>`<button class="bt" data-fam="${esc(f)}">${esc(f)}</button>`).join('')}</div>
+ <div class="pnav"><button class="bt" id="pPrev" aria-label="Preset précédent">◀</button><span id="pNow" class="hint"></span><button class="bt" id="pNext" aria-label="Preset suivant">▶</button><button class="bt hi" id="pRnd">🎲 Au hasard</button></div>
+ <input type="search" id="pFind" placeholder="Chercher un preset (ex. velvet, trap, choir)" maxlength="40">
+ <div class="pl" id="pList"></div>
  <h4 style="margin:14px 0 6px">Mes presets</h4><div class="pl">${u.length?u.map(n=>`<button class="bt" data-up="${esc(n)}">${esc(n)}</button>`).join(''):'<span class="hint">Aucun pour l’instant.</span>'}</div>
  <div class="acts"><input type="text" id="pName" placeholder="Nom du preset" maxlength="40"><button class="bt hi" id="pSave">Enregistrer</button></div>`);
- $('#dB').onclick=e=>{const f=e.target.dataset.fp,u2=e.target.dataset.up;if(f){loadPreset(PRE[f]);toast('Preset '+f);closeDlg()}if(u2){loadPreset(userPre[u2]);toast('Preset '+u2);closeDlg()}};
+ const list=()=>{const q=$('#pFind').value.trim().toLowerCase();const names=q?PN.filter(n=>n.toLowerCase().includes(q)).slice(0,120):PN.filter(n=>PRE_FAM[n]===preFam);
+  $('#pList').innerHTML=names.map(n=>`<button class="bt${n===preCur?' hi':''}" data-fp="${esc(n)}">${esc(q?n:n.replace(/^.*? · /,''))}</button>`).join('')||'<span class="hint">Aucun preset trouvé.</span>';
+  $('#pFam').querySelectorAll('[data-fam]').forEach(b=>b.classList.toggle('hi',!q&&b.dataset.fam===preFam));
+  $('#pNow').textContent=preCur?`${PN.indexOf(preCur)+1} / ${PN.length} · ${preCur}`:`${PN.length} presets`};
+ const go=n=>{preCur=n;preFam=PRE_FAM[n];loadPreset(PRE[n]);toast('Preset '+n);list()};
+ const step=d=>{const i=preCur?PN.indexOf(preCur):-1;go(PN[(i+d+PN.length)%PN.length])};
+ list();
+ $('#pFind').oninput=list;
+ $('#pPrev').onclick=()=>step(-1);$('#pNext').onclick=()=>step(1);
+ $('#pRnd').onclick=()=>go(PN[Math.floor(Math.random()*PN.length)]);
+ $('#dB').onclick=e=>{const t=e.target.closest('button');if(!t)return;const fam=t.dataset.fam,f=t.dataset.fp,u2=t.dataset.up;
+  if(fam){preFam=fam;$('#pFind').value='';list()}
+  if(f)go(f);
+  if(u2){loadPreset(userPre[u2]);toast('Preset '+u2);closeDlg()}};
  $('#pSave').onclick=()=>{const n=$('#pName').value.trim();if(!n)return;userPre[n]=cp(P);try{localStorage.setItem(UK,JSON.stringify(userPre))}catch(e){}toast('Preset enregistré : '+n);presets()}}
 function backup(){openDlg('Backup',`<p class="hint">Copie ce texte pour sauvegarder tous tes réglages, ou colle un backup puis clique Importer.</p><textarea id="bk">${esc(JSON.stringify(P,null,1))}</textarea>
  <div class="acts"><button class="bt hi" id="bkC">Copier</button><button class="bt" id="bkI">Importer</button><button class="bt" id="bkR">Réinitialiser</button></div>`);
@@ -771,14 +861,15 @@ function backup(){openDlg('Backup',`<p class="hint">Copie ce texte pour sauvegar
  $('#bkI').onclick=()=>{try{const o=JSON.parse($('#bk').value);if(!o||!Array.isArray(o.eq)||o.eq.length!==6)throw 0;loadPreset(o);toast('Backup importé');closeDlg()}catch(e){toast('Backup invalide')}};
  $('#bkR').onclick=()=>{loadPreset({});toast('Réglages par défaut');closeDlg()}}
 $('#bBackup').onclick=backup;
-function help(){openDlg('Aide',`<ul>
+function help(){openDlg('Aide',`<p class="hint">Shnopia Voice Tune Pro est un outil vocal pour chanteurs : il travaille en temps réel, pendant que tu chantes au micro.</p><ul>
+<li><b>Chanter en direct :</b> « 🎤 Chanter en direct » corrige ta voix en temps réel avec tous les modules (gate, de-esser, EQ, compresseur, effets). Mets un casque, sinon coupe « Retour casque ». Latence « Faible » pour chanter, « Qualité » pour un son plus propre. « ● REC 20 s » enregistre la voix traitée, 20 secondes au plus (compte à rebours sur le bouton), puis télécharge le fichier.</li>
 <li><b>Source :</b> « Voix démo » joue un chant volontairement faux en C# mineur, « Démo Fip » une voix qui chante « Fip, et les serres de Pantin », fausse elle aussi ; « Charger un fichier » ou un glisser-déposer accepte MP3, WAV, M4A…</li>
 <li><b>Boutons :</b> glisse verticalement (Maj = réglage fin), molette, flèches du clavier ; double-clic = valeur par défaut.</li>
 <li><b>Pitch Engine :</b> détection YIN + correction vers la gamme choisie. Retune = vitesse, Flex = tolérance avant correction, Strength = quantité, Humanize = adoucit les petites déviations. Le moteur ajoute ~110 ms de latence en lecture, ~30 ms en micro live.</li>
 <li><b>EQ :</b> glisse les points, molette = Q. Auto EQ écoute le signal et vise une courbe vocale équilibrée ; Live move le réajuste en continu.</li>
 <li><b>A/B :</b> compare instantanément avec le signal d’origine.</li>
 <li><b>Analyze Mix Doctor / AI Producer</b> (onglets) écoutent la lecture puis diagnostiquent ou règlent gate, compresseur, de-esser et EQ.</li>
-<li><b>Micro live :</b> « 🎤 Micro live » corrige ta voix en temps réel avec tous les modules (gate, de-esser, EQ, compresseur, effets). Mets un casque, sinon coupe « Retour casque ». Latence « Faible » pour chanter, « Qualité » pour un son plus propre. « ● REC » enregistre la voix traitée.</li></ul>`)}
+</ul>`)}
 
 syncAll();requestAnimationFrame(frame);
 }
