@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=54" />
-  <link rel="stylesheet" href="css/tailwind.css?v=54" />
+  <link rel="stylesheet" href="css/style.css?v=55" />
+  <link rel="stylesheet" href="css/tailwind.css?v=55" />
 </head>
 <body>
 
@@ -109,6 +109,11 @@
         </div>
         <button id="exportWavBtn" class="tp-btn tp-exp" title="Exporter la boucle en audio (WAV), prête à glisser dans Ableton"><i>⤓</i><span>WAV</span></button>
         <button id="exportMidBtn" class="tp-btn tp-exp" title="Exporter les notes de la boucle (fichier MIDI)"><i>⤓</i><span>MIDI</span></button>
+        <div class="tp-wavsel" role="group" aria-label="Ce que contient l'export WAV">
+          <span>EXPORT WAV</span>
+          <label><input type="checkbox" id="wavSynth" checked> SYNTHÉ</label>
+          <label><input type="checkbox" id="wavDrums" checked> BOÎTE À RYTHME</label>
+        </div>
         <div class="tp-file">
           <button id="fileSaveBtn" class="tp-btn tp-save" title="Enregistrer dans un fichier tout le preset tel qu'il est maintenant : pas, son, tempo, mesures et mouvements"><i>⤓</i><span>ENREGISTRER</span></button>
           <button id="fileLoadBtn" class="tp-btn tp-load" title="Charger un preset enregistré dans un fichier"><i>⤒</i><span>CHARGER</span></button>
@@ -515,17 +520,17 @@
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
   <script src="access.js"></script>
-  <script src="js/gate.js?v=54"></script>
-  <script src="js/presets.js?v=54"></script>
+  <script src="js/gate.js?v=55"></script>
+  <script src="js/presets.js?v=55"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=54"></script>
-  <script src="js/drums.js?v=54"></script>
-  <script src="js/motion-presets.js?v=54"></script>
-  <script src="js/preset-factory.js?v=54"></script>
-  <script src="js/help.js?v=54"></script>
-  <script src="js/studio.js?v=54"></script>
+  <script src="js/app.js?v=55"></script>
+  <script src="js/drums.js?v=55"></script>
+  <script src="js/motion-presets.js?v=55"></script>
+  <script src="js/preset-factory.js?v=55"></script>
+  <script src="js/help.js?v=55"></script>
+  <script src="js/studio.js?v=55"></script>
 </body>
 </html>

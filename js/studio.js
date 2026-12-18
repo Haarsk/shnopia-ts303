@@ -405,7 +405,8 @@
    * Rend la boucle hors ligne avec le même moteur. On joue la boucle deux fois et on
    * garde le passage complet : la queue du delay y est déjà, donc la boucle tourne sans trou.
    */
-  async function renderLoop() {
+  async function renderLoop(parts) {
+    const want = Object.assign({ synth: true, drums: true }, parts); /* v2.41 : export du synthé seul ou de la boîte à rythme seule */
     const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!Offline) throw new Error('offline');
     const SR = 44100;
@@ -432,6 +433,10 @@
     eng.ctx = new Offline(1, preFrames + loopFrames, SR);
     eng._buildGraph();
     const drumKit = window.Drums ? Drums.offline(eng) : null;
+    /* Voie décochée : débranchée avant le master. Chaque voie garde le niveau qu'elle a dans le mix,
+       donc les deux fichiers posés ensemble redonnent le mix. */
+    if (!want.synth) { try { eng.synthMix.disconnect(eng.masterGain); } catch (err) { /* déjà débranché */ } }
+    if (!want.drums) { try { eng.drumIn.disconnect(); } catch (err) { /* déjà débranché */ } }
 
     let t = 0;
     const played = stepsForExport(len);
@@ -542,6 +547,17 @@
     ]);
   }
 
+  /* EXPORT WAV : deux cases, SYNTHÉ et BOÎTE À RYTHME ; au moins une reste cochée. Choix mémorisé. */
+  const wavSynth = $('wavSynth');
+  const wavDrums = $('wavDrums');
+  const WAV_KEY = 'shnopia-ts303-wavparts';
+  try { const w = JSON.parse(localStorage.getItem(WAV_KEY) || 'null'); if (w && (w.s || w.d)) { wavSynth.checked = !!w.s; wavDrums.checked = !!w.d; } } catch (err) { /* sans importance */ }
+  const wavParts = () => ({ synth: wavSynth.checked, drums: wavDrums.checked });
+  [wavSynth, wavDrums].forEach((box) => box.addEventListener('change', () => {
+    if (!wavSynth.checked && !wavDrums.checked) (box === wavSynth ? wavDrums : wavSynth).checked = true;
+    try { localStorage.setItem(WAV_KEY, JSON.stringify({ s: wavSynth.checked, d: wavDrums.checked })); } catch (err) { /* sans importance */ }
+    exportWavBtn.title = wavSynth.checked && wavDrums.checked ? 'Exporter la boucle en audio (WAV) : synthé et boîte à rythme' : wavSynth.checked ? 'Exporter le synthé seul (WAV)' : 'Exporter la boîte à rythme seule (WAV)';
+  }));
   const exportWavBtn = $('exportWavBtn');
   exportWavBtn.addEventListener('click', async () => {
     if (exportWavBtn.disabled) return;
@@ -549,8 +565,11 @@
     exportWavBtn.classList.add('lit');
     flash(exportWavBtn, '…', 60000);
     try {
-      const { samples, sampleRate } = await renderLoop();
-      download(encodeWav(samples, sampleRate), `${fileStem()}.wav`, 'audio/wav');
+      const parts = wavParts();
+      if (parts.drums && !parts.synth && window.Drums && !Drums.get().on) { flash(exportWavBtn, 'BAR ÉTEINTE', 2200); exportWavBtn.disabled = false; exportWavBtn.classList.remove('lit'); return; }
+      const { samples, sampleRate } = await renderLoop(parts);
+      const tag = parts.synth && parts.drums ? '' : parts.synth ? '-synthe' : '-boite-a-rythme';
+      download(encodeWav(samples, sampleRate), `${fileStem()}${tag}.wav`, 'audio/wav');
       flash(exportWavBtn, '✓ WAV');
     } catch (err) {
       console.warn('Export WAV impossible', err);
@@ -1222,6 +1241,13 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+    [
+      "2.41",
+      "18 décembre 2026",
+      [
+        "EXPORT WAV : deux cases à cocher, SYNTHÉ et BOÎTE À RYTHME. On peut exporter le synthé seul, la boîte à rythme seule, ou les deux. Les deux fichiers posés ensemble redonnent le mix.",
+      ],
+    ],
     [
       "2.40",
       "18 décembre 2026",
