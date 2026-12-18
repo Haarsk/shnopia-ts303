@@ -191,10 +191,12 @@
       this.wet.gain.setTargetAtTime(s.rev * 0.9, now, 0.02);
       this.dry.gain.setTargetAtTime(1 - s.rev * 0.35, now, 0.02);
       // Mixer : fader de voie (0 dB à 75 %, +5 dB en haut), MUTE / SOLO, puis crossfader façon DJ
-      // (au centre les deux voies passent en entier, aux extrémités une seule).
+      // (aux extrémités une seule voie).
       const fader = (v) => Math.pow(v / 0.75, 2);
-      const xs = (s.muS || (s.soD && !s.soS) ? 0 : 1) * (s.on ? Math.min(1, 2 * (1 - s.mix)) : 1);
-      const xd = (s.muD || (s.soS && !s.soD) ? 0 : 1) * (s.on ? Math.min(1, 2 * s.mix) : 0);
+      // v2.30 : au centre, le synthé est 6 dB sous la boîte à rythme (l'ancien réglage « trois quarts »).
+      const xp = s.mix <= 0.5 ? s.mix * 1.5 : 0.75 + (s.mix - 0.5) * 0.5;
+      const xs = (s.muS || (s.soD && !s.soS) ? 0 : 1) * (s.on ? Math.min(1, 2 * (1 - xp)) : 1);
+      const xd = (s.muD || (s.soS && !s.soD) ? 0 : 1) * (s.on ? Math.min(1, 2 * xp) : 0);
       // Marge automatique : quand les deux voies jouent ensemble, chacune baisse (jusqu'à -4,4 dB),
       // pour que la somme ne tape pas dans le plafond. Une voie seule garde tout son niveau.
       const room = 1 - 0.4 * Math.min(xs, xd);
