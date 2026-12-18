@@ -1242,6 +1242,13 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.42",
+      "18 décembre 2026",
+      [
+        "SYNC est allumé par défaut : un preset choisi pendant la lecture change au premier temps de la mesure suivante. Un appui sur SYNC l'éteint (réglage gardé).",
+      ],
+    ],
+    [
       "2.41",
       "18 décembre 2026",
       [
@@ -1871,8 +1878,8 @@
     const btn = $('presetSyncBtn');
     if (!btn) return;
     const KEY = 'shnopia-ts303-sync';
-    let on = false;
-    try { on = localStorage.getItem(KEY) === '1'; } catch (err) { /* sans importance */ }
+    let on = true; /* v2.42 : SYNC allumé par défaut ; éteint seulement si on l'a éteint soi-même */
+    try { on = localStorage.getItem(KEY) !== '0'; } catch (err) { /* sans importance */ }
     let pending = null;
     const sel = presetSelectEl;
     const show = () => {
