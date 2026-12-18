@@ -1331,6 +1331,7 @@
       "18 décembre 2026",
       [
         "Les presets utilisent maintenant les 4 effets : DISTORSION, DELAY, REVERB et MULTI FX, dosés selon le style (grande reverb et chorus en trance, flanger et phaser en psy et acid, spring et gros delay en dub, reverb courte et jet flanger en hard…). Pas tous les effets partout : chaque preset a sa variante, avec 1, 2 ou 3 effets allumés (les 4 ensemble restent rares). Un effet éteint garde son dosage, prêt à être rallumé. Chaque preset garde toujours la même variante.",
+        "LOOP VARIATION est allumé par défaut : la mesure 4 joue la variation suivante. Un appui l'éteint.",
         "PAT 1 reste le réglage par défaut : effets à 10 %, REVERB et MULTI FX éteints. Tes PAT enregistrés et tes liens gardent leurs réglages.",
       ],
     ],
@@ -2137,8 +2138,9 @@
     let loop = 0;        // double appui : la variation tourne en boucle jusqu'au prochain double appui
     let barN = 0;        // mesures jouées depuis PLAY
     let nowOn = 0;       // variation en train de jouer
-    let chainOn = false; // v2.45 LOOP VARIATION (éteint par défaut)
+    let chainOn = true;  // v2.46 LOOP VARIATION allumé par défaut (demande de l'utilisateur)
     const chainBtn = $('varLoopBtn');
+    if (chainBtn) { chainBtn.classList.add('lit'); chainBtn.setAttribute('aria-pressed', 'true'); }
     if (chainBtn) chainBtn.addEventListener('click', () => {
       chainOn = !chainOn;
       chainBtn.classList.toggle('lit', chainOn);
