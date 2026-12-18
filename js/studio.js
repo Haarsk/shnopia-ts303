@@ -115,7 +115,7 @@
     g.gain.exponentialRampToValueAtTime(pos % 16 === 0 ? 0.32 : 0.2, time + 0.002);
     g.gain.exponentialRampToValueAtTime(0.0001, time + 0.045);
     osc.connect(g);
-    g.connect(ctx.destination); // directement à la sortie : le clic n'est ni filtré ni exporté
+    g.connect(engine.outVol || ctx.destination); // directement au volume général : le clic n'est ni filtré ni exporté
     osc.start(time);
     osc.stop(time + 0.06);
   }
@@ -1085,6 +1085,14 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.27",
+      "18 décembre 2026",
+      [
+        "Un bouton VOLUME sur la plaque en métal : il règle toute la sortie (synthé, boîte à rythme et clic). Il ne bouge pas quand on change de preset, ne change pas l'export WAV, et garde son réglage d'une fois sur l'autre. Double clic : retour à 100 %.",
+        "Presets plus clairs : d'abord la CATÉGORIE (1), puis le PRESET (2), avec sa place dans la catégorie, par exemple « 3 / 20 dans ANIMÉS »."
+      ]
+    ],
+    [
       "2.26",
       "18 décembre 2026",
       [
@@ -1550,7 +1558,11 @@
   const famOf = () => { const o = presetSelectEl.selectedOptions[0]; return o && o.parentElement.label ? o.parentElement.label : ''; };
   function refreshPresetBar() {
     presetCount.textContent = `${presetSelectEl.selectedIndex + 1} / ${presetSelectEl.options.length}`;
-    presetFams.querySelectorAll('button').forEach((b) => b.classList.toggle('lit', b.dataset.fam === famOf()));
+    presetFams.querySelectorAll('button').forEach((b) => { const on = b.dataset.fam === famOf(); b.classList.toggle('lit', on); b.setAttribute('aria-pressed', String(on)); });
+    const o = presetSelectEl.selectedOptions[0];
+    const grp = o && o.parentElement.tagName === 'OPTGROUP' ? o.parentElement : null;
+    $('presetFamHint').textContent = `${presetFams.children.length} au choix`;
+    $('presetInFam').textContent = grp ? `${Array.prototype.indexOf.call(grp.children, o) + 1} / ${grp.children.length} dans ${famOf()}` : '';
   }
   function gotoPreset(index) {
     const n = presetSelectEl.options.length;
@@ -1635,6 +1647,74 @@
   });
 
   /* -----------------------------------------------------------------------
+     VOLUME GÉNÉRAL : le bouton de la plaque. Il règle toute la sortie (synthé, boîte à
+     rythme, clic), reste hors des presets et de l'export, et se retient d'une fois sur l'autre.
+     ----------------------------------------------------------------------- */
+  (() => {
+    const knob = $('plateVolKnob');
+    if (!knob) return;
+    const KEY = 'shnopia-ts303-volume';
+    const readout = $('plateVolVal');
+    let vol = 1;
+    try { const saved = parseFloat(localStorage.getItem(KEY)); if (Number.isFinite(saved)) vol = Math.max(0, Math.min(1, saved)); } catch (err) { /* sans importance */ }
+    const show = () => {
+      const text = Math.round(vol * 100) + '%';
+      knob.style.transform = `rotate(${-135 + vol * 270}deg)`;
+      knob.setAttribute('aria-valuenow', String(Math.round(vol * 100)));
+      knob.setAttribute('aria-valuetext', text);
+      readout.textContent = text;
+    };
+    const set = (v) => {
+      v = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;
+      if (v === vol) return;
+      vol = v;
+      engine.setVolume(vol);
+      show();
+      try { localStorage.setItem(KEY, String(vol)); } catch (err) { /* sans importance */ }
+    };
+    knob.setAttribute('role', 'slider');
+    knob.setAttribute('tabindex', '0');
+    knob.setAttribute('aria-label', 'Volume général');
+    knob.setAttribute('aria-valuemin', '0');
+    knob.setAttribute('aria-valuemax', '100');
+    knob.setAttribute('aria-orientation', 'vertical');
+    knob.title = 'Volume général : glisser vers le haut ou le bas. Double clic : 100 %';
+    engine.setVolume(vol);
+    show();
+    let dragId = null;
+    let startY = 0;
+    let startVol = 0;
+    knob.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      engine.ensureAudio();
+      knob.focus({ preventScroll: true });
+      dragId = e.pointerId;
+      startY = e.clientY;
+      startVol = vol;
+      try { knob.setPointerCapture(e.pointerId); } catch (err) { /* sans importance */ }
+    });
+    knob.addEventListener('pointermove', (e) => { if (e.pointerId === dragId) set(startVol + (startY - e.clientY) / 150); });
+    const end = (e) => { if (e.pointerId === dragId) dragId = null; };
+    knob.addEventListener('pointerup', end);
+    knob.addEventListener('pointercancel', end);
+    knob.addEventListener('dblclick', () => set(1));
+    knob.addEventListener('wheel', (e) => { e.preventDefault(); set(vol + (e.deltaY < 0 ? 0.04 : -0.04)); }, { passive: false });
+    knob.addEventListener('keydown', (e) => {
+      let d = 0;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') d = 0.01;
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') d = -0.01;
+      else if (e.key === 'PageUp') d = 0.1;
+      else if (e.key === 'PageDown') d = -0.1;
+      else if (e.key === 'Home') d = -1;
+      else if (e.key === 'End') d = 1;
+      else return;
+      e.preventDefault();
+      set(vol + d);
+    });
+  })();
+
+  /* -----------------------------------------------------------------------
      INTRO ET PLEIN ÉCRAN : la plaque gravée accueille, un appui ouvre le synthé en plein
      écran ; ensuite, chaque appui sur la plaque du synthé entre ou sort du plein écran.
      ----------------------------------------------------------------------- */
@@ -1659,6 +1739,7 @@
   if (plate) {
     // Même plaque que dans le synthé, avec « Welcome to Shnopia TS 303 » gravé en plus
     introPlate.innerHTML = plate.innerHTML;
+    introPlate.querySelectorAll('.plate-vol').forEach((n) => n.remove()); /* pas de bouton de volume sur la plaque d'accueil */
     const dedication = introPlate.querySelector('p');
     const welcome = document.createElement('p');
     welcome.className = 'intro-welcome';
@@ -1668,8 +1749,9 @@
     plate.setAttribute('tabindex', '0');
     plate.setAttribute('title', 'Plein écran : entrer ou sortir');
     plate.setAttribute('aria-label', 'Entrer ou sortir du plein écran');
-    plate.addEventListener('click', () => toggleFullscreen());
-    plate.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFullscreen(); } });
+    const onVol = (e) => !!(e.target.closest && e.target.closest('.plate-vol'));
+    plate.addEventListener('click', (e) => { if (!onVol(e)) toggleFullscreen(); });
+    plate.addEventListener('keydown', (e) => { if (!onVol(e) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleFullscreen(); } });
   }
   function enterSynth() {
     if (intro.classList.contains('gone')) return;

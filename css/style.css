@@ -962,3 +962,27 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
 .dr-vars .dr-btn { min-width: 34px; padding: 0 6px; }
 .dr-custom { font: 700 9px/1 Unbounded, 'Arial Black', sans-serif; color: var(--yk-red); }
 .dr-custom[hidden] { display: none; }
+
+/* v2.27 : bouton de volume sur la plaque */
+.plate-vol { position: absolute; right: 30px; top: 47%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: default; }
+.plate-vol .knob-dial-ring { width: 54px; height: 54px; background: repeating-conic-gradient(from -135deg, #2b322e 0deg 1.6deg, transparent 1.6deg 27deg) , none; -webkit-mask: radial-gradient(circle, #000 0 100%); }
+.plate-vol .knob-dial-ring::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: linear-gradient(170deg, #e9ebe5, #c9cec7); }
+.plate-vol .knob-body { width: 40px; height: 40px; }
+.plate-vol .pv-label { font: 900 8px/1 Unbounded, 'Arial Black', sans-serif; letter-spacing: .04em; color: #2b322e; text-shadow: 0 1px 0 rgba(255,255,255,.95); }
+.plate-vol .pv-value { font: 700 9px/1.3 'JetBrains Mono', monospace; color: var(--yk-ac); background: #0d1110; border: 1px solid #39423c; border-radius: 3px; padding: 0 4px; min-width: 34px; text-align: center; }
+@container chassis (min-width: 700px) {
+  .plate-vol { position: static; transform: none; flex: none; }
+}
+@container chassis (max-width: 699px) {
+  .plate-vol { top: 50%; right: 26px; gap: 1px; }
+  .plate-vol .knob-dial-ring { width: 44px; height: 44px; }
+  .plate-vol .knob-body { width: 32px; height: 32px; }
+  .plate-vol .knob-indicator { height: 9px; }
+}
+/* v2.27 : presets, 1 = catégorie, 2 = preset */
+.ps-lab { display: flex; align-items: center; gap: 7px; margin: 2px 0 6px; font: 800 10px 'Inter', sans-serif; letter-spacing: .14em; color: #dde3db; }
+.ps-lab b { flex: none; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; letter-spacing: 0; background: var(--yk-ac); color: var(--yk-dk); }
+.ps-lab em { margin-left: auto; font: 500 10px 'JetBrains Mono', monospace; letter-spacing: 0; color: var(--yk-mu); }
+.ps-lab2 { margin-top: 12px; padding-top: 10px; border-top: 1px solid #2c3430; }
+.ps-lab2 em { color: var(--yk-ac); }
+.presets .ps-fams { margin-top: 0; }

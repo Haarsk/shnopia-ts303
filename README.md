@@ -32,6 +32,7 @@ Tout tient dans `voice-tune-pro/index.html`.
 
 ## Le son
 
+- **VOLUME**, sur la plaque en métal, règle toute la sortie (synthé, boîte à rythme, clic). Il reste hors des presets et de l'export WAV, et garde son réglage d'une fois sur l'autre.
 - **OUTPUT** est un vrai volume : il agit après le compresseur. La sortie ne dépasse jamais le maximum, même avec résonance, drive et accent à fond, donc plus d'écrêtage.
 - Le **LFO vers le filtre** balaie en intervalles (jusqu'à 2 octaves de part et d'autre du CUTOFF).
 - Le séquenceur garde le tempo quand l'onglet passe en arrière-plan sur ordinateur. Sur téléphone, le système peut couper le son d'une page cachée : il reprend au retour sur la page.
