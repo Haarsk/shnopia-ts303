@@ -318,3 +318,55 @@ const FACTORY_PRESETS = (() => {
   });
   return list;
 })();
+
+/* =========================================================================
+   v2.46 : les 4 effets dans les presets (DISTORSION, DELAY, REVERB, MULTI FX).
+   Chaque style a son dosage ; chaque preset tire le sien, toujours le même (graine = son nom).
+   PAT 1 reste le réglage par défaut (effets à 10 %, REVERB et MULTI FX éteints).
+   ========================================================================= */
+const PRESET_FX = (() => {
+  const P = {
+    /*            drv mix       delay mix      reverb types / mix                 multi fx : chance, types, mix */
+    /* on = chance que chaque effet soit allumé : distorsion, delay, reverb (le multi fx a la sienne, fx) */
+    TRANCE:  { on: [0.55, 0.75, 0.8], drv: [0.14, 0.28], dly: [0.12, 0.22], rev: ['hall', 'space', 'plate'], rm: [0.2, 0.32], fx: 0.55, ft: ['chorus', 'ensemble', 'phaser'], fm: [0.15, 0.3] },
+    PSY:     { on: [0.85, 0.45, 0.4], drv: [0.25, 0.4], dly: [0.07, 0.14], rev: ['room', 'plate'], rm: [0.08, 0.16], fx: 0.75, ft: ['flanger', 'phaser', 'jet'], fm: [0.2, 0.36] },
+    TECHNO:  { on: [0.75, 0.6, 0.55], drv: [0.2, 0.36], dly: [0.09, 0.18], rev: ['plate', 'hall', 'room'], rm: [0.12, 0.22], fx: 0.5, ft: ['phaser', 'flanger', 'chorus'], fm: [0.15, 0.3] },
+    ACID:    { on: [0.85, 0.6, 0.45], drv: [0.25, 0.45], dly: [0.08, 0.16], rev: ['room', 'spring', 'plate'], rm: [0.08, 0.18], fx: 0.6, ft: ['phaser', 'flanger', 'jet'], fm: [0.2, 0.36] },
+    DUB:     { on: [0.4, 0.95, 0.75], drv: [0.1, 0.2], dly: [0.2, 0.32], rev: ['spring', 'space', 'hall'], rm: [0.2, 0.36], fx: 0.45, ft: ['chorus', 'vibrato', 'ensemble'], fm: [0.12, 0.25] },
+    HARD:    { on: [0.95, 0.35, 0.3], drv: [0.35, 0.5], dly: [0.05, 0.12], rev: ['room'], rm: [0.06, 0.12], fx: 0.5, ft: ['jet', 'flanger'], fm: [0.2, 0.32] },
+    MINIMAL: { on: [0.45, 0.75, 0.6], drv: [0.1, 0.2], dly: [0.12, 0.2], rev: ['plate', 'room', 'hall'], rm: [0.12, 0.22], fx: 0.5, ft: ['chorus', 'ensemble', 'phaser'], fm: [0.15, 0.3] }
+  };
+  const seedOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const rng = (seed) => { let a = seed; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  /** Style d'un preset sans famille (ANIMÉS, PAT 2 à 4) : deviné d'après son delay, sa distorsion et son tempo */
+  function guess(k, bpm, r) {
+    if (/dub|lofi/.test(k.delayType)) return 'DUB';
+    if (/hard|fuzz|square|wrap/.test(k.driveType)) return 'HARD';
+    if (/diode|fold/.test(k.driveType)) return 'ACID';
+    if (bpm >= 138) return r() < 0.5 ? 'TRANCE' : 'PSY';
+    return ['TECHNO', 'MINIMAL', 'ACID', 'TRANCE'][Math.floor(r() * 4)];
+  }
+  /** Écrit le dosage des 4 effets dans les réglages k (modifiés sur place) */
+  return function design(k, family, name, bpm) {
+    const r = rng(seedOf(String(name || '') + '|fx'));
+    const fam = P[family] ? family : guess(k, bpm || 130, r);
+    const p = P[fam];
+    const between = (lo, hi) => Math.round((lo + (hi - lo) * r()) * 100) / 100;
+    /* v2.46 : pas tous les effets partout. Chaque effet est allumé ou non selon le style ;
+       les 4 ensemble restent rares, et il y en a toujours au moins un. Un effet éteint garde son dosage, prêt à être rallumé. */
+    const on = [r() < p.on[0], r() < p.on[1], r() < p.on[2], r() < p.fx];
+    if (on.every(Boolean) && r() < 0.8) on[Math.floor(r() * 4)] = false;
+    if (!on.some(Boolean)) on[Math.floor(r() * 4)] = true;
+    k.driveOn = on[0];
+    k.driveMix = between(p.drv[0], p.drv[1]);
+    k.delayOn = on[1];
+    k.delayMix = between(p.dly[0], p.dly[1]);
+    k.revOn = on[2];
+    k.revType = p.rev[Math.floor(r() * p.rev.length)];
+    k.revMix = between(p.rm[0], p.rm[1]);
+    k.fxOn = on[3];
+    k.fxType = p.ft[Math.floor(r() * p.ft.length)];
+    k.fxMix = between(p.fm[0], p.fm[1]);
+    return k;
+  };
+})();
