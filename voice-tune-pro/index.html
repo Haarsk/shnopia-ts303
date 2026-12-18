@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>
+/* V0.99.36 : 1000 presets rangés par style (USINE + 19 styles), fenêtre Presets avec styles, recherche, précédent / suivant / au hasard */
 /* V0.99.35 : format TÉLÉPHONE / TABLETTE / PC, détecté tout seul ; le bouton FORMAT permet de choisir quand même */
 (function(){var K='vtp-format';function det(){var w=innerWidth,sm=Math.min(screen.width||w,screen.height||w),t=(navigator.maxTouchPoints||0)>0&&matchMedia('(pointer: coarse)').matches,ua=navigator.userAgent||'';
 if(/iPhone|iPod|Android.*Mobile|Windows Phone/i.test(ua)||(t&&sm<600)||w<700)return'tel';if(/iPad|Android|Tablet/i.test(ua)||t||w<1024)return'tab';return'pc'}
@@ -130,6 +131,8 @@ select{background:#08111d;border:1px solid #3f5a74;border-radius:5px;padding:3px
 .dlg .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .dlg input[type=text]{background:#030b16;border:1px solid var(--ln);border-radius:6px;padding:6px 8px;font-size:16px;flex:1}
 .pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.pfam{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.pfam .bt{padding:4px 8px;font-size:11px}.pnav{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}.pnav #pNow{flex:1 1 140px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pFind{width:100%;margin:4px 0 8px;box-sizing:border-box}#pList{max-height:46vh;overflow:auto}
+.dlg .pfam .bt{min-height:0!important;padding:5px 9px!important;font-size:12px!important}
 .ok{color:var(--gn)}.warn{color:var(--yl)}.bad{color:#ff6b6b}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);opacity:0;background:#0b1a2f;border:1px solid var(--ac);border-radius:8px;padding:10px 16px;box-shadow:0 0 18px var(--glow);transition:.25s;z-index:30;max-width:90vw;pointer-events:none}
 #toast.on{opacity:1;transform:translateX(-50%)}
@@ -231,7 +234,7 @@ select,.bpm input,.bs button{background:#0d1110;border-color:#465049;color:var(-
 <header class="top">
   <div class="brand">
     <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#151a18"/><g fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round"><path d="M9 17v6M14.500 12v16M20 8v24M25.500 13v14M31 17v6"/></g></svg>
-    <div><b>Shnopia Voice Tune Pro</b><small>V0.99.35 &nbsp;|&nbsp; VOCAL PROCESSING</small></div>
+    <div><b>Shnopia Voice Tune Pro</b><small>V0.99.36 &nbsp;|&nbsp; VOCAL PROCESSING</small></div>
   </div>
   <div class="meters">
     <div class="mr"><span>IN</span><div class="mt"><i id="mIn"></i></div><em id="vIn">-∞ dB</em></div>
@@ -418,6 +421,50 @@ const PRE={'Vocal Clean':{},'Radio Pop':{retune:0,flex:0,strength:100,human:10,c
 'Warm Ballad':{retune:60,strength:75,revType:'Hall',rDec:3.8,rMix:28,yMix:10,sDrive:2,eq:EQP.Warm,eqPreset:'Warm'},
 'Rap Lead':{tmix:40,strength:60,dThr:-34,cThr:-24,cRat:6,dblOn:false,rMix:8,yTime:1,yMix:14},
 'Choir Stack':{dblType:'Choir',oMix:80,oWid:200,oMod:55,rMix:30,revType:'Hall',rDec:4.5,mWid:160}};
+/* V0.99.36 : 1000 presets. Les 7 d'origine (USINE) + 993 fabriqués par styles, toujours les mêmes (tirage calé sur le nom).
+   Chaque style a ses plages : correction, dynamique, espace, doublage, saturation, EQ. */
+const PRE_FAM={};Object.keys(PRE).forEach(n=>PRE_FAM[n]='USINE');
+(()=>{
+ const h=s=>{let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return x>>>0};
+ const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const ADJ=['Velvet','Neon','Golden','Midnight','Crystal','Silk','Smoky','Electric','Cosmic','Urban','Dusty','Frozen','Burning','Liquid','Shadow','Bright','Deep','Wild','Royal','Lunar','Solar','Vintage','Hyper','Soft','Raw','Pure','Dark','Sweet','Iron','Paper'];
+ const NOUN=['Voice','Wave','Lead','Hook','Verse','Chorus','Dream','Drive','Glow','Echo','Room','Stage','Night','Heart','Line','Air','Fire','Rain','Street','Sky','Tape','Mic','Soul','Club','Road','Gold','Bloom','Storm','Flow','Light'];
+ /* [nom, nombre, plages {param:[min,max]}, choix {param:[valeurs]}, fixes {param:valeur}] */
+ const FAM=[
+  ['POP',75,{retune:[5,40],flex:[10,40],human:[15,45],strength:[80,100],cThr:[-24,-16],cRat:[3,6],rMix:[10,22],rDec:[1.4,2.6],yMix:[6,16],sDrive:[1,4],oMix:[30,60]},{eqPreset:['Vocal Clean','Air'],revType:['Plate','Room'],yTime:[2,3]},{}],
+  ['TRAP',75,{retune:[0,4],flex:[0,8],human:[0,10],strength:[95,100],cThr:[-26,-20],cRat:[6,10],rMix:[8,16],yMix:[12,24],yFb:[25,45],sDrive:[3,7],oMix:[20,50]},{eqPreset:['Air','Vocal Clean'],yTime:[1,2,3],dlyType:['Ping-Pong','Stereo']},{algo:'Classic'}],
+  ['HARD TUNE',60,{retune:[0,1],flex:[0,3],human:[0,4],strength:[100,100],cThr:[-24,-18],cRat:[6,10],rMix:[10,20],yMix:[10,20],sDrive:[2,6]},{eqPreset:['Air','Radio'],dlyType:['Ping-Pong','Stereo']},{algo:'Classic'}],
+  ['RAP',60,{retune:[80,200],strength:[30,65],tmix:[20,60],dThr:[-36,-30],cThr:[-26,-20],cRat:[5,8],rMix:[4,12],yMix:[6,16],sDrive:[2,6]},{eqPreset:['Vocal Clean','Radio'],yTime:[1,2]},{dblOn:false}],
+  ['R&B',60,{retune:[20,80],flex:[30,60],human:[40,70],strength:[65,90],vib:[5,25],cThr:[-20,-14],cRat:[3,5],rMix:[16,28],rDec:[2,3.4],yMix:[8,16]},{eqPreset:['Warm','Vocal Clean'],revType:['Plate','Hall']},{}],
+  ['BALLADE',60,{retune:[50,140],flex:[40,70],human:[50,80],strength:[55,80],vib:[5,20],cThr:[-18,-12],cRat:[2,4],rMix:[22,34],rDec:[3,5],yMix:[6,14],sDrive:[0,2]},{eqPreset:['Warm'],revType:['Hall','Plate']},{}],
+  ['NATUREL',50,{retune:[120,300],flex:[50,90],human:[60,95],strength:[25,55],cThr:[-16,-10],cRat:[2,3],rMix:[8,18],yMix:[0,8],sDrive:[0,1.5]},{eqPreset:['Vocal Clean','Flat'],revType:['Room','Plate']},{}],
+  ['ROCK',50,{retune:[60,160],strength:[40,70],human:[40,70],cThr:[-22,-16],cRat:[5,8],rMix:[10,20],rDec:[1.2,2.2],yMix:[8,18],sDrive:[5,10],sMix:[35,60]},{eqPreset:['Radio','Vocal Clean'],revType:['Room','Plate'],yTime:[3,4]},{}],
+  ['ÉLECTRO',65,{retune:[0,20],strength:[85,100],cThr:[-24,-18],cRat:[5,8],rMix:[18,32],rDec:[2.5,4.5],yMix:[16,30],yFb:[35,60],sDrive:[2,6],oMix:[40,70],oMod:[30,60]},{eqPreset:['Air'],revType:['Hall','Plate'],dlyType:['Ping-Pong'],yTime:[1,2,3]},{}],
+  ['TECHNO',55,{retune:[0,10],strength:[90,100],cThr:[-26,-20],cRat:[6,10],rMix:[20,36],rDec:[3,6],yMix:[20,34],yFb:[45,70],sDrive:[4,9],mWid:[130,180]},{eqPreset:['Radio','Air'],revType:['Hall'],dlyType:['Ping-Pong','Stereo'],yTime:[1,2,3,4]},{}],
+  ['CHŒURS',53,{retune:[20,80],strength:[70,95],oMix:[65,95],oWid:[170,200],oMod:[40,70],rMix:[26,40],rDec:[3.5,6],mWid:[140,190]},{revType:['Hall'],eqPreset:['Warm','Air']},{dblOn:true,dblType:'Choir'}],
+  ['GOSPEL',40,{retune:[40,120],human:[50,80],strength:[55,80],vib:[10,30],oMix:[50,80],rMix:[24,36],rDec:[3,5],sDrive:[1,3]},{revType:['Hall','Plate'],eqPreset:['Warm']},{dblType:'Choir'}],
+  ['RADIO',40,{retune:[10,60],strength:[70,95],cThr:[-26,-20],cRat:[6,10],dThr:[-34,-28],rMix:[6,14],yMix:[4,12],sDrive:[3,7],sMix:[30,50]},{eqPreset:['Radio']},{}],
+  ['LO-FI',45,{retune:[30,120],strength:[50,80],cThr:[-22,-16],cRat:[4,6],rMix:[14,26],rDamp:[2000,4500],yDamp:[1500,4000],yMix:[10,22],sDrive:[6,12],sMix:[40,70]},{eqPreset:['Radio','Warm'],revType:['Room']},{}],
+  ['AFRO',45,{retune:[10,50],flex:[20,50],strength:[80,100],cThr:[-22,-16],cRat:[4,6],rMix:[12,22],yMix:[12,22],oMix:[30,60]},{eqPreset:['Air','Vocal Clean'],dlyType:['Ping-Pong','Stereo'],yTime:[2,3]},{}],
+  ['REGGAE DUB',40,{retune:[40,120],strength:[50,80],rMix:[18,30],rDec:[2,4],yMix:[24,40],yFb:[50,75],yDamp:[2000,5000]},{eqPreset:['Warm'],dlyType:['Ping-Pong','Mono'],yTime:[2,3,4]},{}],
+  ['CINÉMA',40,{retune:[60,200],human:[50,90],strength:[40,75],rMix:[30,45],rDec:[5,8],rPre:[30,80],yMix:[10,20],mWid:[150,200]},{revType:['Hall'],eqPreset:['Warm','Air']},{}],
+  ['VOIX PARLÉE',40,{retune:[300,400],strength:[0,15],tmix:[0,20],gThr:[-56,-44],dThr:[-34,-28],cThr:[-22,-16],cRat:[3,5],rMix:[0,8],yMix:[0,4],sDrive:[0,2]},{eqPreset:['Vocal Clean','Warm'],revType:['Room']},{dblOn:false}],
+  ['RÉTRO 80',40,{retune:[30,90],strength:[60,85],cThr:[-20,-14],cRat:[3,5],rMix:[24,38],rDec:[2.5,4.5],yMix:[14,26],oMix:[50,80],oMod:[40,70],sDrive:[1,4]},{revType:['Plate','Hall'],eqPreset:['Air','Vocal Clean'],yTime:[3,4]},{}]
+ ];
+ const EQ_OK=Object.keys(EQP);
+ FAM.forEach(([fam,count,R,C,F])=>{
+  const used=new Set();const r0=rng(h(fam));let i=0,guard=0;
+  while(i<count&&guard++<5000){
+   const name=`${fam} · ${ADJ[Math.floor(r0()*ADJ.length)]} ${NOUN[Math.floor(r0()*NOUN.length)]}`;
+   if(used.has(name)||PRE[name])continue;used.add(name);i++;
+   const r=rng(h(name));const o={...F};
+   for(const k in R){const [a,b]=R[k],sp=K[k];let v=a+(b-a)*r();const st=sp&&sp[6]?1:(b-a)<=12?0.1:1;v=Math.round(v/st)*st;o[k]=+v.toFixed(2)}
+   for(const k in C){const l=C[k];o[k]=l[Math.floor(r()*l.length)]}
+   if(o.eqPreset&&EQ_OK.includes(o.eqPreset))o.eq=cp(EQP[o.eqPreset]);
+   PRE[name]=o;PRE_FAM[name]=fam;
+  }
+ });
+})();
 const SK='shawzy-tune-pro-v1',UK='shawzy-user-presets';
 let P=cp(DEF);
 try{const s=JSON.parse(localStorage.getItem(SK)||'null');if(s)P={...P,...s,ab:false}}catch(e){}
@@ -760,10 +807,31 @@ function closeDlg(){$('#ov').hidden=true}
 $('#dX').onclick=closeDlg;$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeDlg()});
 function loadPreset(o){const keep={adv:P.adv,skin:P.skin,loop:P.loop,bpm:P.bpm,key:P.key,scale:P.scale};P={...cp(DEF),...cp(o),...keep};if(!P.eq)P.eq=cp(EQP['Vocal Clean']);syncAll();changed()}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function presets(){const u=Object.keys(userPre);openDlg('Presets',`<p class="hint">Les presets d’usine gardent ta tonalité, ton BPM et ton thème.</p><div class="pl">${Object.keys(PRE).map(n=>`<button class="bt" data-fp="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+/* V0.99.36 : 1000 presets rangés par style : style, recherche, précédent / suivant / au hasard ; la fenêtre reste ouverte pour écouter */
+let preFam='USINE',preCur='';
+function presets(){
+ const PN=Object.keys(PRE),FAMS=[...new Set(PN.map(n=>PRE_FAM[n]))],u=Object.keys(userPre);
+ openDlg('Presets',`<p class="hint"><b>${PN.length} presets</b>, rangés par style. Ils gardent ta tonalité, ton BPM et ton thème. Un appui charge le preset, la fenêtre reste ouverte pour écouter.</p>
+ <div class="pfam" id="pFam">${FAMS.map(f=>`<button class="bt" data-fam="${esc(f)}">${esc(f)}</button>`).join('')}</div>
+ <div class="pnav"><button class="bt" id="pPrev" aria-label="Preset précédent">◀</button><span id="pNow" class="hint"></span><button class="bt" id="pNext" aria-label="Preset suivant">▶</button><button class="bt hi" id="pRnd">🎲 Au hasard</button></div>
+ <input type="search" id="pFind" placeholder="Chercher un preset (ex. velvet, trap, choir)" maxlength="40">
+ <div class="pl" id="pList"></div>
  <h4 style="margin:14px 0 6px">Mes presets</h4><div class="pl">${u.length?u.map(n=>`<button class="bt" data-up="${esc(n)}">${esc(n)}</button>`).join(''):'<span class="hint">Aucun pour l’instant.</span>'}</div>
  <div class="acts"><input type="text" id="pName" placeholder="Nom du preset" maxlength="40"><button class="bt hi" id="pSave">Enregistrer</button></div>`);
- $('#dB').onclick=e=>{const f=e.target.dataset.fp,u2=e.target.dataset.up;if(f){loadPreset(PRE[f]);toast('Preset '+f);closeDlg()}if(u2){loadPreset(userPre[u2]);toast('Preset '+u2);closeDlg()}};
+ const list=()=>{const q=$('#pFind').value.trim().toLowerCase();const names=q?PN.filter(n=>n.toLowerCase().includes(q)).slice(0,120):PN.filter(n=>PRE_FAM[n]===preFam);
+  $('#pList').innerHTML=names.map(n=>`<button class="bt${n===preCur?' hi':''}" data-fp="${esc(n)}">${esc(q?n:n.replace(/^.*? · /,''))}</button>`).join('')||'<span class="hint">Aucun preset trouvé.</span>';
+  $('#pFam').querySelectorAll('[data-fam]').forEach(b=>b.classList.toggle('hi',!q&&b.dataset.fam===preFam));
+  $('#pNow').textContent=preCur?`${PN.indexOf(preCur)+1} / ${PN.length} · ${preCur}`:`${PN.length} presets`};
+ const go=n=>{preCur=n;preFam=PRE_FAM[n];loadPreset(PRE[n]);toast('Preset '+n);list()};
+ const step=d=>{const i=preCur?PN.indexOf(preCur):-1;go(PN[(i+d+PN.length)%PN.length])};
+ list();
+ $('#pFind').oninput=list;
+ $('#pPrev').onclick=()=>step(-1);$('#pNext').onclick=()=>step(1);
+ $('#pRnd').onclick=()=>go(PN[Math.floor(Math.random()*PN.length)]);
+ $('#dB').onclick=e=>{const t=e.target.closest('button');if(!t)return;const fam=t.dataset.fam,f=t.dataset.fp,u2=t.dataset.up;
+  if(fam){preFam=fam;$('#pFind').value='';list()}
+  if(f)go(f);
+  if(u2){loadPreset(userPre[u2]);toast('Preset '+u2);closeDlg()}};
  $('#pSave').onclick=()=>{const n=$('#pName').value.trim();if(!n)return;userPre[n]=cp(P);try{localStorage.setItem(UK,JSON.stringify(userPre))}catch(e){}toast('Preset enregistré : '+n);presets()}}
 function backup(){openDlg('Backup',`<p class="hint">Copie ce texte pour sauvegarder tous tes réglages, ou colle un backup puis clique Importer.</p><textarea id="bk">${esc(JSON.stringify(P,null,1))}</textarea>
  <div class="acts"><button class="bt hi" id="bkC">Copier</button><button class="bt" id="bkI">Importer</button><button class="bt" id="bkR">Réinitialiser</button></div>`);
