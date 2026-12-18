@@ -1004,6 +1004,7 @@ document.querySelectorAll('.knob-wrap').forEach((wrap) => {
     wrap,
     getNorm: getCurrentNorm,
     applyNorm,
+    valueAt: (norm) => snap(normToValue(Math.max(0, Math.min(1, norm)))), /* v2.35 : RANDOM AUTOMATION écrit des valeurs sans bouger le potard */
     label: wrap.querySelector('.knob-label').textContent,
     text: () => wrap.querySelector('.knob-value').textContent
   };

@@ -48,14 +48,31 @@
   let recOnly = null;         // null = REC sur tous les potards ; sinon Set des seuls potards enregistrés
   let recSection = null;      // section dont le bouton REC est armé
   const recWants = (param) => !recOnly || recOnly.has(param);
+  /* RANDOM AUTOMATION : les mouvements connus de la techno et de l'acid.
+     f(pos, len, paliers) renvoie 0..1 ; l'amplitude se cale autour de la position actuelle du potard. */
+  const RND_SKIP = { tune: 1, masterVol: 1 };             /* ni l'accord ni le volume */
+  const RND_AMP = { cutoff: 0.32, resonance: 0.25, envMod: 0.28, decay: 0.28, accent: 0.25, glide: 0.2, subLevel: 0.25, lfoRate: 0.25, lfoDepth: 0.25, drive: 0.22, driveMix: 0.25, delayFb: 0.15, delayMix: 0.22 };
+  const RND_TOP = { delayFb: 0.8, resonance: 0.95 };      /* pas de larsen ni de sifflement permanent */
+  const RND_MOVES = [
+    { n: 'MONTÉE', flip: true, f: (p, l) => p / (l - 1) },                                    /* ouverture lente sur toute la boucle */
+    { n: 'DESCENTE', flip: true, f: (p, l) => 1 - p / (l - 1) },                               /* fermeture lente */
+    { n: 'VAGUE', flip: true, f: (p, l) => 0.5 - 0.5 * Math.cos(2 * Math.PI * p / l) },        /* ouvre puis referme */
+    { n: 'VAGUE x2', flip: true, f: (p, l) => 0.5 - 0.5 * Math.cos(4 * Math.PI * p / l) },
+    { n: 'BUILD-UP', flip: false, f: (p, l) => Math.pow(p / (l - 1), 3) },                     /* tout se passe à la fin, avant le drop */
+    { n: 'RAMPE / MESURE', flip: true, f: (p) => (p % 16) / 15 },                              /* dent de scie qui repart à chaque mesure */
+    { n: 'POMPE', flip: false, f: (p) => [0.1, 0.55, 0.85, 1][p % 4] },                        /* se creuse sur chaque temps, comme un sidechain */
+    { n: 'CONTRETEMPS', flip: false, f: (p) => (p % 4 === 2 ? 1 : p % 4 === 3 ? 0.55 : 0.15) },/* s'ouvre sur le « et » de chaque temps */
+    { n: 'PALIERS', flip: false, f: (p, l, s) => s[Math.floor(p / 4) % 8] },                   /* une valeur tirée par temps (sample and hold) */
+    { n: 'TRIOLET 3-3-2', flip: false, f: (p) => ([0, 3, 6].includes(p % 8) ? 1 : 0.2) }       /* accents décalés 3-3-2 */
+  ];
   const sections = Array.from(document.querySelectorAll('.hw-module')).filter((m) => m.querySelector('.knob-wrap')).map((mod) => {
     const box = document.createElement('div');
     box.className = 'sec-auto';
     box.hidden = true;
-    box.innerHTML = '<button type="button" class="sa-btn sa-rec" aria-pressed="false"><i>●</i><span>REC</span></button><button type="button" class="sa-btn sa-del"><i>✕</i><span>DEL</span></button>';
+    box.innerHTML = '<button type="button" class="sa-btn sa-rec" aria-pressed="false"><i>●</i><span>REC</span></button><button type="button" class="sa-btn sa-del"><i>✕</i><span>DEL</span></button><button type="button" class="sa-btn sa-rnd" title="Écrit un mouvement tiré au hasard parmi les classiques de la techno et de l\'acid, sur les potards sélectionnés ou sur toute la section. Chaque appui en donne un autre."><i>🎲</i><span>RANDOM</span></button>';
     const head = mod.querySelector('.module-header');
     head.insertBefore(box, head.children[1] || null);
-    const sec = { mod, box, rec: box.querySelector('.sa-rec'), del: box.querySelector('.sa-del'), wraps: Array.from(mod.querySelectorAll('.knob-wrap')) };
+    const sec = { mod, box, rec: box.querySelector('.sa-rec'), del: box.querySelector('.sa-del'), rnd: box.querySelector('.sa-rnd'), wraps: Array.from(mod.querySelectorAll('.knob-wrap')) };
     /* Cibles : les potards sélectionnés de la section, sinon tous ses potards enregistrés */
     sec.all = () => sec.wraps.map((w) => w.dataset.param);
     sec.targets = () => {
@@ -81,6 +98,40 @@
       }
       showArmed();
       refreshAutoUI();
+    });
+    /* RANDOM AUTOMATION : un mouvement classique de la techno, écrit d'un coup sur la boucle */
+    sec.rndTargets = () => { const ok = sec.all().filter((p) => !RND_SKIP[p]); const picked = ok.filter((p) => autoSel.has(p)); return picked.length ? picked : ok; };
+    if (!sec.rndTargets().length) sec.rnd.hidden = true;
+    sec.rnd.addEventListener('click', () => {
+      const t = sec.rndTargets();
+      if (!t.length) return;
+      let k;
+      do { k = Math.floor(Math.random() * RND_MOVES.length); } while (RND_MOVES.length > 1 && k === sec.lastRnd);
+      sec.lastRnd = k;
+      const move = RND_MOVES[k];
+      const len = loopLen();
+      const seed = Math.random;
+      const steps = Array.from({ length: 8 }, () => seed()); /* paliers tirés une fois pour toute la section */
+      t.forEach((p, i) => {
+        const api = knobApi[p];
+        if (!api || !api.valueAt) return;
+        const c = Math.max(0, Math.min(1, api.getNorm()));
+        const amp = RND_AMP[p] || 0.25;
+        const top = Math.min(RND_TOP[p] || 1, Math.max(c + amp, 2 * amp));
+        const lo = Math.max(0, top - 2 * amp);
+        /* la résonance suit la coupure dans le même sens ; les autres potards peuvent partir à l'envers */
+        const flip = move.flip && i > 0 && p !== 'resonance' && seed() < 0.4;
+        const lane = new Array(len);
+        for (let pos = 0; pos < len; pos++) {
+          let y = Math.max(0, Math.min(1, move.f(pos, len, steps)));
+          if (flip) y = 1 - y;
+          lane[pos] = api.valueAt(lo + (top - lo) * y);
+        }
+        lanes[p] = lane;
+      });
+      if (recSection === sec) { armed = null; recOnly = null; recSection = null; showArmed(); }
+      refreshAutoUI();
+      flash(sec.rnd, move.n, 1800);
     });
     return sec;
   });
@@ -1171,6 +1222,14 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+    [
+      "2.35",
+      "18 décembre 2026",
+      [
+        "Nouveau bouton RANDOM à côté de REC et DEL dans chaque section : il écrit d'un coup un mouvement classique de la techno et de l'acid (montée, descente, vague, build-up, rampe par mesure, pompe, contretemps, paliers, 3-3-2).",
+        "RANDOM agit sur les potards sélectionnés, sinon sur toute la section. Chaque appui donne un autre mouvement, dont le nom s'affiche sur le bouton. DEL l'efface.",
+      ],
+    ],
     [
       "2.34",
       "18 décembre 2026",

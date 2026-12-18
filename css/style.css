@@ -1139,3 +1139,7 @@ button.demo-badge { cursor: pointer; }
 #presetNext.ps-nav { animation-delay: 1.4s; }
 @keyframes psBlink { 0%, 100% { color: var(--yk-ac); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); } 50% { color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 0 14px rgba(216,255,46,.75); border-color: var(--yk-ac); } }
 @media (prefers-reduced-motion: reduce) { .hw-module.presets::before { animation: none; opacity: .4; } .ps-nav { animation: none; } }
+
+/* v2.35 : RANDOM AUTOMATION, à côté de REC et DEL */
+.sa-rnd { background: linear-gradient(180deg, #b06bff, #7a2df0); border-color: #2d0a66; color: #fff; box-shadow: 0 0 10px rgba(150,80,255,.55), inset 0 1px 0 rgba(255,255,255,.35); }
+.sa-rnd[hidden] { display: none; }
