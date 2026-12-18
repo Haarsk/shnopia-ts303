@@ -57,11 +57,14 @@
     head.insertBefore(box, head.children[1] || null);
     const sec = { mod, box, rec: box.querySelector('.sa-rec'), del: box.querySelector('.sa-del'), wraps: Array.from(mod.querySelectorAll('.knob-wrap')) };
     /* Cibles : les potards sélectionnés de la section, sinon tous ses potards enregistrés */
+    sec.all = () => sec.wraps.map((w) => w.dataset.param);
     sec.targets = () => {
-      const rec = sec.wraps.map((w) => w.dataset.param).filter((p) => lanes[p]);
+      const rec = sec.all().filter((p) => lanes[p]);
       const picked = rec.filter((p) => autoSel.has(p));
       return picked.length ? picked : rec;
     };
+    /* REC : les potards sélectionnés, sinon tous les potards de la section, enregistrés ou non */
+    sec.recTargets = () => { const picked = sec.all().filter((p) => autoSel.has(p)); return picked.length ? picked : sec.all(); };
     sec.del.addEventListener('click', () => {
       const t = sec.targets();
       t.forEach((p) => { delete lanes[p]; });
@@ -71,7 +74,7 @@
     sec.rec.addEventListener('click', () => {
       if (recSection === sec) { armed = null; recOnly = null; recSection = null; }
       else {
-        const t = sec.targets();
+        const t = sec.recTargets();
         if (!t.length) return;
         armed = 'rec'; recOnly = new Set(t); recSection = sec; recSteps = 0;
         if (!engine.isPlaying) flash(sec.rec, '+ PLAY', 1400);
@@ -113,21 +116,22 @@
     sections.forEach((sec) => {
       const rec = sec.wraps.filter((w) => lanes[w.dataset.param]).length;
       const on = recSection === sec;
-      sec.box.hidden = rec === 0 && !on;
+      sec.box.hidden = false; /* toujours affichés */
       const n = sec.targets().length;
       const picked = sec.wraps.some((w) => autoSel.has(w.dataset.param));
-      setLabel(sec.del, `DEL ${n}`);
-      setLabel(sec.rec, on && armed === 'dub' ? `OVERDUB ${recOnly.size}` : `REC ${on ? recOnly.size : n}`);
+      setLabel(sec.del, n ? `DEL ${n}` : 'DEL');
+      setLabel(sec.rec, on && armed === 'dub' ? 'OVERDUB' : 'REC');
       sec.del.disabled = n === 0;
+      sec.del.classList.toggle('lit', n > 0);
       sec.rec.classList.toggle('lit', on);
       sec.rec.setAttribute('aria-pressed', String(on));
-      const what = picked ? (n > 1 ? `des ${n} potards sélectionnés` : 'du potard sélectionné') : 'de tous les potards enregistrés de cette section';
-      sec.del.title = `Effacer les mouvements ${what}`;
-      sec.rec.title = `Réenregistrer les mouvements ${what} : ce qui était enregistré s'efface au passage`;
+      const what = picked ? (n > 1 ? `des ${n} potards sélectionnés` : 'du potard sélectionné') : 'de tous les potards de cette section';
+      sec.del.title = `Effacer les mouvements enregistrés ${what}`;
+      sec.rec.title = `Enregistrer les mouvements ${what} (pendant la lecture) : ce qui était enregistré s'efface au passage`;
     });
     autoDelBtn.disabled = names.length === 0;
     autoDelBtn.classList.toggle('lit', names.length > 0);
-    setLabel(autoDelBtn, names.length ? `DEL ${names.length}` : 'DEL');
+    setLabel(autoDelBtn, names.length ? `DEL AUTOMATION ${names.length}` : 'DEL AUTOMATION');
   }
 
   /** Valeur en vigueur à une position : la dernière case remplie, en remontant la boucle */
@@ -218,7 +222,7 @@
     stepsPerSeg = len / count;
     const segsPerBar = 16 / stepsPerSeg; // peut être inférieur à 1 au-delà de 32 mesures
     loopSegs.innerHTML = Array.from({ length: count }, (_, i) =>
-      `<i class="${segsPerBar >= 1 && i % segsPerBar === 0 ? 'bar' : ''}"></i>`).join('');
+      `<i class="${segsPerBar >= 1 && i % segsPerBar === 0 ? 'bar' : ''}${stepsPerSeg <= 4 && (i * stepsPerSeg) % 16 < Math.max(1, stepsPerSeg) ? ' one' : ''}"></i>`).join('');
     segEls = Array.from(loopSegs.children);
     litSeg = -1;
     showStrip(-1);
@@ -1168,6 +1172,22 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.31",
+      "18 décembre 2026",
+      [
+        "La plaque en métal devient l'en-tête : le nom, les boutons et le VOLUME sont dessus. Sous-titre complété : Acid Bass Line and Beat Generator.",
+        "Le format se choisit tout seul : téléphone, tablette ou ordinateur. Le bouton MODE permet de forcer un format ou de revenir à AUTO.",
+        "TRANSPORT placé au-dessus des presets, avec un grand affichage du TEMPO, les boutons − et +, et LOCK TEMPO : le tempo ne change plus quand on change de preset.",
+        "DEL devient DEL AUTOMATION ; REC, OVERDUB et DEL AUTOMATION ont la même taille.",
+        "Le premier temps de chaque mesure est en ambre sur la bande de mesures.",
+        "4 boutons VARIATIONS dans le séquenceur : sauts d'octave, mélodie à l'envers, notes voisines, rythme syncopé. Un second appui revient à l'original.",
+        "REC et DEL sont toujours affichés dans chaque section, en couleurs vives, et agissent sur tous les potards de la section (ou sur ceux sélectionnés).",
+        "Chaque section a un fond dessiné qui suit les potards : onde du VCO, courbe du filtre et enveloppe, onde du LFO, saturation et échos.",
+        "Égaliseur de la boîte à rythme : le réglage d'usine (AIGU +6, MÉDIUM +6, BAS +3) est maintenant la position centrale.",
+        "Démo : 10 minutes, sans sauvegarde, export ni import, avec une invitation à devenir bêta-testeur. Un lien de partage s'ouvre et se joue dans la démo."
+      ]
+    ],
+    [
       "2.30",
       "18 décembre 2026",
       [
@@ -1603,7 +1623,7 @@
     engine.params.driveOn = st.k.driveOn !== false;
     engine.params.delayOn = st.k.delayOn !== false;
     refreshBypassLeds();
-    tempoSlider.value = int(st.b, 60, 200, 132);
+    if (!(tempoLocked && st.keepDrums)) tempoSlider.value = int(st.b, 60, 200, 132); /* LOCK TEMPO : un preset ne change plus le tempo */
     tempoSlider.dispatchEvent(new Event('input'));
     swingSlider.value = int(st.s, 0, 50, 8);
     swingSlider.dispatchEvent(new Event('input'));
@@ -1755,7 +1775,168 @@
   });
 
   /* -----------------------------------------------------------------------
-     VOLUME GÉNÉRAL : le bouton de la plaque. Il règle toute la sortie (synthé, boîte à
+     TEMPO : grand affichage dans le TRANSPORT, boutons − et +, LOCK TEMPO
+     ----------------------------------------------------------------------- */
+  (() => {
+    const big = $('tempoBig');
+    const lockBtn = $('tempoLockBtn');
+    if (!big || !lockBtn) return;
+    const nudge = (d) => {
+      tempoSlider.value = Math.max(60, Math.min(200, (parseInt(tempoSlider.value, 10) || 132) + d));
+      tempoSlider.dispatchEvent(new Event('input'));
+    };
+    $('tempoBigVal').textContent = engine.bpm;
+    /* Un appui long fait défiler */
+    [['tempoDown', -1], ['tempoUp', 1]].forEach(([id, d]) => {
+      const b = $(id);
+      let timer = 0;
+      const stop = () => { clearTimeout(timer); clearInterval(timer); timer = 0; };
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); nudge(d); stop(); timer = setTimeout(() => { timer = setInterval(() => nudge(d), 60); }, 400); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => b.addEventListener(t, stop));
+      b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nudge(d); } });
+    });
+    big.addEventListener('wheel', (e) => { e.preventDefault(); nudge(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+    lockBtn.addEventListener('click', () => {
+      tempoLocked = !tempoLocked;
+      lockBtn.classList.toggle('lit', tempoLocked);
+      lockBtn.setAttribute('aria-pressed', String(tempoLocked));
+      lockBtn.querySelector('i').textContent = tempoLocked ? '🔒' : '🔓';
+      big.classList.toggle('locked', tempoLocked);
+    });
+  })();
+
+  /* -----------------------------------------------------------------------
+     VARIATIONS : 4 variations de la mélodie en cours. Un second appui revient à l'original.
+     ----------------------------------------------------------------------- */
+  (() => {
+    const btns = Array.from(document.querySelectorAll('[data-variation]'));
+    if (!btns.length) return;
+    let base = null;     // mélodie d'origine
+    let applied = '';    // mélodie telle que la variation l'a écrite
+    let on = 0;
+    const copy = (pat) => pat.map((st) => Object.assign({}, st));
+    const oct = (v) => Math.max(-1, Math.min(2, v));
+    const MAKE = {
+      /* 1 : sauts d'octave sur les contretemps et les accents */
+      1: (b) => b.map((st, i) => Object.assign({}, st, { octave: oct(st.octave + (i % 4 === 2 || (st.accent && i % 2 === 1) ? 1 : i % 8 === 7 ? -1 : 0)) })),
+      /* 2 : chaque demi-mesure jouée à l'envers */
+      2: (b) => b.map((st, i) => Object.assign({}, b[(i < 8 ? 7 : 23) - i])),
+      /* 3 : une note sur deux prend la note voisine de la mélodie, avec plus de slides */
+      3: (b) => {
+        const notes = Array.from(new Set(b.filter((st) => st.gate).map((st) => st.note))).sort((x, y) => x - y);
+        if (!notes.length) return copy(b);
+        return b.map((st, i) => {
+          const n = Object.assign({}, st);
+          if (st.gate && i % 2 === 1) n.note = notes[(notes.indexOf(st.note) + 1) % notes.length];
+          if (i % 4 === 3 && st.gate && b[(i + 1) % 16].gate) n.slide = true;
+          return n;
+        });
+      },
+      /* 4 : rythme syncopé, le jeu (notes jouées, accents, slides) avance de 3 pas, les notes restent */
+      4: (b) => b.map((st, i) => { const f = b[(i + 13) % 16]; return Object.assign({}, st, { gate: f.gate, accent: f.accent, slide: f.slide }); })
+    };
+    const light = () => btns.forEach((b) => { const lit = +b.dataset.variation === on; b.classList.toggle('lit', lit); b.setAttribute('aria-pressed', String(lit)); });
+    const stale = () => on && JSON.stringify(pattern) !== applied;
+    btns.forEach((b) => b.addEventListener('click', () => {
+      const n = +b.dataset.variation;
+      if (stale()) { on = 0; base = null; } /* la mélodie a changé depuis (preset, GEN, saisie) : elle devient l'original */
+      if (!on) base = copy(pattern);
+      if (on === n) { pattern = copy(base); on = 0; }
+      else { pattern = MAKE[n](base); on = n; applied = JSON.stringify(pattern); }
+      light();
+      renderSequencerGrid();
+    }));
+    setInterval(() => { if (stale()) { on = 0; base = null; light(); } }, 400);
+  })();
+
+  /* -----------------------------------------------------------------------
+     FONDS DESSINÉS : chaque section montre ce qu'elle fait, et le dessin suit les potards
+     (onde du VCO, courbe du filtre et enveloppe, onde du LFO, saturation et échos).
+     ----------------------------------------------------------------------- */
+  (() => {
+    const NS = 'http://www.w3.org/2000/svg';
+    const n = (param) => (knobApi[param] ? Math.max(0, Math.min(1, knobApi[param].getNorm())) : 0.5);
+    const P = () => engine.params;
+    const wave = (kind, x0, x1, mid, amp, cycles) => {
+      let d = '';
+      const N = 160;
+      for (let i = 0; i <= N; i++) {
+        const t = (i / N) * cycles;
+        const ph = t - Math.floor(t);
+        const y = kind === 'sawtooth' ? 1 - 2 * ph : kind === 'square' ? (ph < 0.5 ? 1 : -1) : kind === 'triangle' ? 1 - 4 * Math.abs(ph - 0.5) : Math.sin(2 * Math.PI * t);
+        d += (i ? 'L' : 'M') + (x0 + (x1 - x0) * (i / N)).toFixed(1) + ' ' + (mid - y * amp).toFixed(1);
+      }
+      return d;
+    };
+    const DRAW = {
+      vco: () => {
+        const p = P();
+        return [[wave(p.waveform, 10, 390, 46, 30, 5), 1], [wave('square', 10, 390, 100, 4 + 12 * n('subLevel'), p.subOctave === 2 ? 1.25 : 2.5), 0.6]];
+      },
+      vcf: () => {
+        /* À gauche la courbe du filtre (CUTOFF déplace la bosse, RESONANCE la fait monter) ;
+           à droite l'enveloppe (ENV MOD : hauteur, DECAY : durée, ACCENT : la pointe) */
+        const xc = 30 + 120 * n('cutoff');
+        const pk = 6 + 46 * n('resonance');
+        const filt = `M10 70H${(xc - 22).toFixed(1)}Q${(xc - 6).toFixed(1)} 70 ${xc.toFixed(1)} ${(70 - pk).toFixed(1)}Q${(xc + 8).toFixed(1)} ${(70 - pk * 0.2).toFixed(1)} ${(xc + 34).toFixed(1)} 112`;
+        const h = 18 + 70 * n('envMod');
+        const len = 30 + 150 * n('decay');
+        let env = `M210 112L216 ${(112 - h).toFixed(1)}`;
+        for (let i = 1; i <= 40; i++) env += `L${(216 + len * (i / 40)).toFixed(1)} ${(112 - h * Math.exp(-4 * (i / 40))).toFixed(1)}`;
+        env += 'H392';
+        const acc = h * (1 + 0.35 * n('accent'));
+        const spike = `M216 ${(112 - h).toFixed(1)}V${Math.max(4, 112 - acc).toFixed(1)}`;
+        return [[filt, 1], [env, 1], [spike, 0.6], ['M10 112H392', 0.35]];
+      },
+      lfo: () => {
+        const p = P();
+        const kind = p.lfoWave === 'sine' ? 'sine' : p.lfoWave;
+        return [[wave(kind, 10, 390, 62, 6 + 40 * n('lfoDepth'), 1 + 6 * n('lfoRate')), 1], ['M10 62H390', 0.3]];
+      },
+      fx: () => {
+        const clip = 0.25 + 0.75 * (1 - n('drive'));
+        let d = '';
+        for (let i = 0; i <= 80; i++) {
+          const y = Math.max(-clip, Math.min(clip, Math.sin(2 * Math.PI * (i / 80) * 2)));
+          d += (i ? 'L' : 'M') + (10 + 150 * (i / 80)).toFixed(1) + ' ' + (62 - y * 44).toFixed(1);
+        }
+        const out = [[d, 1]];
+        const fb = 0.25 + 0.7 * n('delayFb');
+        let a = 46 * Math.min(1, 0.35 + 2 * n('delayMix'));
+        for (let k = 0; k < 6; k++) { const x = 200 + k * 34; out.push([`M${x} ${(108 - a).toFixed(1)}V108`, Math.max(0.25, 1 - k * 0.15)]); a *= fb; }
+        out.push(['M190 108H392', 0.35]);
+        return out;
+      }
+    };
+    const KEYS = { vco: ['waveform', 'subOctave', 'subLevel'], vcf: ['cutoff', 'resonance', 'envMod', 'decay', 'accent'], lfo: ['lfoWave', 'lfoRate', 'lfoDepth'], fx: ['drive', 'delayFb', 'delayMix'] };
+    const KIND = { tune: 'vco', cutoff: 'vcf', lfoRate: 'lfo', drive: 'fx' };
+    const arts = [];
+    document.querySelectorAll('.hw-module').forEach((mod) => {
+      const kind = Object.keys(KIND).map((prm) => (mod.querySelector(`.knob-wrap[data-param="${prm}"]`) ? KIND[prm] : null)).find(Boolean);
+      if (!kind) return;
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 400 120');
+      svg.setAttribute('preserveAspectRatio', 'none');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('class', 'sec-art sec-art-' + kind);
+      mod.classList.add('has-art');
+      mod.insertBefore(svg, mod.firstChild);
+      arts.push({ kind, svg, last: '' });
+    });
+    function paint() {
+      arts.forEach((a) => {
+        const key = KEYS[a.kind].map((k) => engine.params[k]).join('|');
+        if (key === a.last) return;
+        a.last = key;
+        a.svg.innerHTML = DRAW[a.kind]().map(([d, o]) => `<path d="${d}" opacity="${o}"/>`).join('');
+      });
+    }
+    paint();
+    setInterval(paint, 120);
+  })();
+
+  /* -----------------------------------------------------------------------
+     VOLUME GÉNÉRAL : le bouton de la plaque d'en-tête. Il règle toute la sortie (synthé, boîte à
      rythme, clic), reste hors des presets et de l'export, et se retient d'une fois sur l'autre.
      ----------------------------------------------------------------------- */
   (() => {
@@ -1828,7 +2009,8 @@
      ----------------------------------------------------------------------- */
   const intro = $('intro');
   const introPlate = $('introPlate');
-  const plate = document.querySelector('#chassis .plate');
+  const plate = $('headTitle'); /* le nom du synthé, sur la plaque d'en-tête : plein écran */
+  const plateTpl = $(window.TS303_SKIN === 'yenkov' ? 'plateYenkov' : 'plateTs303');
   const root = document.documentElement;
   const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   function toggleFullscreen(wanted) {
@@ -1846,8 +2028,8 @@
   }
   if (plate) {
     // Même plaque que dans le synthé, avec « Welcome to Shnopia TS 303 » gravé en plus
-    introPlate.innerHTML = plate.innerHTML;
-    introPlate.querySelectorAll('.plate-vol').forEach((n) => n.remove()); /* pas de bouton de volume sur la plaque d'accueil */
+    introPlate.innerHTML = '<i></i><i></i><i></i><i></i>';
+    if (plateTpl) introPlate.appendChild(plateTpl.content.cloneNode(true));
     const dedication = introPlate.querySelector('p');
     if (window.TS303_SKIN === 'yenkov') {
       const welcome = document.createElement('p');
@@ -1863,9 +2045,8 @@
     plate.setAttribute('tabindex', '0');
     plate.setAttribute('title', 'Plein écran : entrer ou sortir');
     plate.setAttribute('aria-label', 'Entrer ou sortir du plein écran');
-    const onVol = (e) => !!(e.target.closest && e.target.closest('.plate-vol'));
-    plate.addEventListener('click', (e) => { if (!onVol(e)) toggleFullscreen(); });
-    plate.addEventListener('keydown', (e) => { if (!onVol(e) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleFullscreen(); } });
+    plate.addEventListener('click', () => toggleFullscreen());
+    plate.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFullscreen(); } });
   }
   function enterSynth() {
     if (intro.classList.contains('gone')) return;

@@ -66,9 +66,11 @@
   };
   const parse = (s) => [...s].map((c) => (c === 'X' ? 2 : c === 'x' ? 1 : 0));
   const bankPat = (bank, v) => BANKS[bank][1][v].map(parse);
+  /* v2.31 : l'égaliseur de la boîte à rythme à zéro donne déjà BAS +3, MÉDIUM +6, AIGU +6 (ancien réglage d'usine) */
+  const EQ_D_BASE = [3, 6, 6];
   const DEFAULTS = () => ({
     on: true, mix: 0.5, bank: 'trance', v: 0, custom: false, brk: 4, pat: bankPat('trance', 0),
-    eqS: [0, 0, 0], eqD: [3, 6, 6],
+    eqS: [0, 0, 0], eqD: [0, 0, 0], eqv: 2,
     fS: 0.75, fD: 0.75, muS: false, muD: false, soS: false, soD: false,
     tr: [
       { tune: 0.55, decay: 0.4, tone: 0.5, level: 0.88, mute: false },
@@ -115,6 +117,8 @@
     ['eqS', 'eqD'].forEach((k) => {
       if (Array.isArray(src[k])) d[k] = d[k].map((v, i) => (Number.isFinite(src[k][i]) ? Math.max(-12, Math.min(12, Math.round(src[k][i]))) : v));
     });
+    /* Réglages d'avant la v2.31 : l'égaliseur de la boîte à rythme était noté en valeur réelle */
+    if (src.eqv !== 2 && Array.isArray(src.eqD)) d.eqD = d.eqD.map((v, i) => Math.max(-12, Math.min(12, v - EQ_D_BASE[i])));
     return d;
   }
   let state = DEFAULTS();
@@ -203,7 +207,7 @@
       this.eng.synthMix.gain.setTargetAtTime(xs * room * fader(s.fS), now, 0.02);
       this.eng.drumIn.gain.setTargetAtTime(xd * room * fader(s.fD), now, 0.02);
       s.eqS.forEach((db, i) => this.eng.synthEq[i].gain.setTargetAtTime(db, now, 0.02));
-      s.eqD.forEach((db, i) => this.eng.drumEq[i].gain.setTargetAtTime(db, now, 0.02));
+      s.eqD.forEach((db, i) => this.eng.drumEq[i].gain.setTargetAtTime(db + EQ_D_BASE[i], now, 0.02));
       // Compresseur du mix : plus on pousse, plus le seuil descend et plus ça écrase.
       // Le navigateur remonte déjà le niveau tout seul : on en retire un peu pour rester au niveau du son non compressé
       const thr = -6 - s.comp * 30;

@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=43" />
-  <link rel="stylesheet" href="css/tailwind.css?v=43" />
+  <link rel="stylesheet" href="css/style.css?v=44" />
+  <link rel="stylesheet" href="css/tailwind.css?v=44" />
 </head>
 <body>
 
@@ -22,25 +22,30 @@
   <!-- MAIN CHASSIS -->
   <main id="chassis" class="brushed-chassis chassis-mobile p-3 sm:p-4">
 
-    <!-- TOP HARDWARE HEADER BAR -->
-    <div class="flex items-start justify-between gap-2 pb-3 border-b-2 border-black/20">
-      <div class="flex items-center gap-2">
-        <div class="rack-screw" aria-hidden="true"></div>
-        <div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="text-base sm:text-xl font-extrabold tracking-tight text-neutral-900">SHNOPIA</span>
-            <span class="text-base sm:text-xl font-black text-amber-700">//</span>
-            <span class="text-base sm:text-xl font-extrabold tracking-wider text-neutral-900">TS303</span>
-          </div>
-          <div class="text-[10px] font-bold tracking-[0.22em] uppercase text-neutral-700 -mt-0.5">
-            Computer Controlled Acid Bass Line
-          </div>
+    <!-- EN-TÊTE : la plaque en métal gravée porte le nom, les boutons et le volume.
+         Gravures TS303 par défaut ; celles de Yenkov (serres de Pantin, Marseille) sont réservées au compte Yenkov : voir js/gate.js -->
+    <template id="plateYenkov"><svg viewBox="124 -16 496 132" role="img" aria-label="Gravure des serres de Pantin"><use href="#pnt" y="1.6" stroke="#fff"/><use href="#pnt" stroke="#2b322e"/></svg>
+<p><small>To</small>YENKOV<small class="fr">From Pantin</small></p>
+<svg viewBox="0 -16 620 132" role="img" aria-label="Gravure de Marseille : soleil vinyle, Notre-Dame de la Garde, voilier et calanques"><defs><g id="mrs"><path d="M46 96a40 40 0 0 1 80 0M56 96a30 30 0 0 1 60 0M66 96a20 20 0 0 1 40 0M80 96a6 6 0 0 1 12 0"/><path d="M146 96C190 92 212 72 238 62H334C360 72 384 92 424 96"/><path d="M244 62V20H264V62M248 20V6H260V20M254 6V-3M251 -3h6l-1-8h-4zM264 40H322V62M290 40V32H314V40M290 32a12 12 0 0 1 24 0M302 20v-6M250 32h8M250 42h8M272 62V52a4 4 0 0 1 8 0V62M286 62V52a4 4 0 0 1 8 0V62M300 62V52a4 4 0 0 1 8 0V62"/><path d="M434 98h36l-6 8h-24zM452 98V50M456 56l16 36h-16zM448 62l-12 30h12z"/><path d="M492 96L506 58 518 66 532 28 546 42 558 18 576 54 588 46 608 96M532 28l-4 34 8 14M558 18l2 36-8 18M588 46l-2 28"/><path d="M8 96H424M478 96H612M20 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 M484 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0"/></g><g id="pnt"><path d="M170 96V50L240 14L310 50L380 14L450 50L520 14L590 50V96M170 50H590M170 73H590M310 50V96M450 50V96"/><path d="M205 96V32M240 96V14M275 96V32M345 96V32M380 73V14M415 96V32M485 96V32M520 96V14M555 96V32M205 32L275 32M345 32L415 32M485 32L555 32"/><path d="M362 96V88a18 18 0 0 1 36 0V96M380 96V73M240 14v-9M380 14v-12M520 14v-9M374 2h12M234 5h12M514 5h12"/><path d="M148 96c-2-14-10-20-16-22M148 96c0-16 6-24 12-28M148 96c-1-10-6-14-10-15M602 96c-1-12 5-18 10-20M602 96c0-14-6-20-10-22"/><path d="M8 96H612M20 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0M420 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g></defs><use href="#mrs" y="1.6" stroke="#fff"/><use href="#mrs" stroke="#2b322e"/></svg></template>
+    <template id="plateTs303"><svg viewBox="0 0 496 132" role="img" aria-label="Gravure : onde en dents de scie"><defs><g id="tsw"><path d="M20 96L80 36V96L140 36V96L200 36V96L260 36V96L320 36V96L380 36V96L440 36V96"/><path d="M8 110H488M20 120q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g></defs><use href="#tsw" y="1.6" stroke="#fff"/><use href="#tsw" stroke="#2b322e"/></svg>
+<p><small>Shnopia</small>TS303<small class="fr">Bass Line</small></p>
+<svg viewBox="0 0 496 132" role="img" aria-label="Gravure : onde carrée et courbe du filtre"><defs><g id="tsq"><path d="M20 96V40H70V96H120V40H170V96H220V40H270V96"/><path d="M290 60H360C392 60 398 14 412 14C428 14 432 96 476 96"/><path d="M8 110H488M20 120q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g></defs><use href="#tsq" y="1.6" stroke="#fff"/><use href="#tsq" stroke="#2b322e"/></svg></template>
+    <div class="plate head-plate" id="headPlate"><i></i><i></i><i></i><i></i>
+      <div class="hd-art" id="plateArt" aria-hidden="true"></div>
+      <div class="hd-brand">
+        <div class="hd-title" id="headTitle">
+          <span class="hd-name">SHNOPIA</span><span class="hd-sl">//</span><span class="hd-name hd-model">TS303</span>
+        </div>
+        <div class="hd-sub">Computer Controlled Acid Bass Line and Beat Generator</div>
+        <div class="hd-dedic" id="headDedic" hidden>To Yenkov · From Pantin</div>
+        <div class="hd-row">
           <button id="newsBtn" class="news-btn" aria-haspopup="dialog"></button>
+          <span class="hd-logo" title="Rossignol Grip Vibe Coding"><span aria-hidden="true">🎬</span> Rossignol Grip <b>Vibe Coding</b> <span aria-hidden="true">🎥</span></span>
         </div>
       </div>
 
-      <!-- RIGHT CONTROLS: LAYOUT MODE SWITCH & SCREW -->
-      <div class="flex items-center gap-2 head-btns">
+      <!-- Boutons : MIDI, clavier, préférences, format -->
+      <div class="head-btns">
         <button id="midiBtn" class="hw-btn hw-btn-dark flex items-center gap-1.5 text-[10px]" title="Brancher un clavier MIDI (Arturia ou autre)">
           <span class="led" id="midiLed"></span>
           <span id="midiLabel">MIDI</span>
@@ -51,20 +56,11 @@
           <span class="led on-amber" id="layoutLed"></span>
           <span id="layoutLabel">MODE: TÉL</span>
         </button>
-        <div class="rack-screw" aria-hidden="true"></div>
       </div>
+      <div class="plate-vol" id="plateVol"><div class="knob-dial-ring"><div class="knob-body" id="plateVolKnob"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div><span class="pv-label">VOLUME</span><span class="pv-value" id="plateVolVal">100%</span></div>
     </div>
 
-    <!-- Plaque gravée TS303. La plaque Yenkov (serres de Pantin, « To Yenkov From Pantin », Marseille) est réservée au compte Yenkov : voir js/gate.js -->
-    <template id="plateYenkov"><svg viewBox="124 -16 496 132" role="img" aria-label="Gravure des serres de Pantin"><use href="#pnt" y="1.6" stroke="#fff"/><use href="#pnt" stroke="#2b322e"/></svg>
-<p><small>To</small>YENKOV<small class="fr">From Pantin</small></p>
-<svg viewBox="0 -16 620 132" role="img" aria-label="Gravure de Marseille : soleil vinyle, Notre-Dame de la Garde, voilier et calanques"><defs><g id="mrs"><path d="M46 96a40 40 0 0 1 80 0M56 96a30 30 0 0 1 60 0M66 96a20 20 0 0 1 40 0M80 96a6 6 0 0 1 12 0"/><path d="M146 96C190 92 212 72 238 62H334C360 72 384 92 424 96"/><path d="M244 62V20H264V62M248 20V6H260V20M254 6V-3M251 -3h6l-1-8h-4zM264 40H322V62M290 40V32H314V40M290 32a12 12 0 0 1 24 0M302 20v-6M250 32h8M250 42h8M272 62V52a4 4 0 0 1 8 0V62M286 62V52a4 4 0 0 1 8 0V62M300 62V52a4 4 0 0 1 8 0V62"/><path d="M434 98h36l-6 8h-24zM452 98V50M456 56l16 36h-16zM448 62l-12 30h12z"/><path d="M492 96L506 58 518 66 532 28 546 42 558 18 576 54 588 46 608 96M532 28l-4 34 8 14M558 18l2 36-8 18M588 46l-2 28"/><path d="M8 96H424M478 96H612M20 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 M484 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0"/></g><g id="pnt"><path d="M170 96V50L240 14L310 50L380 14L450 50L520 14L590 50V96M170 50H590M170 73H590M310 50V96M450 50V96"/><path d="M205 96V32M240 96V14M275 96V32M345 96V32M380 73V14M415 96V32M485 96V32M520 96V14M555 96V32M205 32L275 32M345 32L415 32M485 32L555 32"/><path d="M362 96V88a18 18 0 0 1 36 0V96M380 96V73M240 14v-9M380 14v-12M520 14v-9M374 2h12M234 5h12M514 5h12"/><path d="M148 96c-2-14-10-20-16-22M148 96c0-16 6-24 12-28M148 96c-1-10-6-14-10-15M602 96c-1-12 5-18 10-20M602 96c0-14-6-20-10-22"/><path d="M8 96H612M20 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0M420 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g></defs><use href="#mrs" y="1.6" stroke="#fff"/><use href="#mrs" stroke="#2b322e"/></svg></template>
     <div class="yk-row">
-      <div class="plate"><i></i><i></i><i></i><i></i><svg viewBox="0 0 496 132" role="img" aria-label="Gravure : onde en dents de scie"><defs><g id="tsw"><path d="M20 96L80 36V96L140 36V96L200 36V96L260 36V96L320 36V96L380 36V96L440 36V96"/><path d="M8 110H488M20 120q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g></defs><use href="#tsw" y="1.6" stroke="#fff"/><use href="#tsw" stroke="#2b322e"/></svg>
-<p><small>Shnopia</small>TS303<small class="fr">Bass Line</small></p>
-<svg viewBox="0 0 496 132" role="img" aria-label="Gravure : onde carrée et courbe du filtre"><defs><g id="tsq"><path d="M20 96V40H70V96H120V40H170V96H220V40H270V96"/><path d="M290 60H360C392 60 398 14 412 14C428 14 432 96 476 96"/><path d="M8 110H488M20 120q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g></defs><use href="#tsq" y="1.6" stroke="#fff"/><use href="#tsq" stroke="#2b322e"/></svg>
-<div class="plate-vol" id="plateVol"><div class="knob-dial-ring"><div class="knob-body" id="plateVolKnob"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div><span class="pv-label">VOLUME</span><span class="pv-value" id="plateVolVal">100%</span></div>
-      </div>
 
       <!-- Real-Time Oscilloscope & Status LCD -->
       <div class="lcd-screen px-2.5 py-1.5 flex items-center justify-between gap-3 w-full">
@@ -88,6 +84,39 @@
       <div class="loop-segs" id="loopSegs"></div>
       <div class="loop-line"><i id="loopLine"></i></div>
     </div>
+
+    <!-- 00. TRANSPORT : gros boutons lumineux, comme sur une vraie machine -->
+    <section class="hw-module transport mb-2.5" aria-label="Transport">
+      <div class="module-header"><span>00 // TRANSPORT</span><span class="tp-hint" id="tpHint">PRÊT</span></div>
+      <div class="tp-tempo" role="group" aria-label="Tempo">
+        <button type="button" id="tempoDown" class="tt-step" aria-label="Tempo moins 1">−</button>
+        <div class="tt-read" id="tempoBig" title="Tempo, en battements par minute. Molette ou flèches pour le régler"><b id="tempoBigVal">132</b><small>BPM</small></div>
+        <button type="button" id="tempoUp" class="tt-step" aria-label="Tempo plus 1">+</button>
+        <button type="button" id="tempoLockBtn" class="tt-lock" aria-pressed="false" title="LOCK TEMPO : le tempo ne change plus quand on change de preset"><i aria-hidden="true">🔓</i><span>LOCK TEMPO</span></button>
+      </div>
+      <div class="tp-grid">
+        <button id="playBtn" class="tp-btn tp-play" aria-pressed="false" title="Lancer la lecture (ou repartir du début)"><i>▶</i><span>PLAY</span></button>
+        <button id="stopBtn" class="tp-btn tp-stop lit" title="Arrêter la lecture"><i>■</i><span>STOP</span></button>
+        <button id="loopBtn" class="tp-btn tp-loop lit" aria-pressed="true" title="Boucle : allumé, la séquence tourne sans fin ; éteint, elle s'arrête à la fin des mesures"><i>⟲</i><span>LOOP</span></button>
+        <button id="metroBtn" class="tp-btn tp-click" aria-pressed="false" title="Métronome : un clic par temps"><i>♪</i><span>CLICK</span></button>
+        <button id="autoRecBtn" class="tp-btn tp-rec" aria-pressed="false" title="REC : enregistre les mouvements de potards en effaçant ce qui était enregistré au passage"><i>●</i><span>REC</span></button>
+        <button id="autoDubBtn" class="tp-btn tp-dub" aria-pressed="false" title="OVERDUB : enregistre les mouvements de potards par-dessus ceux déjà enregistrés"><i>⊕</i><span>OVERDUB</span></button>
+        <button id="autoDelBtn" class="tp-btn tp-del" disabled title="Effacer tous les mouvements de potards enregistrés (automation)"><i>✕</i><span>DEL AUTOMATION</span></button>
+        <div class="tp-measures" role="group" aria-label="Nombre de mesures de la boucle">
+          <span>MESURES</span>
+          <div class="tp-segs"><button class="tp-seg lit" data-bars="1">1</button><button class="tp-seg" data-bars="2">2</button><button class="tp-seg" data-bars="4">4</button><button class="tp-seg" data-bars="8">8</button><button class="tp-seg" data-bars="16">16</button><button class="tp-seg" data-bars="32">32</button><button class="tp-seg" data-bars="64">64</button><button class="tp-seg" data-bars="128">128</button></div>
+          <select id="barsSelect" hidden aria-hidden="true"><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32">32</option><option value="64">64</option><option value="128">128</option></select>
+        </div>
+        <button id="exportWavBtn" class="tp-btn tp-exp" title="Exporter la boucle en audio (WAV), prête à glisser dans Ableton"><i>⤓</i><span>WAV</span></button>
+        <button id="exportMidBtn" class="tp-btn tp-exp" title="Exporter les notes de la boucle (fichier MIDI)"><i>⤓</i><span>MIDI</span></button>
+        <div class="tp-file">
+          <button id="fileSaveBtn" class="tp-btn tp-save" title="Enregistrer dans un fichier tout le preset tel qu'il est maintenant : pas, son, tempo, mesures et mouvements"><i>⤓</i><span>ENREGISTRER</span></button>
+          <button id="fileLoadBtn" class="tp-btn tp-load" title="Charger un preset enregistré dans un fichier"><i>⤒</i><span>CHARGER</span></button>
+          <input id="fileLoadInput" type="file" accept=".json,application/json" hidden>
+          <button id="shareBtn" class="tp-btn tp-share" title="Créer un lien qui rouvre le synthé avec cette loop et ces réglages"><i>⤴</i><span>PARTAGER CETTE LOOP (LIEN)</span></button>
+        </div>
+      </div>
+    </section>
 
     <!-- PRESETS : grand sélecteur, bien visible -->
     <section class="hw-module presets mb-2.5" aria-label="Presets">
@@ -114,33 +143,6 @@
       </div>
     </section>
 
-    <!-- 00. TRANSPORT : gros boutons lumineux, comme sur une vraie machine -->
-    <section class="hw-module transport mb-2.5" aria-label="Transport">
-      <div class="module-header"><span>00 // TRANSPORT</span><span class="tp-hint" id="tpHint">PRÊT</span></div>
-      <div class="tp-grid">
-        <button id="playBtn" class="tp-btn tp-play" aria-pressed="false" title="Lancer la lecture (ou repartir du début)"><i>▶</i><span>PLAY</span></button>
-        <button id="stopBtn" class="tp-btn tp-stop lit" title="Arrêter la lecture"><i>■</i><span>STOP</span></button>
-        <button id="loopBtn" class="tp-btn tp-loop lit" aria-pressed="true" title="Boucle : allumé, la séquence tourne sans fin ; éteint, elle s'arrête à la fin des mesures"><i>⟲</i><span>LOOP</span></button>
-        <button id="metroBtn" class="tp-btn tp-click" aria-pressed="false" title="Métronome : un clic par temps"><i>♪</i><span>CLICK</span></button>
-        <button id="autoRecBtn" class="tp-btn tp-rec" aria-pressed="false" title="REC : enregistre les mouvements de potards en effaçant ce qui était enregistré au passage"><i>●</i><span>REC</span></button>
-        <button id="autoDubBtn" class="tp-btn tp-dub" aria-pressed="false" title="OVERDUB : enregistre les mouvements de potards par-dessus ceux déjà enregistrés"><i>⊕</i><span>OVERDUB</span></button>
-        <button id="autoDelBtn" class="tp-btn tp-del" disabled title="Effacer les mouvements de potards enregistrés"><i>✕</i><span>DEL</span></button>
-        <div class="tp-measures" role="group" aria-label="Nombre de mesures de la boucle">
-          <span>MESURES</span>
-          <div class="tp-segs"><button class="tp-seg lit" data-bars="1">1</button><button class="tp-seg" data-bars="2">2</button><button class="tp-seg" data-bars="4">4</button><button class="tp-seg" data-bars="8">8</button><button class="tp-seg" data-bars="16">16</button><button class="tp-seg" data-bars="32">32</button><button class="tp-seg" data-bars="64">64</button><button class="tp-seg" data-bars="128">128</button></div>
-          <select id="barsSelect" hidden aria-hidden="true"><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32">32</option><option value="64">64</option><option value="128">128</option></select>
-        </div>
-        <button id="exportWavBtn" class="tp-btn tp-exp" title="Exporter la boucle en audio (WAV), prête à glisser dans Ableton"><i>⤓</i><span>WAV</span></button>
-        <button id="exportMidBtn" class="tp-btn tp-exp" title="Exporter les notes de la boucle (fichier MIDI)"><i>⤓</i><span>MIDI</span></button>
-        <div class="tp-file">
-          <button id="fileSaveBtn" class="tp-btn tp-save" title="Enregistrer dans un fichier tout le preset tel qu'il est maintenant : pas, son, tempo, mesures et mouvements"><i>⤓</i><span>ENREGISTRER</span></button>
-          <button id="fileLoadBtn" class="tp-btn tp-load" title="Charger un preset enregistré dans un fichier"><i>⤒</i><span>CHARGER</span></button>
-          <input id="fileLoadInput" type="file" accept=".json,application/json" hidden>
-          <button id="shareBtn" class="tp-btn tp-share" title="Créer un lien qui rouvre le synthé avec cette loop et ces réglages"><i>⤴</i><span>PARTAGER CETTE LOOP (LIEN)</span></button>
-        </div>
-      </div>
-    </section>
-
     <!-- 01. 16-STEP ACID SEQUENCER (PLACED FIRST AT THE TOP OF THE RACK) -->
     <section class="hw-module mb-2.5">
       <div class="module-header flex-wrap gap-2">
@@ -152,6 +154,13 @@
         <!-- Transport & Pattern Tools -->
         <div class="flex items-center gap-1.5 flex-wrap">
           <button id="acidGenBtn" class="hw-btn gen-btn" title="Générer une ligne de basse Acid aléatoire">⚡ GENERATE ACID LEAD THEME</button>
+          <div class="var-box" id="varBox" role="group" aria-label="Variations de la mélodie">
+            <span>VARIATIONS</span>
+            <button type="button" class="var-btn" data-variation="1" aria-pressed="false" title="Variation 1 : sauts d'octave">1</button>
+            <button type="button" class="var-btn" data-variation="2" aria-pressed="false" title="Variation 2 : la mélodie à l'envers, par demi-mesure">2</button>
+            <button type="button" class="var-btn" data-variation="3" aria-pressed="false" title="Variation 3 : notes voisines dans la gamme, plus de slides">3</button>
+            <button type="button" class="var-btn" data-variation="4" aria-pressed="false" title="Variation 4 : rythme syncopé, accents déplacés">4</button>
+          </div>
           <button id="arpBtn" class="hw-btn hw-btn-dark" aria-pressed="false" title="Arpégiateur : le séquenceur garde son rythme et joue les notes du clavier">ARP</button>
           <button id="clearPatBtn" class="hw-btn text-[9px] px-2">CLEAR</button>
         </div>
@@ -501,17 +510,17 @@
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
   <script src="access.js"></script>
-  <script src="js/gate.js?v=43"></script>
-  <script src="js/presets.js?v=43"></script>
+  <script src="js/gate.js?v=44"></script>
+  <script src="js/presets.js?v=44"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=43"></script>
-  <script src="js/drums.js?v=43"></script>
-  <script src="js/motion-presets.js?v=43"></script>
-  <script src="js/preset-factory.js?v=43"></script>
-  <script src="js/help.js?v=43"></script>
-  <script src="js/studio.js?v=43"></script>
+  <script src="js/app.js?v=44"></script>
+  <script src="js/drums.js?v=44"></script>
+  <script src="js/motion-presets.js?v=44"></script>
+  <script src="js/preset-factory.js?v=44"></script>
+  <script src="js/help.js?v=44"></script>
+  <script src="js/studio.js?v=44"></script>
 </body>
 </html>

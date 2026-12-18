@@ -1018,3 +1018,104 @@ input[type=range].accent-amber-600 { accent-color: var(--yk-ac); }
 .demo-end-box p { margin: 0 0 10px; font: 500 13px/1.45 Inter, sans-serif; color: #dde3db; }
 .demo-end-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
 .demo-end-btns .hw-btn { min-height: 44px; padding: 8px 18px; text-decoration: none; display: inline-flex; align-items: center; }
+
+/* ============ v2.31 ============ */
+/* Format tablette */
+.chassis-tab { width: 100%; max-width: 860px; }
+
+/* En-tête sur la plaque en métal */
+.head-plate { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "brand vol" "btns btns"; align-items: center; gap: 10px 12px; padding: 16px 30px; margin-bottom: 10px; overflow: hidden; }
+.head-plate > .hd-brand { grid-area: brand; min-width: 0; }
+.head-plate > .head-btns { grid-area: btns; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px; }
+.head-plate > .plate-vol { grid-area: vol; position: static; transform: none; }
+.head-plate > .hd-brand, .head-plate > .head-btns, .head-plate > .plate-vol { position: relative; z-index: 1; }
+.hd-art { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 40px; opacity: .2; pointer-events: none; }
+.plate .hd-art svg { flex: 0 1 auto; width: auto; height: 78%; max-width: 47%; }
+.hd-title { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; cursor: pointer; font: 900 clamp(18px, 6cqw, 28px)/1.05 Unbounded, 'Arial Black', sans-serif; letter-spacing: -0.03em; color: #1f2522; text-shadow: 0 2px 0 rgba(255,255,255,.95), 0 -1px 1px rgba(0,0,0,.35); }
+.hd-sl { color: #c2410c; }
+.hd-sub { margin-top: 3px; font: 800 9.5px/1.35 Inter, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #2b322e; text-shadow: 0 1px 0 rgba(255,255,255,.8); }
+.hd-dedic { margin-top: 2px; font: 900 10px/1.2 Unbounded, 'Arial Black', sans-serif; color: #2b322e; text-shadow: 0 1px 0 rgba(255,255,255,.9); }
+.hd-dedic[hidden] { display: none; }
+.hd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; }
+.hd-row .news-btn { margin-top: 0; }
+.hd-logo { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font: 800 9.5px Inter, sans-serif; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: #1f2522; background: rgba(255,255,255,.45); border: 1px solid #858c86; box-shadow: inset 0 1px 0 #fff; }
+.hd-logo b { color: #c2410c; font-weight: 900; }
+@container chassis (min-width: 700px) {
+  .head-plate { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "brand btns vol"; gap: 8px 22px; padding: 14px 38px; flex-direction: initial; }
+  .head-plate > .head-btns { justify-content: flex-end; max-width: 420px; }
+  .yk-row .lcd-screen { width: auto; flex: 1; }
+  .yk-row .lcd-screen canvas { width: 260px; }
+}
+
+/* Tempo bien visible et LOCK TEMPO */
+.tp-tempo { display: flex; align-items: stretch; gap: 8px; margin-bottom: 8px; }
+.tt-read { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 8px; padding: 2px 14px; border-radius: 9px; background: #0a0d0c; border: 2px solid #7f9912; box-shadow: inset 0 2px 8px rgba(0,0,0,.85), 0 0 10px rgba(216,255,46,.25); }
+.tt-read b { font: 700 40px/1.15 'Share Tech Mono', 'JetBrains Mono', monospace; color: var(--yk-ac); text-shadow: 0 0 10px rgba(216,255,46,.55); }
+.tt-read small { font: 800 11px Inter, sans-serif; letter-spacing: .18em; color: #7f9912; }
+.tt-read.locked { border-color: #ffb347; box-shadow: inset 0 2px 8px rgba(0,0,0,.85), 0 0 12px rgba(255,179,71,.45); }
+.tt-read.locked b { color: #ffb347; text-shadow: 0 0 10px rgba(255,179,71,.6); }
+.tt-step { flex: 0 0 52px; border-radius: 9px; cursor: pointer; font: 800 24px/1 Inter, sans-serif; color: var(--yk-ac); background: linear-gradient(180deg, #2c3330, #191e1c); border: 1px solid #070908; border-bottom-width: 4px; box-shadow: inset 0 1px 0 rgba(255,255,255,.14); touch-action: none; -webkit-tap-highlight-color: transparent; }
+.tt-step:active { transform: translateY(2px); border-bottom-width: 2px; }
+.tt-lock { flex: 0 0 auto; display: flex; align-items: center; gap: 7px; padding: 4px 14px; border-radius: 9px; cursor: pointer; font: 800 11px Inter, sans-serif; letter-spacing: .1em; white-space: nowrap; color: #ffb347; background: linear-gradient(180deg, #2c3330, #191e1c); border: 1px solid #070908; border-bottom-width: 4px; }
+.tt-lock i { font-style: normal; font-size: 16px; }
+.tt-lock.lit { color: var(--yk-dk); background: radial-gradient(circle at 50% 35%, #ffd9a0, #ffb347 70%); border-color: #8a5a10; box-shadow: 0 0 14px rgba(255,179,71,.7); }
+
+/* REC, OVERDUB et DEL AUTOMATION : même taille */
+.tp-btn.tp-del span { white-space: normal; text-align: center; line-height: 1.1; }
+@container chassis (max-width: 699px) {
+  .tp-grid { grid-template-columns: repeat(12, 1fr); }
+  .tp-grid > .tp-btn { grid-column: span 3; }
+  .tp-grid > .tp-rec, .tp-grid > .tp-dub, .tp-grid > .tp-del { grid-column: span 4; min-height: 58px; }
+  .tp-grid > .tp-exp { grid-column: span 6; }
+  .tp-grid > .tp-measures, .tp-grid > .tp-file { grid-column: 1 / -1; }
+  .tt-read b { font-size: 34px; }
+  .tt-lock span { font-size: 10px; }
+  .tt-step { flex-basis: 44px; }
+}
+@container chassis (min-width: 700px) {
+  .tp-grid { grid-template-columns: repeat(4, minmax(62px, 78px)) repeat(3, minmax(96px, 108px)) minmax(330px, 1fr) repeat(2, minmax(62px, 78px)); }
+  .tp-tempo { max-width: 560px; }
+}
+@container chassis (min-width: 700px) and (max-width: 1079px) {
+  .tp-grid { grid-template-columns: repeat(4, 1fr) repeat(3, 1.25fr) repeat(2, 1fr); }
+  .tp-grid > .tp-measures { grid-column: 1 / -1; order: 1; }
+  .tp-grid > .tp-file { order: 2; }
+}
+
+/* Bande de mesures : premier temps de chaque mesure en ambre */
+.loop-segs i.one { background: #3b2c12; }
+.loop-segs i.one.on { background: #ffb347; box-shadow: 0 0 7px rgba(255,179,71,.65); }
+
+/* Variations de la mélodie */
+.var-box { display: flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 8px; background: #0d1110; border: 1px solid #39423c; }
+.var-box > span { font: 800 9px Inter, sans-serif; letter-spacing: .1em; color: var(--yk-mu); margin-right: 2px; }
+.var-btn { width: 32px; min-height: 30px; border-radius: 6px; cursor: pointer; font: 800 13px 'JetBrains Mono', monospace; color: var(--yk-ac); background: linear-gradient(180deg, #2c3330, #191e1c); border: 1px solid #070908; border-bottom-width: 3px; -webkit-tap-highlight-color: transparent; }
+.var-btn:active { transform: translateY(1px); border-bottom-width: 2px; }
+.var-btn.lit { color: var(--yk-dk); background: var(--yk-ac); border-color: #7f9912; box-shadow: 0 0 10px rgba(216,255,46,.6); }
+
+/* REC et DEL de section : toujours là, couleurs vives */
+.sa-btn { min-height: 28px; padding: 2px 11px; font-size: 10.5px; color: #fff; border-color: #5a0e06; }
+.sa-rec { background: linear-gradient(180deg, #ff4b38, #e01a08); box-shadow: 0 0 10px rgba(255,60,40,.55), inset 0 1px 0 rgba(255,255,255,.35); }
+.sa-del { background: linear-gradient(180deg, #ff9a2e, #ff6a00); border-color: #6b2d00; color: #1a0d00; box-shadow: 0 0 10px rgba(255,130,20,.5), inset 0 1px 0 rgba(255,255,255,.4); }
+.sa-del:disabled { opacity: 1; background: linear-gradient(180deg, #5b4330, #3d2c1e); color: #c9a37d; box-shadow: none; }
+.sa-rec.lit { color: #fff; background: #ff1e0a; box-shadow: 0 0 16px #ff3c28, 0 0 4px #fff inset; }
+
+/* Fonds dessinés des sections : ils suivent les potards */
+.hw-module.has-art { overflow: hidden; }
+.hw-module.has-art > *:not(.sec-art) { position: relative; z-index: 1; }
+.sec-art { position: absolute; left: 0; right: 0; top: 36px; bottom: 0; width: 100%; height: calc(100% - 36px); z-index: 0; pointer-events: none; fill: none; stroke: var(--yk-ac); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .17; }
+.sec-art path { vector-effect: non-scaling-stroke; }
+.sec-art-vcf { opacity: .3; }
+.sec-art-vcf path:nth-child(2), .sec-art-vcf path:nth-child(3) { stroke: var(--yk-red); }
+
+/* Démo : le badge est un bouton */
+button.demo-badge { cursor: pointer; }
+.demo-end-box p b { color: var(--yk-ac); }
+.head-plate > .plate-vol { top: auto; right: auto; bottom: auto; left: auto; transform: none; }
+.hd-art { opacity: .42; }
+.sec-art { opacity: .24; }
+.sec-art-vcf { opacity: .42; }
+@container chassis (max-width: 699px) {
+  .tp-tempo { flex-wrap: wrap; }
+  .tt-lock { flex: 1 1 100%; justify-content: center; min-height: 40px; }
+}

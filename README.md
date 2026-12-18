@@ -6,7 +6,7 @@ Synthé de basse acid et séquenceur 16 pas, jouable directement dans le navigat
 
 ## Aussi dans ce dépôt : Shnopia Voice Tune Pro
 
-Rack de traitement de voix dans le navigateur (correction de hauteur, EQ, compresseur, de-esser, réverb, delay, doubleur, mastering), To Yenkov, From Pantin.
+Rack de traitement de voix dans le navigateur (correction de hauteur, EQ, compresseur, de-esser, réverb, delay, doubleur, mastering).
 
 **▶ Ouvrir : https://haarsk.github.io/shnopia-ts303/voice-tune-pro/**
 
@@ -151,6 +151,7 @@ npm run build:css
 
 - Dans ce dépôt, `access.js` donne la démo (sauf en `localhost`, où tout est ouvert ; `?demo` force la démo, `?skin=yenkov` la plaque Yenkov). Sans ce fichier : démo, plaque TS303.
 - Le portail sert sa propre version de `access.js` selon la session.
-- **Démo** : 15 minutes puis il faut rafraîchir, rien n'est sauvegardé (SAVE, fichier, lien, exports), pas de MIDI ni de clavier branché.
+- **Démo** : 10 minutes puis il faut rafraîchir, rien n'est sauvegardé, ni export ni import (SAVE, fichier, création de lien, WAV, MIDI), pas de MIDI ni de clavier branché ; un lien de partage reçu s'ouvre et se joue dans la démo. Le badge DÉMO et l'écran de fin proposent de devenir bêta-testeur (`betaUrl` dans `access.js`, sinon un e-mail).
+- **Voice Tune Pro** suit la même règle avec `voice-tune-pro/access.js` (`window.VTP_ACCESS`) et `voice-tune-pro/gate.js`.
 - La plaque Yenkov et sa dédicace sont réservées au compte Yenkov (`skin: 'yenkov'`).
 - Ce blocage est fait dans le navigateur : la vraie protection est côté portail, qui ne donne `mode: 'full'` qu'aux personnes connectées.
