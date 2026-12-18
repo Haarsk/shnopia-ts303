@@ -300,5 +300,21 @@ const FACTORY_PRESETS = (() => {
       list.push({ name, family: fam.id, make: () => make(fam, n) });
     }
   });
+  /* v2.39 : 1000 presets au total. Les 276 premiers ne bougent pas (mêmes numéros, mêmes noms, même son) ;
+     les 700 suivants prolongent chaque style avec la même recette et un vocabulaire élargi. */
+  const MORE = { TRANCE: 130, PSY: 84, TECHNO: 140, ACID: 130, DUB: 68, HARD: 82, MINIMAL: 66 };
+  const WORDS_A2 = WORDS_A.concat(['ANALOG', 'BINARY', 'CHROME', 'DELTA', 'ECLIPSE', 'FERAL', 'GALACTIC', 'HEAVY', 'INFRA', 'JADE', 'KINETIC', 'LASER', 'MODULAR',
+    'NOCTURNAL', 'OXIDE', 'PHANTOM', 'QUARTZ', 'RAW', 'SONIC', 'TOXIC', 'ULTRA', 'VAPOR', 'WIRED', 'XENON', 'ZERO', 'ATOMIC', 'BROKEN', 'CONCRETE', 'DIGITAL', 'FRACTAL']);
+  const WORDS_B2 = WORDS_B.concat(['ABYSS', 'BUNKER', 'CHAMBER', 'DOME', 'EMBER', 'FACTORY', 'GRID', 'HANGAR', 'IMPULSE', 'JUNCTION', 'KERNEL', 'LOOP', 'MATRIX',
+    'NEBULA', 'OUTPOST', 'PHASE', 'QUAKE', 'RELAY', 'STROBE', 'TRANSIT', 'UNDERPASS', 'VORTEX', 'WAVE', 'YARD', 'ZONE', 'ARCADE', 'BASEMENT', 'COLLIDER', 'DISTRICT', 'FURNACE']);
+  FAMILIES.forEach((fam, f) => {
+    const r = rngFrom(9001 + f * 57);
+    for (let n = fam.count; n < fam.count + (MORE[fam.id] || 0); n++) {
+      let name;
+      do { name = `${pick(r, WORDS_A2)} ${pick(r, WORDS_B2)}`; } while (used.has(name));
+      used.add(name);
+      list.push({ name, family: fam.id, make: () => make(fam, n) });
+    }
+  });
   return list;
 })();
