@@ -1,4 +1,4 @@
-/* SHNOPIA TS303 — module 06 : boîte à rythme (kick, snare, charley, charley long)
+/* SHNOPIA TS303 — module 06 : boîte à rythme (kick, snare, charley, charley long ; v2.43 : crash, ride, percu)
    Tout est synthétisé, aucun échantillon. Suit le tempo, le swing et le nombre de mesures du séquenceur. */
 (() => {
   'use strict';
@@ -8,8 +8,12 @@
     { id: 'kick', name: 'KICK' },
     { id: 'snare', name: 'SNARE' },
     { id: 'ch', name: 'CHARLEY' },
-    { id: 'oh', name: 'CHARLEY LONG' }
+    { id: 'oh', name: 'CHARLEY LONG' },
+    { id: 'crash', name: 'CRASH' },
+    { id: 'ride', name: 'RIDE' },
+    { id: 'perc', name: 'PERCU' }
   ];
+  const NT = TRACKS.length;
   /* 10 banques de 4 rythmes (A, B, C, D). Par rythme : kick, snare, charley, charley long.
      X = accent, x = normal, . = silence */
   const BANKS = {
@@ -64,8 +68,22 @@
       ['X...X...X...X...', '............X...', '..x..x....x..x..', '..X.......X.....'],
       ['X..x....X..x....', '....X.......X...', 'x...x...x...x...', '..X...X...X...X.']]]
   };
+  /* v2.43 : crash, ride, percu pour chaque banque et chaque rythme (A, B, C, D).
+     Le crash marque le 1 ; il tombe aussi tout seul sur le 1 qui suit un break. */
+  const EXTRA = {
+    techno: [['................', '..x...x...x...x.', '......x.......x.'], ['X...............', 'x.x.x.x.x.x.x.x.', '...x......x.....'], ['................', '..X...X...X...X.', '.x..x..x.x..x...'], ['X...............', 'x.xxx.xxx.xxx.xx', '......x..x....x.']],
+    trance: [['X...............', '..x...x...x...x.', '................'], ['................', 'x.x.x.x.x.x.x.x.', '..........x.....'], ['X...............', '..X...X...X...X.', '...x.......x....'], ['X.......X.......', 'x.xxx.xxx.xxx.xx', '......x.......x.']],
+    acid: [['................', 'x...x...x...x...', '...x......x.....'], ['X...............', '..x...x...x...x.', '.......x.......x'], ['................', 'x.x.x.x.x.x.x.x.', '..x..x....x..x..'], ['X...............', '..X...X...X...X.', '.x...x.x.x...x..']],
+    hard: [['X...............', '..x...x...x...x.', '................'], ['X.......X.......', 'x.x.x.x.x.x.x.x.', '...x.......x....'], ['................', '..X...X...X...X.', '..x...x...x...x.'], ['X...............', 'x.xxx.xxx.xxx.xx', '.x.x.....x.x....']],
+    minimal: [['................', '................', '...x......x.....'], ['................', '..x...x...x...x.', '.......x.....x..'], ['................', 'x...x...x...x...', '.x....x...x..x..'], ['X...............', '..x.......x.....', '..x..x.x...x.x..']],
+    electro: [['X...............', '................', '......x.......x.'], ['................', 'x.x.x.x.x.x.x.x.', '...x..x....x..x.'], ['X...............', '..x...x...x...x.', '.x.......x......'], ['................', 'x...x...x...x...', '..x.x.....x.x...']],
+    breakbeat: [['X...............', 'x.x.x.x.x.x.x.x.', '................'], ['................', 'x...x...x...x...', '...x.......x.x..'], ['X.........X.....', '..x...x...x...x.', '.x..x.....x.....'], ['X...............', 'x.xxx.xxx.xxx.xx', '......x.......xx']],
+    house: [['X...............', '..x...x...x...x.', '...x..x....x..x.'], ['................', 'x.x.x.x.x.x.x.x.', '..x...x.x.x...x.'], ['X...............', '..X...X...X...X.', '.x.x..x..x.x..x.'], ['X.......X.......', 'x.xxx.xxx.xxx.xx', '...x..x....x.xx.']],
+    psy: [['X...............', '................', '.......x.......x'], ['................', '..x...x...x...x.', '...x......x.....'], ['X...............', 'x.x.x.x.x.x.x.x.', '.x.x.x.x.x.x.x.x'], ['X.......X.......', '..X...X...X...X.', '......x.....x.x.']],
+    dub: [['X...............', '..x...x...x...x.', '.......x........'], ['................', 'x.....x...x.....', '...x......x.....'], ['................', 'x.x.x.x.x.x.x.x.', '..x...x..x...x..'], ['X...............', '..x...x...x...x.', '.x...x...x...x..']]
+  };
   const parse = (s) => [...s].map((c) => (c === 'X' ? 2 : c === 'x' ? 1 : 0));
-  const bankPat = (bank, v) => BANKS[bank][1][v].map(parse);
+  const bankPat = (bank, v) => BANKS[bank][1][v].concat(EXTRA[bank][v]).map(parse);
   /* v2.31 : l'égaliseur de la boîte à rythme à zéro donne déjà BAS +3, MÉDIUM +6, AIGU +6 (ancien réglage d'usine) */
   const EQ_D_BASE = [3, 6, 6];
   const DEFAULTS = () => ({
@@ -76,7 +94,10 @@
       { tune: 0.55, decay: 0.4, tone: 0.5, level: 0.88, mute: false },
       { tune: 0.4, decay: 0.35, tone: 0.6, level: 0.75, mute: false },
       { tune: 0.5, decay: 0.25, tone: 0.4, level: 0.6, mute: false },
-      { tune: 0.5, decay: 0.4, tone: 0.4, level: 0.6, mute: false }
+      { tune: 0.5, decay: 0.4, tone: 0.4, level: 0.6, mute: false },
+      { tune: 0.5, decay: 0.55, tone: 0.5, level: 0.5, mute: false },
+      { tune: 0.5, decay: 0.45, tone: 0.5, level: 0.45, mute: false },
+      { tune: 0.5, decay: 0.35, tone: 0.3, level: 0.6, mute: false }
     ],
     rev: 0.33, size: 0.4, trash: 0.1, fuzz: false, comp: 0.38, compOn: false
   });
@@ -95,10 +116,13 @@
     ['fS', 'fD'].forEach((k) => { d[k] = num(src[k], d[k]); });
     ['muS', 'muD', 'soS', 'soD'].forEach((k) => { d[k] = src[k] === true; });
     d.brk = [0, 4, 8, 16].includes(src.brk) ? src.brk : src.brk === false ? 0 : 4; // anciens réglages : oui / non
-    if (Array.isArray(src.pat) && src.pat.length === 4) {
-      d.pat = src.pat.map((row, i) => {
+    if (Array.isArray(src.pat) && src.pat.length >= 4) {
+      /* Réglages d'avant la v2.43 (4 pistes) : crash, ride et percu restent muets, le rythme sonne comme avant */
+      d.pat = d.pat.map((def, i) => {
+        if (i >= src.pat.length) return new Array(16).fill(0);
+        const row = src.pat[i];
         const cells = typeof row === 'string' ? [...row].map(Number) : row;
-        return Array.isArray(cells) && cells.length === 16 ? cells.map((v) => (v === 1 || v === 2 ? v : 0)) : d.pat[i];
+        return Array.isArray(cells) && cells.length === 16 ? cells.map((v) => (v === 1 || v === 2 ? v : 0)) : def;
       });
     }
     if (Array.isArray(src.tr)) {
@@ -273,6 +297,41 @@
         const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1100 + p.tone * 2600;
         const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000 + p.tone * 5000;
         this._noise(t, dec + 0.02).connect(hp); hp.connect(lp); lp.connect(this._env(v * (0.55 + 0.4 * p.tone), t, dec));
+      } else if (track === 4 || track === 5) {
+        // v2.43 Crash / Ride : six carrés désaccordés (le métal) + bruit filtré ; la ride a une cloche et moins de souffle
+        const crash = track === 4;
+        const dec = crash ? 0.6 + p.decay * 3 : 0.25 + p.decay * 1.6;
+        const base = (crash ? 340 : 420) * Math.pow(2, (p.tune - 0.5) * 1.2);
+        const bp = ctx.createBiquadFilter(); bp.type = 'highpass'; bp.frequency.value = crash ? 3000 + p.tone * 3000 : 5000 + p.tone * 3000;
+        const metal = ctx.createGain(); metal.gain.value = crash ? 0.22 : 0.3;
+        metal.connect(bp);
+        [1, 1.342, 1.2312, 1.6532, 1.9523, 2.1523].forEach((ratio) => {
+          const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = base * ratio * 2.4;
+          o.connect(metal); o.start(t); o.stop(t + dec + 0.05);
+        });
+        bp.connect(this._env(v * (crash ? 0.42 : 0.3), t, dec));
+        const nh = ctx.createBiquadFilter(); nh.type = 'highpass'; nh.frequency.value = crash ? 2500 + p.tone * 4000 : 7000;
+        this._noise(t, dec + 0.05).connect(nh);
+        nh.connect(this._env(v * (crash ? 0.38 : 0.08 + p.tone * 0.1), t, crash ? dec * 0.85 : dec * 0.4));
+        if (!crash) { // la cloche de la ride
+          const bell = ctx.createOscillator(); bell.type = 'triangle'; bell.frequency.value = base * 5.2;
+          bell.connect(this._env(v * (0.08 + p.tone * 0.12), t, Math.min(dec, 0.5))); bell.start(t); bell.stop(t + dec);
+        }
+      } else if (track === 6) {
+        // v2.43 Percu : une conga (sinus qui tombe sur sa note) ; COULEUR ajoute une cloche métallique (cowbell)
+        const f = 180 * Math.pow(2, (p.tune - 0.5) * 2);
+        const dec = 0.06 + p.decay * 0.5;
+        const o = ctx.createOscillator();
+        o.frequency.setValueAtTime(f * 1.6, t);
+        o.frequency.exponentialRampToValueAtTime(f, t + 0.02);
+        o.connect(this._env(v * 0.8 * (1 - p.tone * 0.6), t, dec)); o.start(t); o.stop(t + dec + 0.05);
+        const hp = ctx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = f * 8; hp.Q.value = 1.2;
+        this._noise(t, 0.02).connect(hp); hp.connect(this._env(v * 0.25, t, 0.012));
+        if (p.tone > 0.05) {
+          const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * 4.4; bp.Q.value = 3;
+          [f * 3, f * 4.48].forEach((fr) => { const c = ctx.createOscillator(); c.type = 'square'; c.frequency.value = fr; c.connect(bp); c.start(t); c.stop(t + dec + 0.05); });
+          bp.connect(this._env(v * p.tone * 0.5, t, dec * 0.8));
+        }
       } else {
         const open = track === 3;
         const dec = open ? 0.1 + p.decay * 1.3 : 0.015 + p.decay * 0.2;
@@ -299,7 +358,9 @@
       const s = pos % 16;
       const every = state.brk; // un break toutes les 4, 8 ou 16 mesures ; 0 = jamais
       const isBreak = every > 0 && bar % every === every - 1;
-      const hits = [0, 1, 2, 3].map((tr) => state.pat[tr][s]);
+      const hits = state.pat.map((row) => row[s]);
+      /* v2.43 : crash automatique sur le 1 qui suit un break */
+      if (every > 0 && s === 0 && bar > 0 && bar % every === 0) hits[4] = 2;
       // Après chaque break, la rythmique change : charley, puis snare, puis les deux, puis retour au rythme de base
       const section = every > 0 ? Math.floor(bar / every) % 4 : 0;
       if (section === 1 || section === 3) {
@@ -315,6 +376,7 @@
       if (isBreak && s >= 8) {
         const variant = Math.floor(bar / every) % 3;
         const i = s - 8;
+        hits[4] = 0; hits[5] = 0; // pas de cymbale pendant le break
         if (variant === 0) { // roulement de snare
           hits[0] = 0; hits[3] = 0;
           hits[1] = [8, 10, 12, 13, 14, 15].includes(s) ? 0.5 + i * 0.07 : 0;

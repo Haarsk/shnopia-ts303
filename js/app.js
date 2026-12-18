@@ -1312,10 +1312,15 @@ function renderSequencerGrid() {
 function setPlayingStep(idx) {
   if (idx === playingStepIndex) return;
   const was = stepCells[playingStepIndex];
-  if (was) { was.cell.classList.remove('is-playing'); if (was.col) was.col.classList.remove('is-playing'); }
+  if (was) { was.cell.classList.remove('is-playing', 'beat', 'beat1'); if (was.col) was.col.classList.remove('is-playing'); }
   playingStepIndex = idx;
   const now = stepCells[idx];
-  if (now) { now.cell.classList.add('is-playing'); if (now.col) now.col.classList.add('is-playing'); }
+  if (now) {
+    now.cell.classList.add('is-playing');
+    if (now.col) now.col.classList.add('is-playing');
+    /* v2.43 : sur chaque temps, la case jouée clignote comme le cadre MESURE (vert, rouge sur le 1) */
+    if (idx % 4 === 0) { void now.cell.offsetWidth; now.cell.classList.add(idx === 0 ? 'beat1' : 'beat'); }
+  }
 }
 
 /** Durée d'un pas, swing compris (les pas pairs s'allongent, les impairs raccourcissent) */
