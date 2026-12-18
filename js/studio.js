@@ -1326,6 +1326,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.51", "18 décembre 2026", [
+    "Nouveau bouton GENERATE NEW VARIATION SET à côté de GENERATE ACID LEAD THEME : il fabrique une nouvelle série de 8 variations (sauts d'octave, rythme décalé, double vitesse, roulements, slides, question / réponse…), tirées au hasard à partir de la mélodie du moment. Survoler un bouton de variation dit ce qu'il fait.",
+  ], ],
   [ "2.50", "18 décembre 2026", [
     "SYNC + LOOP VARIATION : un nouveau preset attend la fin du break (la 4e mesure) et démarre au 1er temps de la mesure suivante. LOOP VARIATION éteint : il part toujours au 1 de la mesure suivante.",
   ], ],
@@ -2204,6 +2207,47 @@
       /* 8 : acid nerveux, accents sur les contretemps et slide vers chaque temps */
       8: (b) => b.map((st, i) => Object.assign({}, st, { accent: st.gate && i % 4 === 2, slide: st.gate && i % 4 === 3 && b[(i + 1) % 16].gate }))
     };
+    /* v2.51 : GENERATE NEW VARIATION SET, une nouvelle série de 8 variations tirées au hasard
+       parmi des recettes techno / acid, chacune avec ses propres réglages */
+    const ORIG = Object.assign({}, MAKE);
+    const ORIG_TITLES = btns.map((b) => b.title);
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    const rint = (a, z) => a + Math.floor(Math.random() * (z - a + 1));
+    const RECIPES = [
+      () => { const m = rint(1, 15), d = pick([1, -1]); return ['sauts d\'octave', (b) => b.map((st, i) => Object.assign({}, st, { octave: oct(st.octave + ((m >> (i % 4)) & 1 ? d : 0)) }))]; },
+      () => { const k = rint(1, 15); return ['rythme décalé de ' + k + ' pas', (b) => b.map((st, i) => { const f = b[(i + 16 - k) % 16]; return Object.assign({}, st, { gate: f.gate, accent: f.accent, slide: f.slide }); })]; },
+      () => { const k = rint(1, 7); return ['mélodie tournée de ' + k + ' notes', (b) => { const g = b.filter((st) => st.gate); let j = 0; return b.map((st) => (st.gate && g.length ? Object.assign({}, st, { note: g[(j++ + k) % g.length].note, octave: g[(j - 1 + k) % g.length].octave }) : Object.assign({}, st))); }]; },
+      () => ['à l\'envers', (b) => b.map((st, i) => Object.assign({}, b[15 - i]))],
+      () => ['double vitesse', (b) => b.map((st, i) => Object.assign({}, b[(i * 2) % 16]))],
+      () => { const o = pick([0, 8]); return ['demi-vitesse', (b) => b.map((st, i) => Object.assign({}, b[Math.floor(i / 2) + o]))]; },
+      () => { const keep = Array.from({ length: 16 }, (x, i) => i % 4 === 0 || Math.random() > 0.4); return ['dépouillée', (b) => b.map((st, i) => Object.assign({}, st, { gate: st.gate && keep[i], slide: false }))]; },
+      () => ['roulement', (b) => { let last = b.slice().reverse().find((st) => st.gate) || null; return b.map((st, i) => { if (st.gate) { last = st; return Object.assign({}, st); } return last && i % 2 === 1 ? Object.assign({}, st, { gate: true, note: last.note, octave: last.octave, accent: false }) : Object.assign({}, st); }); }],
+      () => { const ph = rint(0, 3); return ['accents sur le ' + (ph + 1) + 'e quart', (b) => b.map((st, i) => Object.assign({}, st, { accent: st.gate && i % 4 === ph }))]; },
+      () => ['tout en slides', (b) => b.map((st, i) => Object.assign({}, st, { slide: st.gate && b[(i + 1) % 16].gate }))],
+      () => { const d = pick([1, 2, -1]); return ['notes voisines', (b) => { const ns = Array.from(new Set(b.filter((st) => st.gate).map((st) => st.note))).sort((x, y) => x - y); if (!ns.length) return copy(b); return b.map((st, i) => (st.gate && i % 2 === 1 ? Object.assign({}, st, { note: ns[(ns.indexOf(st.note) + d + ns.length * 3) % ns.length] }) : Object.assign({}, st))); }]; },
+      () => ['question / réponse', (b) => b.map((st, i) => (i < 8 ? Object.assign({}, st) : Object.assign({}, b[i - 8], i >= 12 ? { octave: oct(b[i - 8].octave + pick([1, -1])), accent: i === 12 } : {})))],
+      () => ['croches sur la tonique', (b) => { const root = b.find((st) => st.gate) || b[0]; return b.map((st, i) => (i % 2 === 0 ? Object.assign({}, st, { gate: true, note: root.note, octave: root.octave, accent: i % 8 === 4, slide: false }) : Object.assign({}, st))); }],
+      () => { const n = pick([3, 4, 6]); return ['boucle de ' + n + ' pas', (b) => b.map((st, i) => Object.assign({}, b[i % n], { accent: i % 4 === 0 && b[i % n].gate }))]; },
+      () => ['octave en ping-pong', (b) => b.map((st, i) => Object.assign({}, st, { octave: oct(st.octave + (st.gate && i % 2 === 1 ? 1 : 0)), slide: false }))],
+      () => ['remplie et accentuée', (b) => b.map((st, i) => Object.assign({}, st, { gate: st.gate || i % 4 === 2, accent: i % 8 === 6 || (st.accent && i % 2 === 0) }))]
+    ];
+    const genBtn = $('varGenBtn');
+    let setN = 0;
+    if (genBtn) genBtn.addEventListener('click', () => {
+      const pool = RECIPES.slice().sort(() => Math.random() - 0.5);
+      setN++;
+      btns.forEach((b, i) => {
+        const r = pool[i % pool.length]();
+        const name = r[0];
+        const fn = r[1];
+        MAKE[i + 1] = (pat) => { try { return fn(pat); } catch (err) { return copy(pat); } };
+        b.title = 'Variation ' + (i + 1) + ' (série ' + setN + ') : ' + name + '. Un appui = à la mesure 4, double appui = en boucle';
+      });
+      const box = $('varBox');
+      if (box) { box.classList.remove('newset'); void box.offsetWidth; box.classList.add('newset'); }
+      flash(genBtn, 'NOUVELLE SÉRIE ✓');
+    });
+    window.__varReset = () => { Object.assign(MAKE, ORIG); btns.forEach((b, i) => { b.title = ORIG_TITLES[i]; }); };
     /* v2.47 : avec LOOP VARIATION, la prochaine variation est signalée (contour en pointillés) */
     const nextChain = () => jump || (chainOn && !loop && !fill ? (Math.floor(barN / 4) % 8) + 1 : 0);
     const light = () => btns.forEach((b) => {
