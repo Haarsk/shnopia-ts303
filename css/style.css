@@ -1119,3 +1119,7 @@ button.demo-badge { cursor: pointer; }
   .tp-tempo { flex-wrap: wrap; }
   .tt-lock { flex: 1 1 100%; justify-content: center; min-height: 40px; }
 }
+
+/* v2.32 : le nom s'écrit « Ta Shnop 303 », avec « a » et « hnop » en tout petit : de loin on lit T S 303 */
+.ts-name { white-space: nowrap; }
+.ts-name .ts-tiny { font-size: 0.2em; letter-spacing: 0; text-transform: none; font-weight: 700; vertical-align: baseline; margin: 0 0.15em 0 0.05em; opacity: 0.85; }

@@ -1172,6 +1172,13 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.32",
+      "18 décembre 2026",
+      [
+        "Le nom s'écrit maintenant « Ta Shnop 303 », avec « a » et « hnop » en tout petit : de loin on lit toujours T S 303.",
+      ],
+    ],
+    [
       "2.31",
       "18 décembre 2026",
       [
