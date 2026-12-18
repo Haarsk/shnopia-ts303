@@ -1,30 +1,6 @@
 /** Presets par défaut : 16 pas, son, tempo et swing */
 const DEFAULT_PRESETS = [
-  // PAT 1 : SHNOPIA ACID
-  {
-    bpm: 132,
-    swing: 8,
-    params: { waveform: 'sawtooth', tune: 0, subOctave: 1, subLevel: 0.35, cutoff: 123.36488959970039, resonance: 11.334615384615386, envMod: 2600, decay: 0.32061538461538475, accent: 0.3615384615384615, glide: 0.065, hold: false, lfoWave: 'sine', lfoRate: 2.4, lfoDepth: 0, lfoTarget: 'cutoff', driveOn: true, drive: 0.32, driveMix: 0.55, delayOn: true, delayDiv: 0.75, delayFb: 0.38, delayMix: 0.26, masterVol: 0.78 },
-    pattern: [
-      { note: 5, octave: 0, gate: true, accent: true, slide: false },
-      { note: 5, octave: 1, gate: false, accent: false, slide: false },
-      { note: 0, octave: 1, gate: true, accent: true, slide: true },
-      { note: 5, octave: -1, gate: true, accent: false, slide: true },
-      { note: 5, octave: 0, gate: true, accent: true, slide: true },
-      { note: 8, octave: 1, gate: true, accent: false, slide: false },
-      { note: 10, octave: 1, gate: false, accent: false, slide: false },
-      { note: 7, octave: 0, gate: false, accent: false, slide: false },
-      { note: 5, octave: 0, gate: true, accent: true, slide: true },
-      { note: 7, octave: -1, gate: true, accent: true, slide: false },
-      { note: 10, octave: 1, gate: true, accent: false, slide: false },
-      { note: 7, octave: 1, gate: false, accent: false, slide: false },
-      { note: 3, octave: 1, gate: true, accent: true, slide: false },
-      { note: 7, octave: 1, gate: true, accent: false, slide: true },
-      { note: 3, octave: 0, gate: true, accent: false, slide: true },
-      { note: 3, octave: 1, gate: true, accent: true, slide: false }
-    ]
-  },
-  // PAT 2 : PHUTURE 303
+  // PAT 1 : PHUTURE 303 (premier et chargé par défaut depuis la v2.38)
   {
     bpm: 132,
     swing: 8,
@@ -46,6 +22,30 @@ const DEFAULT_PRESETS = [
       { note: 10, octave: 0, gate: true, accent: false, slide: false },
       { note: 10, octave: 1, gate: true, accent: false, slide: false },
       { note: 6, octave: -1, gate: false, accent: false, slide: false }
+    ]
+  },
+  // PAT 2 : SHNOPIA ACID
+  {
+    bpm: 132,
+    swing: 8,
+    params: { waveform: 'sawtooth', tune: 0, subOctave: 1, subLevel: 0.35, cutoff: 123.36488959970039, resonance: 11.334615384615386, envMod: 2600, decay: 0.32061538461538475, accent: 0.3615384615384615, glide: 0.065, hold: false, lfoWave: 'sine', lfoRate: 2.4, lfoDepth: 0, lfoTarget: 'cutoff', driveOn: true, drive: 0.32, driveMix: 0.55, delayOn: true, delayDiv: 0.75, delayFb: 0.38, delayMix: 0.26, masterVol: 0.78 },
+    pattern: [
+      { note: 5, octave: 0, gate: true, accent: true, slide: false },
+      { note: 5, octave: 1, gate: false, accent: false, slide: false },
+      { note: 0, octave: 1, gate: true, accent: true, slide: true },
+      { note: 5, octave: -1, gate: true, accent: false, slide: true },
+      { note: 5, octave: 0, gate: true, accent: true, slide: true },
+      { note: 8, octave: 1, gate: true, accent: false, slide: false },
+      { note: 10, octave: 1, gate: false, accent: false, slide: false },
+      { note: 7, octave: 0, gate: false, accent: false, slide: false },
+      { note: 5, octave: 0, gate: true, accent: true, slide: true },
+      { note: 7, octave: -1, gate: true, accent: true, slide: false },
+      { note: 10, octave: 1, gate: true, accent: false, slide: false },
+      { note: 7, octave: 1, gate: false, accent: false, slide: false },
+      { note: 3, octave: 1, gate: true, accent: true, slide: false },
+      { note: 7, octave: 1, gate: true, accent: false, slide: true },
+      { note: 3, octave: 0, gate: true, accent: false, slide: true },
+      { note: 3, octave: 1, gate: true, accent: true, slide: false }
     ]
   },
   // PAT 3 : CARCALOTTE SQUELCH

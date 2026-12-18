@@ -1223,6 +1223,13 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.38",
+      "18 décembre 2026",
+      [
+        "PHUTURE 303 devient le PAT 1, chargé à l'ouverture ; SHNOPIA ACID passe en PAT 2.",
+      ],
+    ],
+    [
       "2.37",
       "18 décembre 2026",
       [
