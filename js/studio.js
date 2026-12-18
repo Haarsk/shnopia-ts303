@@ -1172,6 +1172,14 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.33",
+      "18 décembre 2026",
+      [
+        "VARIATIONS : un appui arme la variation, elle joue à la mesure 4 puis la mélodie revient (toutes les 4 mesures). Un double appui la fait tourner en boucle jusqu'au prochain double appui.",
+        "Une variation part toujours sur le premier temps d'une mesure, jamais entre deux temps. La mélodie écrite dans la grille ne change plus.",
+      ],
+    ],
+    [
       "2.32",
       "18 décembre 2026",
       [
@@ -1813,14 +1821,16 @@
   })();
 
   /* -----------------------------------------------------------------------
-     VARIATIONS : 4 variations de la mélodie en cours. Un second appui revient à l'original.
+     VARIATIONS : 4 variations de la mélodie en cours. Simple appui = jouée à la mesure 4 ; double appui = en boucle.
+     La mélodie écrite ne change pas : la variation est calculée au premier temps de la mesure.
      ----------------------------------------------------------------------- */
   (() => {
     const btns = Array.from(document.querySelectorAll('[data-variation]'));
     if (!btns.length) return;
-    let base = null;     // mélodie d'origine
-    let applied = '';    // mélodie telle que la variation l'a écrite
-    let on = 0;
+    let fill = 0;        // simple appui : la variation joue à la mesure 4, toutes les 4 mesures
+    let loop = 0;        // double appui : la variation tourne en boucle jusqu'au prochain double appui
+    let barN = 0;        // mesures jouées depuis PLAY
+    let nowOn = 0;       // variation en train de jouer
     const copy = (pat) => pat.map((st) => Object.assign({}, st));
     const oct = (v) => Math.max(-1, Math.min(2, v));
     const MAKE = {
@@ -1842,18 +1852,40 @@
       /* 4 : rythme syncopé, le jeu (notes jouées, accents, slides) avance de 3 pas, les notes restent */
       4: (b) => b.map((st, i) => { const f = b[(i + 13) % 16]; return Object.assign({}, st, { gate: f.gate, accent: f.accent, slide: f.slide }); })
     };
-    const light = () => btns.forEach((b) => { const lit = +b.dataset.variation === on; b.classList.toggle('lit', lit); b.setAttribute('aria-pressed', String(lit)); });
-    const stale = () => on && JSON.stringify(pattern) !== applied;
+    const light = () => btns.forEach((b) => {
+      const n = +b.dataset.variation;
+      b.classList.toggle('lit', n === fill);
+      b.classList.toggle('loop', n === loop);
+      b.classList.toggle('now', n === nowOn);
+      b.setAttribute('aria-pressed', String(n === fill || n === loop));
+    });
+    /* Appelé par l'horloge au premier temps de chaque mesure : la variation ne part jamais entre deux temps */
+    studioHooks.barPattern = (barStart) => {
+      if (barStart) barN++;
+      const n = loop || (fill && barN % 4 === 0 ? fill : 0);
+      const delay = Math.max(0, (engine.nextNoteTime - engine.ctx.currentTime) * 1000);
+      setTimeout(() => { nowOn = n; light(); }, delay);
+      return n ? MAKE[n](pattern) : null;
+    };
+    const prevStart = studioHooks.start;
+    studioHooks.start = function () { barN = 0; engine.barPat = null; nowOn = 0; light(); if (prevStart) return prevStart.apply(this, arguments); };
+    let lastBtn = 0;
+    let lastT = 0;
     btns.forEach((b) => b.addEventListener('click', () => {
       const n = +b.dataset.variation;
-      if (stale()) { on = 0; base = null; } /* la mélodie a changé depuis (preset, GEN, saisie) : elle devient l'original */
-      if (!on) base = copy(pattern);
-      if (on === n) { pattern = copy(base); on = 0; }
-      else { pattern = MAKE[n](base); on = n; applied = JSON.stringify(pattern); }
+      const t = performance.now();
+      if (lastBtn === n && t - lastT < 400) {
+        /* double appui : annule le simple appui qui vient d'avoir lieu, puis bascule la boucle */
+        fill = fill === n ? 0 : fill;
+        loop = loop === n ? 0 : n;
+        lastBtn = 0;
+      } else {
+        fill = fill === n ? 0 : n;
+        lastBtn = n; lastT = t;
+      }
       light();
-      renderSequencerGrid();
     }));
-    setInterval(() => { if (stale()) { on = 0; base = null; light(); } }, 400);
+    window.__varState = () => ({ fill, loop, barN, nowOn });
   })();
 
   /* -----------------------------------------------------------------------

@@ -1123,3 +1123,9 @@ button.demo-badge { cursor: pointer; }
 /* v2.32 : le nom s'écrit « Ta Shnop 303 », avec « a » et « hnop » en tout petit : de loin on lit T S 303 */
 .ts-name { white-space: nowrap; }
 .ts-name .ts-tiny { font-size: 0.2em; letter-spacing: 0; text-transform: none; font-weight: 700; vertical-align: baseline; margin: 0 0.15em 0 0.05em; opacity: 0.85; }
+
+/* v2.33 : VARIATIONS, armée (mesure 4) = contour, en boucle = pleine, en train de jouer = clignote */
+.var-btn.lit { color: var(--yk-ac); background: linear-gradient(180deg, #2c3330, #191e1b); border-color: var(--yk-ac); box-shadow: 0 0 8px rgba(216,255,46,.45), inset 0 0 0 1px var(--yk-ac); }
+.var-btn.loop { color: var(--yk-dk); background: var(--yk-ac); border-color: #7f9912; box-shadow: 0 0 10px rgba(216,255,46,.6); }
+.var-btn.now { animation: varNow .3s steps(2) infinite; }
+@keyframes varNow { 50% { filter: brightness(1.6); } }

@@ -1346,8 +1346,12 @@ function scheduleSequencer() {
 
   while (engine.nextNoteTime < now + lookaheadSec) {
     const sIdx = engine.currentStep;
-    let step = pattern[sIdx];
-    const prevStep = pattern[(sIdx + 15) % 16];
+    /* v2.33 : VARIATIONS, la mélodie de la mesure se choisit sur son premier temps, jamais entre deux temps */
+    const prevPat = engine.barPat || pattern;
+    if (sIdx === 0 || !engine.barPat) engine.barPat = (studioHooks.barPattern && studioHooks.barPattern(sIdx === 0)) || null;
+    const pat = engine.barPat || pattern;
+    let step = pat[sIdx];
+    const prevStep = sIdx === 0 ? prevPat[15] : pat[sIdx - 1];
     let glideFromPrev = prevStep.gate && prevStep.slide;
     // Arpégiateur : le pas garde son rythme, la note vient du clavier
     const arp = studioHooks.note && studioHooks.note(step, glideFromPrev);
