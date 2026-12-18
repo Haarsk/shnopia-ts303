@@ -1172,6 +1172,13 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.34",
+      "18 décembre 2026",
+      [
+        "PRESETS : le fond passe lentement au rouge sombre et les flèches ◀ ▶ clignotent doucement, pour donner envie d'aller y toucher.",
+      ],
+    ],
+    [
       "2.33",
       "18 décembre 2026",
       [

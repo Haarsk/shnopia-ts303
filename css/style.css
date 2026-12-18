@@ -1129,3 +1129,13 @@ button.demo-badge { cursor: pointer; }
 .var-btn.loop { color: var(--yk-dk); background: var(--yk-ac); border-color: #7f9912; box-shadow: 0 0 10px rgba(216,255,46,.6); }
 .var-btn.now { animation: varNow .3s steps(2) infinite; }
 @keyframes varNow { 50% { filter: brightness(1.6); } }
+
+/* v2.34 : le fond des PRESETS passe lentement au rouge sombre et les flèches clignotent doucement, pour donner envie d'y toucher */
+.hw-module.presets { position: relative; overflow: hidden; }
+.hw-module.presets::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 140% at 50% 50%, #7a0f1c 0%, #4a0810 60%, #2a050a 100%); opacity: 0; animation: psFade 7s ease-in-out infinite; }
+.hw-module.presets > * { position: relative; z-index: 1; }
+@keyframes psFade { 0%, 100% { opacity: 0; } 50% { opacity: .8; } }
+.ps-nav { animation: psBlink 2.8s ease-in-out infinite; }
+#presetNext.ps-nav { animation-delay: 1.4s; }
+@keyframes psBlink { 0%, 100% { color: var(--yk-ac); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); } 50% { color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 0 14px rgba(216,255,46,.75); border-color: var(--yk-ac); } }
+@media (prefers-reduced-motion: reduce) { .hw-module.presets::before { animation: none; opacity: .4; } .ps-nav { animation: none; } }
