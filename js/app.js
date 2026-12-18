@@ -697,22 +697,38 @@ document.addEventListener('visibilitychange', () => {
 /* -------------------------------------------------------------------------
    1. FORMAT TÉL / PC
    ------------------------------------------------------------------------- */
+/* Trois formats : téléphone, tablette, ordinateur. Par défaut le synthé choisit tout seul selon
+   l'appareil et la taille de la fenêtre ; le bouton MODE force un format ou revient à AUTO. */
+let layoutChoice = 'auto'; // 'auto', 'tel', 'tab' ou 'pc'
+function detectDevice() {
+  const w = window.innerWidth;
+  const small = Math.min(window.screen.width || w, window.screen.height || w);
+  const touch = (navigator.maxTouchPoints || 0) > 0 && window.matchMedia('(pointer: coarse)').matches;
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPod|Android.*Mobile|Windows Phone/i.test(ua) || (touch && small < 600) || w < 700) return 'tel';
+  if (/iPad|Android|Tablet/i.test(ua) || touch || w < 1024) return 'tab';
+  return 'pc';
+}
+function applyLayout() {
+  const kind = layoutChoice === 'auto' ? detectDevice() : layoutChoice;
+  isDesktopMode = kind === 'pc';
+  chassis.classList.toggle('chassis-mobile', kind === 'tel');
+  chassis.classList.toggle('chassis-tab', kind === 'tab');
+  chassis.classList.toggle('chassis-pc', kind === 'pc');
+  synthGrid.classList.toggle('lg:grid-cols-2', kind === 'pc');
+  stepGrid.classList.toggle('lg:grid-cols-16', kind === 'pc');
+  const names = { tel: 'TÉL', tab: 'TABLETTE', pc: 'PC' };
+  layoutLabel.textContent = (layoutChoice === 'auto' ? 'AUTO: ' : 'MODE: ') + names[kind];
+  document.documentElement.dataset.device = kind;
+}
+layoutToggleBtn.title = 'Format : AUTO (selon l\'appareil), puis téléphone, tablette, ordinateur';
 layoutToggleBtn.addEventListener('click', () => {
-  isDesktopMode = !isDesktopMode;
-  if (isDesktopMode) {
-    chassis.classList.remove('chassis-mobile');
-    chassis.classList.add('chassis-pc');
-    synthGrid.classList.add('lg:grid-cols-2');
-    stepGrid.classList.add('lg:grid-cols-16');
-    layoutLabel.textContent = 'MODE: PC';
-  } else {
-    chassis.classList.remove('chassis-pc');
-    chassis.classList.add('chassis-mobile');
-    synthGrid.classList.remove('lg:grid-cols-2');
-    stepGrid.classList.remove('lg:grid-cols-16');
-    layoutLabel.textContent = 'MODE: TÉL';
-  }
+  const order = ['auto', 'tel', 'tab', 'pc'];
+  layoutChoice = order[(order.indexOf(layoutChoice) + 1) % order.length];
+  applyLayout();
 });
+window.addEventListener('resize', () => { if (layoutChoice === 'auto') applyLayout(); });
+applyLayout();
 
 /* -------------------------------------------------------------------------
    2. POTARDS (glisser, molette, flèches du clavier)
@@ -1464,9 +1480,11 @@ playBtn.addEventListener('click', startTransport);
 stopBtn.addEventListener('click', stopTransport);
 
 // Tempo et swing
+let tempoLocked = false;
 tempoSlider.addEventListener('input', (e) => {
   engine.bpm = parseInt(e.target.value, 10);
   tempoReadout.textContent = engine.bpm;
+  document.getElementById('tempoBigVal').textContent = engine.bpm;
   lcdBpm.textContent = engine.bpm;
   engine.syncAllParams();
 });
@@ -1565,7 +1583,7 @@ function loadPreset(idx) {
   engine.params.driveOn = preset.params.driveOn !== false;
   engine.params.delayOn = preset.params.delayOn !== false;
   refreshBypassLeds();
-  if (Number.isFinite(preset.bpm)) tempoSlider.value = preset.bpm;
+  if (Number.isFinite(preset.bpm) && !tempoLocked) tempoSlider.value = preset.bpm; /* LOCK TEMPO : un preset ne change plus le tempo */
   tempoSlider.dispatchEvent(new Event('input'));
   if (Number.isFinite(preset.swing)) swingSlider.value = preset.swing;
   swingSlider.dispatchEvent(new Event('input'));
