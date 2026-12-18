@@ -86,6 +86,24 @@ const DELAY_TYPES = {
   double:  { name: 'DOUBLER', lp: 8000,  hp: 20, fixed: 0.032, fb: 0 }
 };
 
+/* v2.45 : REVERB (longueur, brillance, pré-délai) et MULTI FX (effets de modulation) */
+const REV_TYPES = {
+  room:   { name: 'ROOM',       sec: 0.7, lp: 7000, pre: 0.008, curve: 3.2 },
+  plate:  { name: 'PLATE',      sec: 1.6, lp: 11000, pre: 0.004, curve: 2.4 },
+  hall:   { name: 'HALL',       sec: 2.6, lp: 6000, pre: 0.022, curve: 2.2 },
+  space:  { name: 'SPACE',      sec: 4.5, lp: 4500, pre: 0.04, curve: 1.8 },
+  spring: { name: 'SPRING',     sec: 1.2, lp: 4200, pre: 0.012, curve: 2.8, flutter: true }
+};
+/* d = délai de base (s), dep = profondeur (s), rate = vitesse (Hz), fb = réinjection, ph = phaser, vib = son modulé seul */
+const MFX_TYPES = {
+  chorus:   { name: 'CHORUS',   d: 0.016, dep: 0.004, rate: 0.8, fb: 0 },
+  flanger:  { name: 'FLANGER',  d: 0.0025, dep: 0.0019, rate: 0.22, fb: 0.62 },
+  jet:      { name: 'JET FLANGER', d: 0.0015, dep: 0.0012, rate: 0.08, fb: 0.82 },
+  phaser:   { name: 'PHASER',   ph: true, rate: 0.35 },
+  ensemble: { name: 'ENSEMBLE', d: 0.022, dep: 0.006, rate: 0.45, fb: 0, two: true },
+  vibrato:  { name: 'VIBRATO',  d: 0.006, dep: 0.003, rate: 5.5, fb: 0, vib: true }
+};
+
 class TS303Engine {
   constructor() {
     this.volume = 1; // volume général, 0..1 (hors presets, hors export)
@@ -118,6 +136,12 @@ class TS303Engine {
       delayDiv: 0.75,
       delayFb: 0.38,
       delayMix: 0.26,
+      revOn: false,
+      revType: 'hall',
+      revMix: 0,
+      fxOn: false,
+      fxType: 'chorus',
+      fxMix: 0,
       masterVol: 0.78
     };
 
@@ -345,8 +369,72 @@ class TS303Engine {
     this.delayFeedback.connect(this.delayNode);
     this.delayFilter.connect(this.delayWet);
 
-    this.delayDry.connect(this.busDrive);
-    this.delayWet.connect(this.busDrive);
+    /* v2.45 : après le delay, MULTI FX puis REVERB, avant le compresseur et le plafond */
+    this.fxIn = ctx.createGain();
+    this.delayDry.connect(this.fxIn);
+    this.delayWet.connect(this.fxIn);
+    this.fxDry = ctx.createGain();
+    this.fxWet = ctx.createGain();
+    this.fxWet.gain.value = 0;
+    this.revIn = ctx.createGain();
+    this.fxIn.connect(this.fxDry);
+    this.fxDry.connect(this.revIn);
+    this.fxWet.connect(this.revIn);
+    // Deux lignes de délai modulées (chorus, flanger, ensemble, vibrato)
+    this.mfxLfo = ctx.createOscillator();
+    this.mfxLfo.type = 'sine';
+    this.mfxLfo.frequency.value = 0.8;
+    this.mfxLfo2 = ctx.createOscillator();
+    this.mfxLfo2.type = 'triangle';
+    this.mfxLfo2.frequency.value = 0.57;
+    this.mfxDelA = ctx.createDelay(0.1);
+    this.mfxDelB = ctx.createDelay(0.1);
+    this.mfxDepA = ctx.createGain();
+    this.mfxDepB = ctx.createGain();
+    this.mfxFb = ctx.createGain();
+    this.mfxFb.gain.value = 0;
+    this.mfxB = ctx.createGain();
+    this.mfxB.gain.value = 0;
+    this.mfxLfo.connect(this.mfxDepA); this.mfxDepA.connect(this.mfxDelA.delayTime);
+    this.mfxLfo2.connect(this.mfxDepB); this.mfxDepB.connect(this.mfxDelB.delayTime);
+    this.fxIn.connect(this.mfxDelA);
+    this.mfxDelA.connect(this.mfxFb); this.mfxFb.connect(this.mfxDelA);
+    this.fxIn.connect(this.mfxDelB);
+    this.mfxDelB.connect(this.mfxB);
+    this.mfxDelayOut = ctx.createGain();
+    this.mfxDelA.connect(this.mfxDelayOut);
+    this.mfxB.connect(this.mfxDelayOut);
+    this.mfxDelayOut.connect(this.fxWet);
+    // Phaser : 4 passe-tout dont la fréquence balaie
+    this.mfxPhOut = ctx.createGain();
+    this.mfxPhOut.gain.value = 0;
+    this.mfxPhDepth = ctx.createGain();
+    this.mfxPhDepth.gain.value = 900;
+    this.mfxLfo.connect(this.mfxPhDepth);
+    let last = this.fxIn;
+    for (let i = 0; i < 4; i++) {
+      const ap = ctx.createBiquadFilter();
+      ap.type = 'allpass';
+      ap.frequency.value = 1100;
+      ap.Q.value = 0.7;
+      this.mfxPhDepth.connect(ap.frequency);
+      last.connect(ap);
+      last = ap;
+    }
+    last.connect(this.mfxPhOut);
+    this.mfxPhOut.connect(this.fxWet);
+    this.mfxLfo.start();
+    this.mfxLfo2.start();
+    // Reverb à convolution (réponse fabriquée, aucun échantillon)
+    this.revConv = ctx.createConvolver();
+    this.revWet = ctx.createGain();
+    this.revWet.gain.value = 0;
+    this.revDry = ctx.createGain();
+    this.revIn.connect(this.revDry);
+    this.revIn.connect(this.revConv);
+    this.revConv.connect(this.revWet);
+    this.revDry.connect(this.busDrive);
+    this.revWet.connect(this.busDrive);
 
     this.busDrive.connect(this.limiter);
     this.limiter.connect(this.clipPre);
@@ -478,6 +566,29 @@ class TS303Engine {
     fn(value);
   }
 
+  /** v2.45 : réponse de reverb fabriquée (bruit qui s'éteint, de plus en plus sombre) */
+  _revIR(rv) {
+    const sr = this.ctx.sampleRate;
+    const pre = Math.round(rv.pre * sr);
+    const len = pre + Math.round(rv.sec * sr);
+    const ir = this.ctx.createBuffer(2, len, sr);
+    for (let c = 0; c < 2; c++) {
+      let seed = 1234 + c * 999;
+      const d = ir.getChannelData(c);
+      let lp = 0;
+      for (let i = pre; i < len; i++) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const t = (i - pre) / (len - pre);
+        const k = Math.min(0.95, (rv.lp / sr) * 6.28 * (1 - 0.7 * t));
+        lp += k * ((seed / 4294967296) * 2 - 1 - lp);
+        let v = lp * Math.pow(1 - t, rv.curve);
+        if (rv.flutter) v *= 0.75 + 0.25 * Math.sin(i / sr * 2 * Math.PI * 38);
+        d[i] = v;
+      }
+    }
+    return ir;
+  }
+
   /** Met le moteur audio en accord avec les réglages (seulement ce qui a changé) */
   syncAllParams(at) {
     if (!this.ctx) return;
@@ -544,6 +655,36 @@ class TS303Engine {
       this.delayWowGain.gain.setTargetAtTime(dly.wow || 0, now, 0.05);
     });
     this._apply('delayWet', p.delayOn ? p.delayMix : 0, (v) => this.delayWet.gain.setTargetAtTime(v, now, 0.02));
+
+    // v2.45 MULTI FX
+    const mfx = MFX_TYPES[p.fxType] || MFX_TYPES.chorus;
+    const fxMix = p.fxOn ? Math.max(0, Math.min(1, p.fxMix)) : 0;
+    this._apply('mfxType', p.fxType, () => {
+      const ph = !!mfx.ph;
+      this.mfxLfo.frequency.setTargetAtTime(mfx.rate, now, 0.05);
+      this.mfxLfo2.frequency.setTargetAtTime((mfx.rate || 0.5) * 0.71, now, 0.05);
+      this.mfxDelA.delayTime.setTargetAtTime(ph ? 0 : mfx.d, now, 0.02);
+      this.mfxDelB.delayTime.setTargetAtTime(ph ? 0 : mfx.d * 1.37, now, 0.02);
+      this.mfxDepA.gain.setTargetAtTime(ph ? 0 : mfx.dep, now, 0.02);
+      this.mfxDepB.gain.setTargetAtTime(ph ? 0 : mfx.dep * 1.2, now, 0.02);
+      this.mfxFb.gain.setTargetAtTime(ph ? 0 : mfx.fb, now, 0.02);
+      this.mfxB.gain.setTargetAtTime(mfx.two ? 0.8 : 0, now, 0.02);
+      this.mfxDelayOut.gain.setTargetAtTime(ph ? 0 : (mfx.fb ? 1 - mfx.fb * 0.5 : 1), now, 0.02);
+      this.mfxPhOut.gain.setTargetAtTime(ph ? 1 : 0, now, 0.02);
+    });
+    this._apply('mfxMix', p.fxType + fxMix, () => {
+      this.fxWet.gain.setTargetAtTime(fxMix * (mfx.vib ? 1 : 0.8), now, 0.02);
+      this.fxDry.gain.setTargetAtTime(mfx.vib ? 1 - fxMix : 1 - fxMix * 0.3, now, 0.02);
+    });
+
+    // v2.45 REVERB
+    const rv = REV_TYPES[p.revType] || REV_TYPES.hall;
+    this._apply('revType', p.revType, () => { this.revConv.buffer = this._revIR(rv); });
+    const revMix = p.revOn ? Math.max(0, Math.min(1, p.revMix)) : 0;
+    this._apply('revMix', revMix, (v) => {
+      this.revWet.gain.setTargetAtTime(v * 0.9, now, 0.02);
+      this.revDry.gain.setTargetAtTime(1 - v * 0.3, now, 0.02);
+    });
 
     // Volume de sortie, placé après le compresseur et le plafond : OUTPUT est un vrai volume
     this._apply('masterVol', p.masterVol, (v) => this.masterGain.gain.setTargetAtTime(v, now, 0.015));
@@ -1130,7 +1271,13 @@ const delayBypassBtn = document.getElementById('delayBypassBtn');
 const driveLed = document.getElementById('driveLed');
 const delayLed = document.getElementById('delayLed');
 
+const revBypassBtn = document.getElementById('revBypassBtn');
+const fxBypassBtn = document.getElementById('fxBypassBtn');
 function refreshBypassLeds() {
+  document.getElementById('revLed').classList.toggle('on-green', !!engine.params.revOn);
+  document.getElementById('fxLed').classList.toggle('on-green', !!engine.params.fxOn);
+  revBypassBtn.setAttribute('aria-pressed', String(!!engine.params.revOn));
+  fxBypassBtn.setAttribute('aria-pressed', String(!!engine.params.fxOn));
   driveLed.classList.toggle('on-red', engine.params.driveOn);
   delayLed.classList.toggle('on-amber', engine.params.delayOn);
   driveBypassBtn.setAttribute('aria-pressed', String(engine.params.driveOn));
@@ -1143,6 +1290,13 @@ driveBypassBtn.addEventListener('click', () => {
   refreshBypassLeds();
   engine.syncAllParams();
 });
+
+[[revBypassBtn, 'revOn'], [fxBypassBtn, 'fxOn']].forEach(([btn, key]) => btn.addEventListener('click', () => {
+  engine.ensureAudio();
+  engine.params[key] = !engine.params[key];
+  refreshBypassLeds();
+  engine.syncAllParams();
+}));
 
 delayBypassBtn.addEventListener('click', () => {
   engine.ensureAudio();
@@ -1567,19 +1721,34 @@ const delayTypeSel = document.getElementById('delayTypeSel');
 driveTypeSel.innerHTML = Object.keys(DRIVE_TYPES).map((k) => `<option value="${k}">${DRIVE_TYPES[k].name}</option>`).join('');
 delayTypeSel.innerHTML = Object.keys(DELAY_TYPES).map((k) => `<option value="${k}">${DELAY_TYPES[k].name}</option>`).join('');
 /** Met les deux menus (et le moteur) en accord avec des réglages chargés */
+const revTypeSel = document.getElementById('revTypeSel');
+const fxTypeSel = document.getElementById('fxTypeSel');
+revTypeSel.innerHTML = Object.keys(REV_TYPES).map((k) => `<option value="${k}">${REV_TYPES[k].name}</option>`).join('');
+fxTypeSel.innerHTML = Object.keys(MFX_TYPES).map((k) => `<option value="${k}">${MFX_TYPES[k].name}</option>`).join('');
 function applyFxTypes(params) {
   engine.params.driveType = DRIVE_TYPES[params && params.driveType] ? params.driveType : 'soft';
   engine.params.delayType = DELAY_TYPES[params && params.delayType] ? params.delayType : 'tape';
+  engine.params.revType = REV_TYPES[params && params.revType] ? params.revType : 'hall';
+  engine.params.fxType = MFX_TYPES[params && params.fxType] ? params.fxType : 'chorus';
+  /* v2.45 : REVERB et MULTI FX éteints sauf si le réglage les allume */
+  engine.params.revOn = !!(params && params.revOn === true);
+  engine.params.fxOn = !!(params && params.fxOn === true);
   driveTypeSel.value = engine.params.driveType;
   delayTypeSel.value = engine.params.delayType;
+  revTypeSel.value = engine.params.revType;
+  fxTypeSel.value = engine.params.fxType;
+  if (typeof refreshBypassLeds === 'function') refreshBypassLeds();
 }
+revTypeSel.addEventListener('change', () => { engine.ensureAudio(); engine.params.revType = revTypeSel.value; engine.syncAllParams(); });
+fxTypeSel.addEventListener('change', () => { engine.ensureAudio(); engine.params.fxType = fxTypeSel.value; engine.syncAllParams(); });
 driveTypeSel.addEventListener('change', () => { engine.ensureAudio(); engine.params.driveType = driveTypeSel.value; engine.syncAllParams(); });
 delayTypeSel.addEventListener('change', () => { engine.ensureAudio(); engine.params.delayType = delayTypeSel.value; engine.syncAllParams(); });
 applyFxTypes(engine.params);
 
 /* Presets d'usine : DRV MIX et DLY MIX plafonnés à 25 % au chargement (on peut remonter ensuite à la main).
    Un preset que l'utilisateur a enregistré lui-même avec SAVE garde ses valeurs. */
-const PRESET_MIX_CAP = { driveMix: 0.25, delayMix: 0.2 }; // 25 % de la course de chaque potard
+/* v2.45 : demande de l'utilisateur, tous les effets à 10 % par défaut (REVERB et MULTI FX à 0, éteints) */
+const PRESET_MIX_CAP = { driveMix: 0.1, delayMix: 0.08 }; // 10 % de la course de chaque potard
 function capPresetMix(params) {
   Object.keys(PRESET_MIX_CAP).forEach((k) => { if (Number.isFinite(params[k])) params[k] = Math.min(params[k], PRESET_MIX_CAP[k]); });
   return params;

@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=58" />
-  <link rel="stylesheet" href="css/tailwind.css?v=58" />
+  <link rel="stylesheet" href="css/style.css?v=61" />
+  <link rel="stylesheet" href="css/tailwind.css?v=61" />
 </head>
 <body>
 
@@ -40,6 +40,7 @@
         <div class="hd-dedic" id="headDedic" hidden>To Yenkov · From Pantin</div>
         <div class="hd-row">
           <button id="newsBtn" class="news-btn" aria-haspopup="dialog"></button>
+          <button type="button" id="promo1000" class="promo-1000" title="1000 presets acid, techno, trance, psy, dub… Un appui pour y aller"><b>1000</b> PRESETS <span aria-hidden="true">▸</span></button>
           <span class="hd-logo" title="Rossignol Grip Vibe Coding"><span aria-hidden="true">🎬</span> Rossignol Grip <b>Vibe Coding</b> <span aria-hidden="true">🎥</span></span>
         </div>
       </div>
@@ -107,6 +108,10 @@
           <div class="tp-segs"><button class="tp-seg lit" data-bars="1">1</button><button class="tp-seg" data-bars="2">2</button><button class="tp-seg" data-bars="4">4</button><button class="tp-seg" data-bars="8">8</button><button class="tp-seg" data-bars="16">16</button><button class="tp-seg" data-bars="32">32</button><button class="tp-seg" data-bars="64">64</button><button class="tp-seg" data-bars="128">128</button></div>
           <select id="barsSelect" hidden aria-hidden="true"><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32">32</option><option value="64">64</option><option value="128">128</option></select>
         </div>
+        <div class="tp-aloop">
+          <button type="button" id="autoLoopBtn" class="tp-aloop-btn lit" aria-pressed="true" title="BOUCLE AUTO : après un tour de séquence, REC passe tout seul en OVERDUB, et chaque mouvement enregistré est raccordé pour que la fin rejoigne le début, sans coupure. Un appui l'éteint."><i>∞</i><span>BOUCLE AUTO</span></button>
+          <small>REC passe en OVERDUB après un tour, et les mouvements bouclent sans coupure</small>
+        </div>
         <button id="exportWavBtn" class="tp-btn tp-exp" title="Exporter la boucle en audio (WAV), prête à glisser dans Ableton"><i>⤓</i><span>WAV</span></button>
         <button id="exportMidBtn" class="tp-btn tp-exp" title="Exporter les notes de la boucle (fichier MIDI)"><i>⤓</i><span>MIDI</span></button>
         <div class="tp-wavsel" role="group" aria-label="Ce que contient l'export WAV">
@@ -150,7 +155,7 @@
     </section>
 
     <!-- 01. 16-STEP ACID SEQUENCER (PLACED FIRST AT THE TOP OF THE RACK) -->
-    <section class="hw-module mb-2.5">
+    <section class="hw-module mb-2.5 m-seq">
       <div class="module-header flex-wrap gap-2">
         <div class="flex items-center gap-2">
           <span>01 // 16-STEP ACID SEQUENCER</span>
@@ -237,7 +242,7 @@
     <div id="synthGrid" class="grid grid-cols-1 gap-2.5">
 
       <!-- 02. VCO & SUB-OSCILLATOR MODULE -->
-      <section class="hw-module">
+      <section class="hw-module m-vco">
         <div class="module-header">
           <span>02 // VCO &amp; SUB-OSC</span>
           <span class="text-[9px] text-neutral-700 font-mono">ANALOG MODEL</span>
@@ -278,7 +283,7 @@
       </section>
 
       <!-- 03. 303 RESONANT VCF & ENVELOPE MODULE -->
-      <section class="hw-module">
+      <section class="hw-module m-vcf">
         <div class="module-header">
           <span>03 // 24dB DIODE VCF &amp; ENV</span>
           <div class="flex items-center gap-1.5">
@@ -324,7 +329,7 @@
       </section>
 
       <!-- 04. LFO MODULATION MODULE -->
-      <section class="hw-module">
+      <section class="hw-module m-lfo">
         <div class="module-header">
           <span>04 // LFO MODULATOR</span>
           <div class="flex items-center gap-1.5">
@@ -365,9 +370,9 @@
       </section>
 
       <!-- 05. OVERDRIVE, TEMPO DELAY & MASTER OUT -->
-      <section class="hw-module">
+      <section class="hw-module m-fx">
         <div class="module-header">
-          <span>05 // DRIVE • SYNC DELAY • MASTER</span>
+          <span>05 // DRIVE • DELAY • REVERB • MULTI FX • MASTER</span>
           <div class="flex items-center gap-2">
             <button id="driveBypassBtn" aria-label="Overdrive" class="flex items-center gap-1 text-[9px] font-extrabold bg-black/10 px-1.5 py-0.5 rounded border border-black/20">
               <span class="led on-red" id="driveLed"></span> DRV
@@ -375,22 +380,30 @@
             <button id="delayBypassBtn" aria-label="Delay" class="flex items-center gap-1 text-[9px] font-extrabold bg-black/10 px-1.5 py-0.5 rounded border border-black/20">
               <span class="led on-amber" id="delayLed"></span> DLY
             </button>
+            <button id="revBypassBtn" aria-label="Reverb" aria-pressed="false" class="flex items-center gap-1 text-[9px] font-extrabold bg-black/10 px-1.5 py-0.5 rounded border border-black/20">
+              <span class="led" id="revLed"></span> REV
+            </button>
+            <button id="fxBypassBtn" aria-label="Multi effet" aria-pressed="false" class="flex items-center gap-1 text-[9px] font-extrabold bg-black/10 px-1.5 py-0.5 rounded border border-black/20">
+              <span class="led" id="fxLed"></span> MFX
+            </button>
           </div>
         </div>
         <div class="fx-types">
           <label><span>DISTORSION</span><select id="driveTypeSel" class="hw-select" aria-label="Type de distorsion"></select></label>
           <label><span>DELAY</span><select id="delayTypeSel" class="hw-select" aria-label="Type de delay"></select></label>
+          <label><span>REVERB</span><select id="revTypeSel" class="hw-select" aria-label="Type de reverb"></select></label>
+          <label><span>MULTI FX</span><select id="fxTypeSel" class="hw-select" aria-label="Type de multi effet : chorus, flanger, phaser…"></select></label>
         </div>
-        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 place-items-center">
+        <div class="grid grid-cols-4 sm:grid-cols-8 gap-2 place-items-center fx-knobs">
           <div class="knob-wrap" data-param="drive" data-min="0" data-max="1" data-step="0.01" data-val="0.32" data-unit="%">
             <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
             <span class="knob-label">DRIVE</span>
             <span class="knob-value">32%</span>
           </div>
-          <div class="knob-wrap" data-param="driveMix" data-min="0" data-max="1" data-step="0.01" data-val="0.55" data-unit="%">
+          <div class="knob-wrap" data-param="driveMix" data-min="0" data-max="1" data-step="0.01" data-val="0.1" data-unit="%">
             <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
             <span class="knob-label">DRV MIX</span>
-            <span class="knob-value">55%</span>
+            <span class="knob-value">10%</span>
           </div>
 
           <!-- Delay Sync Division -->
@@ -410,10 +423,22 @@
             <span class="knob-value">38%</span>
           </div>
 
-          <div class="knob-wrap" data-param="delayMix" data-min="0" data-max="0.8" data-step="0.01" data-val="0.26" data-unit="%">
+          <div class="knob-wrap" data-param="delayMix" data-min="0" data-max="0.8" data-step="0.01" data-val="0.08" data-unit="%">
             <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
             <span class="knob-label">DLY MIX</span>
-            <span class="knob-value">26%</span>
+            <span class="knob-value">10%</span>
+          </div>
+
+          <div class="knob-wrap" data-param="revMix" data-min="0" data-max="1" data-step="0.01" data-val="0" data-unit="%">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">REVERB</span>
+            <span class="knob-value">0%</span>
+          </div>
+
+          <div class="knob-wrap" data-param="fxMix" data-min="0" data-max="1" data-step="0.01" data-val="0" data-unit="%">
+            <div class="knob-dial-ring"><div class="knob-body"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div>
+            <span class="knob-label">MULTI FX</span>
+            <span class="knob-value">0%</span>
           </div>
 
           <div class="knob-wrap" data-param="masterVol" data-min="0" data-max="1" data-step="0.01" data-val="0.78" data-unit="%">
@@ -520,17 +545,18 @@
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
   <script src="access.js"></script>
-  <script src="js/gate.js?v=58"></script>
-  <script src="js/presets.js?v=58"></script>
+  <script src="js/gate.js?v=61"></script>
+  <script src="js/presets.js?v=61"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=58"></script>
-  <script src="js/drums.js?v=58"></script>
-  <script src="js/motion-presets.js?v=58"></script>
-  <script src="js/preset-factory.js?v=58"></script>
-  <script src="js/help.js?v=58"></script>
-  <script src="js/studio.js?v=58"></script>
+  <script src="js/app.js?v=61"></script>
+  <script src="js/drums.js?v=61"></script>
+  <script src="js/knobify.js?v=61"></script>
+  <script src="js/motion-presets.js?v=61"></script>
+  <script src="js/preset-factory.js?v=61"></script>
+  <script src="js/help.js?v=61"></script>
+  <script src="js/studio.js?v=61"></script>
 </body>
 </html>
