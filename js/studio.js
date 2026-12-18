@@ -1326,6 +1326,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.50", "18 décembre 2026", [
+    "SYNC + LOOP VARIATION : un nouveau preset attend la fin du break (la 4e mesure) et démarre au 1er temps de la mesure suivante. LOOP VARIATION éteint : il part toujours au 1 de la mesure suivante.",
+  ], ],
   [ "2.49", "18 décembre 2026", [
     "VARIATIONS : quand une variation joue (en rouge), un appui sur une autre arrête la première (même en boucle) et enchaîne la nouvelle au 1er temps de la mesure suivante. Double appui sur la nouvelle = elle tourne en boucle.",
   ], ],
@@ -2057,7 +2060,8 @@
       show();
       return true;
     };
-    studioHooks.barStart = () => apply(true);
+    /* v2.50 : avec LOOP VARIATION allumé, le preset attend la fin du break (mesure 4) et part sur le 1 de la mesure d'après */
+    studioHooks.barStart = () => { if (pending !== null && (!studioHooks.afterBreak || studioHooks.afterBreak())) apply(true); };
     /* lecture arrêtée entre-temps : le preset choisi se charge tout de suite */
     setInterval(() => { if (pending !== null && !engine.isPlaying) apply(false); }, 200);
     window.__syncState = () => ({ on, pending });
@@ -2232,6 +2236,8 @@
       return n ? MAKE[n](pattern) : null;
     };
     studioHooks.restartBars = () => { barN = 0; };
+    /* v2.50 : vrai quand la mesure qui commence suit un break (ou si LOOP VARIATION est éteint) */
+    studioHooks.afterBreak = () => !chainOn || barN % 4 === 0;
     const prevStart = studioHooks.start;
     studioHooks.start = function () { barN = 0; engine.barPat = null; nowOn = 0; jump = 0; light(); lightBox(); if (prevStart) return prevStart.apply(this, arguments); };
     let lastBtn = 0;
