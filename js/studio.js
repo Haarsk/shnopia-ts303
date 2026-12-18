@@ -1344,6 +1344,10 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.54", "18 décembre 2026", [
+    "Shnopia TS303 s'installe comme une appli : icône sur l'écran d'accueil du téléphone, plein écran, et elle s'ouvre même sans connexion (avec la dernière version vue).",
+    "Préparation de l'appli Android pour Google Play.",
+  ], ],
   [ "2.53", "18 décembre 2026", [
     "RANDOM (sans potard sélectionné) ne bouge plus toute la section : 1 ou 2 potards, rarement 3, parmi les 4 premiers, avec un mouvement fluide (montée, descente, vague, build-up). Le 2e potard bouge moins fort et en décalé, pour que tout ne change pas en même temps.",
     "Avec des potards sélectionnés, RANDOM agit sur eux, avec tous les mouvements comme avant.",
