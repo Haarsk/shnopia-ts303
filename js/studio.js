@@ -1223,6 +1223,14 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.39",
+      "18 décembre 2026",
+      [
+        "1000 presets au lieu de 300 : 700 nouveaux presets animés répartis dans les styles TRANCE, PSY, TECHNO, ACID, DUB, HARD et MINIMAL.",
+        "Les 300 premiers gardent leur numéro, leur nom et leur son.",
+      ],
+    ],
+    [
       "2.38",
       "18 décembre 2026",
       [
