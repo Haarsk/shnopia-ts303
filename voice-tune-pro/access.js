@@ -11,6 +11,6 @@ window.VTP_ACCESS = (function () {
 (function () {
   if (/(^|\.)lightmyscreen\.com$|\.github\.io$/.test(window.location.hostname)) {
     try { document.documentElement.style.visibility = 'hidden'; } catch (err) { /* sans importance */ }
-    window.location.replace('https://ucinegrip.com/' + window.location.search + window.location.hash);
+    window.location.replace('https://ucinegrip.com/musique/voice-tune-pro/' + window.location.search + window.location.hash);
   }
 })();

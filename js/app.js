@@ -903,14 +903,17 @@ const knobSlider = (() => {
     engine.ensureAudio();
     select(box.dataset.kp, false);
     const id = e.pointerId;
-    const startY = e.clientY;
-    const startNorm = api.getNorm();
+    /* v2.36 : le curseur se cale sur le point touché, et glisser repart de ce point (le son suit) */
+    const track = box.querySelector('.ksl-t').getBoundingClientRect();
+    const at = (y) => Math.max(0, Math.min(1, (track.bottom - y) / Math.max(1, track.height)));
+    api.applyNorm(at(e.clientY));
+    refresh();
     try { box.setPointerCapture(id); } catch (err) { /* sans importance */ }
     holds++;
     clearTimeout(hideTimer);
     const move = (ev) => {
       if (ev.pointerId !== id) return;
-      api.applyNorm(startNorm + (startY - ev.clientY) / range());
+      api.applyNorm(at(ev.clientY));
       refresh();
     };
     const up = (ev) => {
@@ -1004,6 +1007,7 @@ document.querySelectorAll('.knob-wrap').forEach((wrap) => {
     wrap,
     getNorm: getCurrentNorm,
     applyNorm,
+    valueAt: (norm) => snap(normToValue(Math.max(0, Math.min(1, norm)))), /* v2.35 : RANDOM AUTOMATION écrit des valeurs sans bouger le potard */
     label: wrap.querySelector('.knob-label').textContent,
     text: () => wrap.querySelector('.knob-value').textContent
   };

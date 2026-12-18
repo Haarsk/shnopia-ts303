@@ -8,7 +8,7 @@ Synthé de basse acid et séquenceur 16 pas, jouable directement dans le navigat
 
 Rack de traitement de voix dans le navigateur (correction de hauteur, EQ, compresseur, de-esser, réverb, delay, doubleur, mastering).
 
-**▶ Ouvrir : depuis le portail https://ucinegrip.com**
+**▶ Ouvrir : https://ucinegrip.com/musique/voice-tune-pro/**
 
 Tout tient dans `voice-tune-pro/index.html`.
 
