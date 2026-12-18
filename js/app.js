@@ -88,6 +88,7 @@ const DELAY_TYPES = {
 
 class TS303Engine {
   constructor() {
+    this.volume = 1; // volume général, 0..1 (hors presets, hors export)
     /** @type {AudioContext|null} */
     this.ctx = null;
 
@@ -174,6 +175,12 @@ class TS303Engine {
       }
     });
     this._fEnv = null;
+  }
+
+  /** Volume général de la sortie, 0..1 (course progressive : le gain suit le carré) */
+  setVolume(v) {
+    this.volume = Math.max(0, Math.min(1, v));
+    if (this.outVol) this.outVol.gain.setTargetAtTime(this.volume * this.volume, this.ctx.currentTime, 0.015);
   }
 
   /** Réveille le son s'il existe déjà et qu'il a été suspendu */
@@ -402,7 +409,11 @@ class TS303Engine {
     this.mixCompOut.connect(this.sumPre);
     this.sumPre.connect(this.sumClip);
     this.sumClip.connect(this.analyser);
-    this.analyser.connect(ctx.destination);
+    // Volume général (bouton de la plaque) : tout à la fin, après l'oscilloscope et les vumètres
+    this.outVol = ctx.createGain();
+    this.outVol.gain.value = this.volume * this.volume;
+    this.analyser.connect(this.outVol);
+    this.outVol.connect(ctx.destination);
 
     this.vco.start();
     this.subOsc.start();

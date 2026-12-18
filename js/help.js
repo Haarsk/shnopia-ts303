@@ -3,7 +3,7 @@
    ========================================================================= */
 const Help = (() => {
   const MAIL = 'rossignol.p@gmail.com';
-  const SUBJECT = 'Yenkov would love to add';
+  const SUBJECT = window.TS303_SKIN === 'yenkov' ? 'Yenkov would love to add' : 'TS303 : I would love to add';
   const LANGS = { fr: 'Français', en: 'English', es: 'Español', it: 'Italiano', de: 'Deutsch' };
   const UI = {
     fr: { language: 'Langue', notice: 'Notice', title: "Mode d'emploi", wish: 'Yenkov aimerait ajouter…', ph: "Écris ici ce que tu aimerais voir dans l'appli…", ask: 'Demander', close: 'Fermer',
@@ -22,6 +22,12 @@ const Help = (() => {
       note: 'Deine Mail-App öffnet sich mit der fertigen Nachricht: nur noch auf Senden drücken.', empty: 'Schreib zuerst deine Nachricht.',
       dedic: 'Für Yenkov. Von Pantin nach Marseille: dreh es laut auf.' }
   };
+  /* Hors compte Yenkov : pas de dédicace, et la demande d'ajout porte un nom neutre */
+  const YENKOV = window.TS303_SKIN === 'yenkov';
+  if (!YENKOV) {
+    const wish = { fr: "J'aimerais ajouter…", en: 'I would love to add…', es: 'Me encantaría añadir…', it: 'Vorrei aggiungere…', de: 'Ich hätte gern noch…' };
+    Object.keys(UI).forEach((l) => { UI[l].wish = wish[l]; UI[l].dedic = ''; });
+  }
   let app = { key: 'app', name: '', version: () => '', manual: {} };
   let dlg = null;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -64,7 +70,7 @@ const Help = (() => {
     const t = UI[l];
     open(`<div class="hp-head"><h2>${esc(app.name)} · ${t.title}</h2><button type="button" class="hp-btn" data-hp-close>${t.close}</button></div>
       <div class="hp-tabs">${Object.keys(LANGS).map((k) => `<button type="button" class="hp-tab${k === l ? ' on' : ''}" data-hp-setlang="${k}">${LANGS[k]}</button>`).join('')}</div>
-      <p class="hp-dedic">${esc(t.dedic)}</p>
+      ${t.dedic ? `<p class="hp-dedic">${esc(t.dedic)}</p>` : ''}
       <ol class="hp-list">${(app.manual[l] || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
       <button type="button" class="hp-btn hp-wish" data-hp-wish>${t.wish}</button>`);
   }

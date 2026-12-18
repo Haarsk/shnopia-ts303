@@ -1,4 +1,4 @@
-# SHNOPIA // TS303 Bass Line — To Yenkov Edition
+# SHNOPIA // TS303 Bass Line
 
 Synthé de basse acid et séquenceur 16 pas, jouable directement dans le navigateur, sur téléphone ou ordinateur.
 
@@ -32,6 +32,7 @@ Tout tient dans `voice-tune-pro/index.html`.
 
 ## Le son
 
+- **VOLUME**, sur la plaque en métal, règle toute la sortie (synthé, boîte à rythme, clic). Il reste hors des presets et de l'export WAV, et garde son réglage d'une fois sur l'autre.
 - **OUTPUT** est un vrai volume : il agit après le compresseur. La sortie ne dépasse jamais le maximum, même avec résonance, drive et accent à fond, donc plus d'écrêtage.
 - Le **LFO vers le filtre** balaie en intervalles (jusqu'à 2 octaves de part et d'autre du CUTOFF).
 - Le séquenceur garde le tempo quand l'onglet passe en arrière-plan sur ordinateur. Sur téléphone, le système peut couper le son d'une page cachée : il reprend au retour sur la page.
@@ -46,6 +47,7 @@ Le panneau **TRANSPORT**, en haut, regroupe les gros boutons lumineux : **PLAY**
 
 - **MESURES** (de 1 à 128) fixe la longueur de la boucle, pour la lecture, les mouvements enregistrés et l'export.
 - **● REC** et **OVERDUB** (potards), comme sur une MPC : pendant la lecture, REC efface ce qui était enregistré au passage et le remplace, puis passe tout seul en OVERDUB après un tour de boucle ; OVERDUB ajoute par-dessus. Un potard enregistré est cerclé de rouge. **DEL** efface tout.
+- **REC** et **DEL** par section : dès qu'un potard d'une section est cerclé de rouge, les deux boutons apparaissent dans le titre de la section. Un appui sur un potard cerclé de rouge le sélectionne (un ou plusieurs) ; DEL efface et REC réenregistre seulement ceux-là, ou tous ceux de la section sans sélection.
 - **CLICK** : métronome, un clic par temps. Il n'est pas dans l'export.
 - **EXPORT WAV** : la boucle en audio, à la longueur et au tempo choisis, mouvements compris. Elle boucle sans trou (la queue du delay est déjà dedans).
 - **EXPORT MIDI** : les notes de la ligne en fichier `.mid` (accent = vélocité forte, slide = notes liées). Si un clavier MIDI est réglé, le fichier contient aussi ses boutons : chaque potard relié part en CC, sur le canal de son bouton, avec sa position de départ et ses mouvements enregistrés.
@@ -142,3 +144,13 @@ npm run build:css
 - Par piste : **tonalité**, **decay**, **couleur**, **volume**, **MUET**. Pour toute la boîte : **reverb**, **taille**, **TRASH** en DRIVE ou en FUZZ.
 - Entre le synthé et la boîte à rythme, un **mixer** : une voie par source (égaliseur 3 bandes de -12 à +12, MUTE, SOLO, fader vertical, vumètre), une voie MASTER (compresseur réglable et débrayable, réduction en dB, vumètre de sortie) et un crossfader. Quand les deux voies jouent ensemble, chacune baisse un peu toute seule pour éviter la saturation.
 - La boîte à rythme part dans l'export WAV, le lien de partage et le fichier enregistré. Elle n'est pas dans l'export MIDI.
+
+## Démo et comptes
+
+`access.js`, à la racine, dit qui est connecté : `window.TS303_ACCESS = { mode: 'demo' | 'full', skin: 'ts303' | 'yenkov', loginUrl }`. Il est chargé avant les scripts du dossier `js/` ; `js/gate.js` l'applique.
+
+- Dans ce dépôt, `access.js` donne la démo (sauf en `localhost`, où tout est ouvert ; `?demo` force la démo, `?skin=yenkov` la plaque Yenkov). Sans ce fichier : démo, plaque TS303.
+- Le portail sert sa propre version de `access.js` selon la session.
+- **Démo** : 15 minutes puis il faut rafraîchir, rien n'est sauvegardé (SAVE, fichier, lien, exports), pas de MIDI ni de clavier branché.
+- La plaque Yenkov et sa dédicace sont réservées au compte Yenkov (`skin: 'yenkov'`).
+- Ce blocage est fait dans le navigateur : la vraie protection est côté portail, qui ne donne `mode: 'full'` qu'aux personnes connectées.

@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SHNOPIA // TS303 Bass Line — To Yenkov Edition</title>
+  <title>SHNOPIA // TS303 Bass Line</title>
   <meta name="description" content="SHNOPIA TS303 : synthé de basse acid et séquenceur 16 pas dans le navigateur." />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=39" />
-  <link rel="stylesheet" href="css/tailwind.css?v=39" />
+  <link rel="stylesheet" href="css/style.css?v=42" />
+  <link rel="stylesheet" href="css/tailwind.css?v=42" />
 </head>
 <body>
 
@@ -55,11 +55,16 @@
       </div>
     </div>
 
-    <!-- Plaque gravée, style Yenkov : serres de Pantin, « To Yenkov From Pantin », Marseille -->
-    <div class="yk-row">
-      <div class="plate"><i></i><i></i><i></i><i></i><svg viewBox="124 -16 496 132" role="img" aria-label="Gravure des serres de Pantin"><use href="#pnt" y="1.6" stroke="#fff"/><use href="#pnt" stroke="#2b322e"/></svg>
+    <!-- Plaque gravée TS303. La plaque Yenkov (serres de Pantin, « To Yenkov From Pantin », Marseille) est réservée au compte Yenkov : voir js/gate.js -->
+    <template id="plateYenkov"><svg viewBox="124 -16 496 132" role="img" aria-label="Gravure des serres de Pantin"><use href="#pnt" y="1.6" stroke="#fff"/><use href="#pnt" stroke="#2b322e"/></svg>
 <p><small>To</small>YENKOV<small class="fr">From Pantin</small></p>
-<svg viewBox="0 -16 620 132" role="img" aria-label="Gravure de Marseille : soleil vinyle, Notre-Dame de la Garde, voilier et calanques"><defs><g id="mrs"><path d="M46 96a40 40 0 0 1 80 0M56 96a30 30 0 0 1 60 0M66 96a20 20 0 0 1 40 0M80 96a6 6 0 0 1 12 0"/><path d="M146 96C190 92 212 72 238 62H334C360 72 384 92 424 96"/><path d="M244 62V20H264V62M248 20V6H260V20M254 6V-3M251 -3h6l-1-8h-4zM264 40H322V62M290 40V32H314V40M290 32a12 12 0 0 1 24 0M302 20v-6M250 32h8M250 42h8M272 62V52a4 4 0 0 1 8 0V62M286 62V52a4 4 0 0 1 8 0V62M300 62V52a4 4 0 0 1 8 0V62"/><path d="M434 98h36l-6 8h-24zM452 98V50M456 56l16 36h-16zM448 62l-12 30h12z"/><path d="M492 96L506 58 518 66 532 28 546 42 558 18 576 54 588 46 608 96M532 28l-4 34 8 14M558 18l2 36-8 18M588 46l-2 28"/><path d="M8 96H424M478 96H612M20 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 M484 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0"/></g><g id="pnt"><path d="M170 96V50L240 14L310 50L380 14L450 50L520 14L590 50V96M170 50H590M170 73H590M310 50V96M450 50V96"/><path d="M205 96V32M240 96V14M275 96V32M345 96V32M380 73V14M415 96V32M485 96V32M520 96V14M555 96V32M205 32L275 32M345 32L415 32M485 32L555 32"/><path d="M362 96V88a18 18 0 0 1 36 0V96M380 96V73M240 14v-9M380 14v-12M520 14v-9M374 2h12M234 5h12M514 5h12"/><path d="M148 96c-2-14-10-20-16-22M148 96c0-16 6-24 12-28M148 96c-1-10-6-14-10-15M602 96c-1-12 5-18 10-20M602 96c0-14-6-20-10-22"/><path d="M8 96H612M20 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0M420 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g></defs><use href="#mrs" y="1.6" stroke="#fff"/><use href="#mrs" stroke="#2b322e"/></svg></div>
+<svg viewBox="0 -16 620 132" role="img" aria-label="Gravure de Marseille : soleil vinyle, Notre-Dame de la Garde, voilier et calanques"><defs><g id="mrs"><path d="M46 96a40 40 0 0 1 80 0M56 96a30 30 0 0 1 60 0M66 96a20 20 0 0 1 40 0M80 96a6 6 0 0 1 12 0"/><path d="M146 96C190 92 212 72 238 62H334C360 72 384 92 424 96"/><path d="M244 62V20H264V62M248 20V6H260V20M254 6V-3M251 -3h6l-1-8h-4zM264 40H322V62M290 40V32H314V40M290 32a12 12 0 0 1 24 0M302 20v-6M250 32h8M250 42h8M272 62V52a4 4 0 0 1 8 0V62M286 62V52a4 4 0 0 1 8 0V62M300 62V52a4 4 0 0 1 8 0V62"/><path d="M434 98h36l-6 8h-24zM452 98V50M456 56l16 36h-16zM448 62l-12 30h12z"/><path d="M492 96L506 58 518 66 532 28 546 42 558 18 576 54 588 46 608 96M532 28l-4 34 8 14M558 18l2 36-8 18M588 46l-2 28"/><path d="M8 96H424M478 96H612M20 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 M484 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0"/></g><g id="pnt"><path d="M170 96V50L240 14L310 50L380 14L450 50L520 14L590 50V96M170 50H590M170 73H590M310 50V96M450 50V96"/><path d="M205 96V32M240 96V14M275 96V32M345 96V32M380 73V14M415 96V32M485 96V32M520 96V14M555 96V32M205 32L275 32M345 32L415 32M485 32L555 32"/><path d="M362 96V88a18 18 0 0 1 36 0V96M380 96V73M240 14v-9M380 14v-12M520 14v-9M374 2h12M234 5h12M514 5h12"/><path d="M148 96c-2-14-10-20-16-22M148 96c0-16 6-24 12-28M148 96c-1-10-6-14-10-15M602 96c-1-12 5-18 10-20M602 96c0-14-6-20-10-22"/><path d="M8 96H612M20 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0M420 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g></defs><use href="#mrs" y="1.6" stroke="#fff"/><use href="#mrs" stroke="#2b322e"/></svg></template>
+    <div class="yk-row">
+      <div class="plate"><i></i><i></i><i></i><i></i><svg viewBox="0 0 496 132" role="img" aria-label="Gravure : onde en dents de scie"><defs><g id="tsw"><path d="M20 96L80 36V96L140 36V96L200 36V96L260 36V96L320 36V96L380 36V96L440 36V96"/><path d="M8 110H488M20 120q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g></defs><use href="#tsw" y="1.6" stroke="#fff"/><use href="#tsw" stroke="#2b322e"/></svg>
+<p><small>Shnopia</small>TS303<small class="fr">Bass Line</small></p>
+<svg viewBox="0 0 496 132" role="img" aria-label="Gravure : onde carrée et courbe du filtre"><defs><g id="tsq"><path d="M20 96V40H70V96H120V40H170V96H220V40H270V96"/><path d="M290 60H360C392 60 398 14 412 14C428 14 432 96 476 96"/><path d="M8 110H488M20 120q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g></defs><use href="#tsq" y="1.6" stroke="#fff"/><use href="#tsq" stroke="#2b322e"/></svg>
+<div class="plate-vol" id="plateVol"><div class="knob-dial-ring"><div class="knob-body" id="plateVolKnob"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div><span class="pv-label">VOLUME</span><span class="pv-value" id="plateVolVal">100%</span></div>
+      </div>
 
       <!-- Real-Time Oscilloscope & Status LCD -->
       <div class="lcd-screen px-2.5 py-1.5 flex items-center justify-between gap-3 w-full">
@@ -87,6 +92,9 @@
     <!-- PRESETS : grand sélecteur, bien visible -->
     <section class="hw-module presets mb-2.5" aria-label="Presets">
       <div class="module-header"><span>PRESETS</span><span class="tp-hint" id="presetCount">1 / 300</span></div>
+      <div class="ps-lab"><b>1</b><span>CATÉGORIE</span><em id="presetFamHint"></em></div>
+      <div class="ps-fams" id="presetFams" role="group" aria-label="Catégories de presets"></div>
+      <div class="ps-lab ps-lab2"><b>2</b><span>PRESET</span><em id="presetInFam"></em></div>
       <div class="ps-row">
         <button id="presetPrev" class="ps-nav" aria-label="Preset précédent">◀</button>
         <select id="presetSelect" class="ps-select" aria-label="Choisir un preset">
@@ -99,7 +107,6 @@
         </select>
         <button id="presetNext" class="ps-nav" aria-label="Preset suivant">▶</button>
       </div>
-      <div class="ps-fams" id="presetFams" role="group" aria-label="Styles de presets"></div>
       <div class="ps-tools">
         <button id="savePresetBtn" class="hw-btn hw-btn-accent" title="Mémoriser les pas, le son, le tempo et le swing dans le PAT affiché (PAT 1 à 4)">SAVE</button>
         <button id="copyPresetsBtn" class="hw-btn hw-btn-dark" title="Copier les 4 presets pour les envoyer" hidden>COPIER LES 4</button>
@@ -485,7 +492,7 @@
     <!-- BOTTOM SCREWS & BRANDING FOOTER -->
     <div class="flex items-center justify-between pt-2.5 mt-2 border-t border-black/15 text-[9px] font-bold text-neutral-700">
       <div class="rack-screw" aria-hidden="true"></div>
-      <span class="tracking-widest uppercase">SHNOPIA LABS • TO YENKOV, FROM PANTIN</span>
+      <span class="tracking-widest uppercase" id="footBrand">SHNOPIA LABS • TS303 BASS LINE</span>
       <div class="rack-screw" aria-hidden="true"></div>
     </div>
 
@@ -493,16 +500,18 @@
 
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
-  <script src="js/presets.js?v=39"></script>
+  <script src="access.js"></script>
+  <script src="js/gate.js?v=42"></script>
+  <script src="js/presets.js?v=42"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=39"></script>
-  <script src="js/drums.js?v=39"></script>
-  <script src="js/motion-presets.js?v=39"></script>
-  <script src="js/preset-factory.js?v=39"></script>
-  <script src="js/help.js?v=39"></script>
-  <script src="js/studio.js?v=39"></script>
+  <script src="js/app.js?v=42"></script>
+  <script src="js/drums.js?v=42"></script>
+  <script src="js/motion-presets.js?v=42"></script>
+  <script src="js/preset-factory.js?v=42"></script>
+  <script src="js/help.js?v=42"></script>
+  <script src="js/studio.js?v=42"></script>
 </body>
 </html>

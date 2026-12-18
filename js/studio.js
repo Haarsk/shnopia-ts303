@@ -43,9 +43,88 @@
   let recSteps = 0;          // pas écoulés depuis l'armement de REC
   const isTouched = (param) => performance.now() - (touched[param] || -1e9) < TOUCH_MS;
 
+  /* DEL et REC par section : potards choisis (cerclés de rouge, un ou plusieurs) et cible de REC */
+  const autoSel = new Set();  // potards sélectionnés
+  let recOnly = null;         // null = REC sur tous les potards ; sinon Set des seuls potards enregistrés
+  let recSection = null;      // section dont le bouton REC est armé
+  const recWants = (param) => !recOnly || recOnly.has(param);
+  const sections = Array.from(document.querySelectorAll('.hw-module')).filter((m) => m.querySelector('.knob-wrap')).map((mod) => {
+    const box = document.createElement('div');
+    box.className = 'sec-auto';
+    box.hidden = true;
+    box.innerHTML = '<button type="button" class="sa-btn sa-rec" aria-pressed="false"><i>●</i><span>REC</span></button><button type="button" class="sa-btn sa-del"><i>✕</i><span>DEL</span></button>';
+    const head = mod.querySelector('.module-header');
+    head.insertBefore(box, head.children[1] || null);
+    const sec = { mod, box, rec: box.querySelector('.sa-rec'), del: box.querySelector('.sa-del'), wraps: Array.from(mod.querySelectorAll('.knob-wrap')) };
+    /* Cibles : les potards sélectionnés de la section, sinon tous ses potards enregistrés */
+    sec.targets = () => {
+      const rec = sec.wraps.map((w) => w.dataset.param).filter((p) => lanes[p]);
+      const picked = rec.filter((p) => autoSel.has(p));
+      return picked.length ? picked : rec;
+    };
+    sec.del.addEventListener('click', () => {
+      const t = sec.targets();
+      t.forEach((p) => { delete lanes[p]; });
+      if (recSection === sec) { armed = null; recOnly = null; recSection = null; showArmed(); }
+      refreshAutoUI();
+    });
+    sec.rec.addEventListener('click', () => {
+      if (recSection === sec) { armed = null; recOnly = null; recSection = null; }
+      else {
+        const t = sec.targets();
+        if (!t.length) return;
+        armed = 'rec'; recOnly = new Set(t); recSection = sec; recSteps = 0;
+        if (!engine.isPlaying) flash(sec.rec, '+ PLAY', 1400);
+      }
+      showArmed();
+      refreshAutoUI();
+    });
+    return sec;
+  });
+  /* Un appui sans glisser sur un potard cerclé de rouge le sélectionne ou le désélectionne */
+  knobWraps.forEach((w) => {
+    let down = null;
+    const toggle = () => {
+      const p = w.dataset.param;
+      if (!lanes[p]) return;
+      if (autoSel.has(p)) autoSel.delete(p); else autoSel.add(p);
+      refreshAutoUI();
+    };
+    w.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, v: engine.params[w.dataset.param] }; });
+    w.addEventListener('pointerup', (e) => {
+      if (down && Math.abs(e.clientX - down.x) < 6 && Math.abs(e.clientY - down.y) < 6 && engine.params[w.dataset.param] === down.v) toggle();
+      down = null;
+    });
+    w.addEventListener('pointercancel', () => { down = null; });
+    w.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  });
+
   function refreshAutoUI() {
     const names = Object.keys(lanes);
-    knobWraps.forEach((w) => w.classList.toggle('has-auto', !!lanes[w.dataset.param]));
+    Array.from(autoSel).forEach((p) => { if (!lanes[p]) autoSel.delete(p); });
+    knobWraps.forEach((w) => {
+      const has = !!lanes[w.dataset.param];
+      w.classList.toggle('has-auto', has);
+      w.classList.toggle('auto-sel', autoSel.has(w.dataset.param));
+      const body = w.querySelector('.knob-body');
+      if (has) body.title = 'Mouvement enregistré. Un appui : sélectionner pour DEL et REC de la section';
+      else body.removeAttribute('title');
+    });
+    sections.forEach((sec) => {
+      const rec = sec.wraps.filter((w) => lanes[w.dataset.param]).length;
+      const on = recSection === sec;
+      sec.box.hidden = rec === 0 && !on;
+      const n = sec.targets().length;
+      const picked = sec.wraps.some((w) => autoSel.has(w.dataset.param));
+      setLabel(sec.del, `DEL ${n}`);
+      setLabel(sec.rec, on && armed === 'dub' ? `OVERDUB ${recOnly.size}` : `REC ${on ? recOnly.size : n}`);
+      sec.del.disabled = n === 0;
+      sec.rec.classList.toggle('lit', on);
+      sec.rec.setAttribute('aria-pressed', String(on));
+      const what = picked ? (n > 1 ? `des ${n} potards sélectionnés` : 'du potard sélectionné') : 'de tous les potards enregistrés de cette section';
+      sec.del.title = `Effacer les mouvements ${what}`;
+      sec.rec.title = `Réenregistrer les mouvements ${what} : ce qui était enregistré s'efface au passage`;
+    });
     autoDelBtn.disabled = names.length === 0;
     autoDelBtn.classList.toggle('lit', names.length > 0);
     setLabel(autoDelBtn, names.length ? `DEL ${names.length}` : 'DEL');
@@ -62,7 +141,7 @@
 
   studioHooks.knobMoved = (param, val, prev) => {
     touched[param] = performance.now();
-    if (!armed || !engine.isPlaying) return;
+    if (!armed || !engine.isPlaying || !recWants(param)) return;
     let lane = lanes[param];
     if (!lane) {
       lane = lanes[param] = new Array(loopLen());
@@ -76,14 +155,14 @@
   studioHooks.step = (pos, time) => {
     metronomeTick(pos, time);
     // Comme sur une MPC : après un tour complet en REC, on passe en OVERDUB pour ne pas effacer la prise
-    if (armed === 'rec' && ++recSteps > loopLen()) { armed = 'dub'; showArmed(); }
+    if (armed === 'rec' && ++recSteps > loopLen()) { armed = 'dub'; showArmed(); if (recSection) refreshAutoUI(); }
     let changed = false;
     let wiped = false;
     for (const param in lanes) {
       const lane = lanes[param];
       if (isTouched(param)) {
-        if (armed) lane[pos] = engine.params[param];
-      } else if (armed === 'rec') {
+        if (armed && recWants(param)) lane[pos] = engine.params[param];
+      } else if (armed === 'rec' && recWants(param)) {
         // REC sans overdub : ce qui était enregistré s'efface au passage de la tête de lecture
         if (lane[pos] !== undefined) { lane[pos] = undefined; wiped = true; }
       } else if (lane[pos] !== undefined && engine.params[param] !== lane[pos]) {
@@ -115,7 +194,7 @@
     g.gain.exponentialRampToValueAtTime(pos % 16 === 0 ? 0.32 : 0.2, time + 0.002);
     g.gain.exponentialRampToValueAtTime(0.0001, time + 0.045);
     osc.connect(g);
-    g.connect(ctx.destination); // directement à la sortie : le clic n'est ni filtré ni exporté
+    g.connect(engine.outVol || ctx.destination); // directement au volume général : le clic n'est ni filtré ni exporté
     osc.start(time);
     osc.stop(time + 0.06);
   }
@@ -179,15 +258,19 @@
 
   const autoDubBtn = $('autoDubBtn');
   function showArmed() {
+    if (!armed) { recOnly = null; recSection = null; }
     autoRecBtn.classList.toggle('lit', armed === 'rec');
     autoRecBtn.setAttribute('aria-pressed', String(armed === 'rec'));
     autoDubBtn.classList.toggle('lit', armed === 'dub');
     autoDubBtn.setAttribute('aria-pressed', String(armed === 'dub'));
   }
   function arm(mode) {
-    armed = armed === mode ? null : mode;
+    /* Les boutons du TRANSPORT enregistrent tous les potards ; pendant un REC de section, ils l'arrêtent */
+    armed = recOnly ? null : (armed === mode ? null : mode);
+    recOnly = null; recSection = null;
     recSteps = 0;
     showArmed();
+    refreshAutoUI();
     if (armed && !engine.isPlaying) flash(mode === 'rec' ? autoRecBtn : autoDubBtn, '+ PLAY', 1400);
   }
   autoRecBtn.addEventListener('click', () => arm('rec'));
@@ -1085,6 +1168,32 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.29",
+      "18 décembre 2026",
+      [
+        "Nouvelle plaque gravée TS303 sur la façade et à l'accueil.",
+        "Version démo pour les visiteurs sans compte : 15 minutes, puis il faut rafraîchir la page et tout est perdu. Pas de sauvegarde (SAVE, fichier, lien de partage, exports WAV et MIDI), pas de clavier ni de contrôleur MIDI.",
+        "Avec un compte : tout est ouvert, sans limite de temps."
+      ]
+    ],
+    [
+      "2.28",
+      "18 décembre 2026",
+      [
+        "DEL et REC dans chaque section : dès qu'un potard de la section a des mouvements enregistrés (cerclé de rouge), les deux boutons apparaissent dans son titre.",
+        "Un appui sur un potard cerclé de rouge le sélectionne (cercle jaune), un autre appui le désélectionne. On peut en choisir un seul ou plusieurs. DEL efface et REC réenregistre seulement ceux-là ; sans sélection, ils agissent sur tous les potards enregistrés de la section.",
+        "Pendant un REC de section, les autres potards continuent de jouer leurs mouvements sans être touchés."
+      ]
+    ],
+    [
+      "2.27",
+      "18 décembre 2026",
+      [
+        "Un bouton VOLUME sur la plaque en métal : il règle toute la sortie (synthé, boîte à rythme et clic). Il ne bouge pas quand on change de preset, ne change pas l'export WAV, et garde son réglage d'une fois sur l'autre. Double clic : retour à 100 %.",
+        "Presets plus clairs : d'abord la CATÉGORIE (1), puis le PRESET (2), avec sa place dans la catégorie, par exemple « 3 / 20 dans ANIMÉS »."
+      ]
+    ],
+    [
       "2.26",
       "18 décembre 2026",
       [
@@ -1550,7 +1659,11 @@
   const famOf = () => { const o = presetSelectEl.selectedOptions[0]; return o && o.parentElement.label ? o.parentElement.label : ''; };
   function refreshPresetBar() {
     presetCount.textContent = `${presetSelectEl.selectedIndex + 1} / ${presetSelectEl.options.length}`;
-    presetFams.querySelectorAll('button').forEach((b) => b.classList.toggle('lit', b.dataset.fam === famOf()));
+    presetFams.querySelectorAll('button').forEach((b) => { const on = b.dataset.fam === famOf(); b.classList.toggle('lit', on); b.setAttribute('aria-pressed', String(on)); });
+    const o = presetSelectEl.selectedOptions[0];
+    const grp = o && o.parentElement.tagName === 'OPTGROUP' ? o.parentElement : null;
+    $('presetFamHint').textContent = `${presetFams.children.length} au choix`;
+    $('presetInFam').textContent = grp ? `${Array.prototype.indexOf.call(grp.children, o) + 1} / ${grp.children.length} dans ${famOf()}` : '';
   }
   function gotoPreset(index) {
     const n = presetSelectEl.options.length;
@@ -1635,6 +1748,74 @@
   });
 
   /* -----------------------------------------------------------------------
+     VOLUME GÉNÉRAL : le bouton de la plaque. Il règle toute la sortie (synthé, boîte à
+     rythme, clic), reste hors des presets et de l'export, et se retient d'une fois sur l'autre.
+     ----------------------------------------------------------------------- */
+  (() => {
+    const knob = $('plateVolKnob');
+    if (!knob) return;
+    const KEY = 'shnopia-ts303-volume';
+    const readout = $('plateVolVal');
+    let vol = 1;
+    try { const saved = parseFloat(localStorage.getItem(KEY)); if (Number.isFinite(saved)) vol = Math.max(0, Math.min(1, saved)); } catch (err) { /* sans importance */ }
+    const show = () => {
+      const text = Math.round(vol * 100) + '%';
+      knob.style.transform = `rotate(${-135 + vol * 270}deg)`;
+      knob.setAttribute('aria-valuenow', String(Math.round(vol * 100)));
+      knob.setAttribute('aria-valuetext', text);
+      readout.textContent = text;
+    };
+    const set = (v) => {
+      v = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;
+      if (v === vol) return;
+      vol = v;
+      engine.setVolume(vol);
+      show();
+      try { localStorage.setItem(KEY, String(vol)); } catch (err) { /* sans importance */ }
+    };
+    knob.setAttribute('role', 'slider');
+    knob.setAttribute('tabindex', '0');
+    knob.setAttribute('aria-label', 'Volume général');
+    knob.setAttribute('aria-valuemin', '0');
+    knob.setAttribute('aria-valuemax', '100');
+    knob.setAttribute('aria-orientation', 'vertical');
+    knob.title = 'Volume général : glisser vers le haut ou le bas. Double clic : 100 %';
+    engine.setVolume(vol);
+    show();
+    let dragId = null;
+    let startY = 0;
+    let startVol = 0;
+    knob.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      engine.ensureAudio();
+      knob.focus({ preventScroll: true });
+      dragId = e.pointerId;
+      startY = e.clientY;
+      startVol = vol;
+      try { knob.setPointerCapture(e.pointerId); } catch (err) { /* sans importance */ }
+    });
+    knob.addEventListener('pointermove', (e) => { if (e.pointerId === dragId) set(startVol + (startY - e.clientY) / 150); });
+    const end = (e) => { if (e.pointerId === dragId) dragId = null; };
+    knob.addEventListener('pointerup', end);
+    knob.addEventListener('pointercancel', end);
+    knob.addEventListener('dblclick', () => set(1));
+    knob.addEventListener('wheel', (e) => { e.preventDefault(); set(vol + (e.deltaY < 0 ? 0.04 : -0.04)); }, { passive: false });
+    knob.addEventListener('keydown', (e) => {
+      let d = 0;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') d = 0.01;
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') d = -0.01;
+      else if (e.key === 'PageUp') d = 0.1;
+      else if (e.key === 'PageDown') d = -0.1;
+      else if (e.key === 'Home') d = -1;
+      else if (e.key === 'End') d = 1;
+      else return;
+      e.preventDefault();
+      set(vol + d);
+    });
+  })();
+
+  /* -----------------------------------------------------------------------
      INTRO ET PLEIN ÉCRAN : la plaque gravée accueille, un appui ouvre le synthé en plein
      écran ; ensuite, chaque appui sur la plaque du synthé entre ou sort du plein écran.
      ----------------------------------------------------------------------- */
@@ -1659,17 +1840,25 @@
   if (plate) {
     // Même plaque que dans le synthé, avec « Welcome to Shnopia TS 303 » gravé en plus
     introPlate.innerHTML = plate.innerHTML;
+    introPlate.querySelectorAll('.plate-vol').forEach((n) => n.remove()); /* pas de bouton de volume sur la plaque d'accueil */
     const dedication = introPlate.querySelector('p');
-    const welcome = document.createElement('p');
-    welcome.className = 'intro-welcome';
-    welcome.innerHTML = '<small>Welcome to</small>Shnopia TS 303';
-    introPlate.insertBefore(welcome, dedication);
+    if (window.TS303_SKIN === 'yenkov') {
+      const welcome = document.createElement('p');
+      welcome.className = 'intro-welcome';
+      welcome.innerHTML = '<small>Welcome to</small>Shnopia TS 303';
+      introPlate.insertBefore(welcome, dedication);
+    } else if (dedication) {
+      /* Plaque TS303 : le nom y est déjà gravé, en grand sur la page d'accueil */
+      dedication.classList.add('intro-welcome');
+      dedication.querySelector('small').textContent = 'Welcome to Shnopia';
+    }
     plate.setAttribute('role', 'button');
     plate.setAttribute('tabindex', '0');
     plate.setAttribute('title', 'Plein écran : entrer ou sortir');
     plate.setAttribute('aria-label', 'Entrer ou sortir du plein écran');
-    plate.addEventListener('click', () => toggleFullscreen());
-    plate.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFullscreen(); } });
+    const onVol = (e) => !!(e.target.closest && e.target.closest('.plate-vol'));
+    plate.addEventListener('click', (e) => { if (!onVol(e)) toggleFullscreen(); });
+    plate.addEventListener('keydown', (e) => { if (!onVol(e) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleFullscreen(); } });
   }
   function enterSynth() {
     if (intro.classList.contains('gone')) return;
