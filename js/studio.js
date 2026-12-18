@@ -1326,6 +1326,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.48", "18 décembre 2026", [
+    "VARIATIONS : allumage franc. La variation qui joue est rouge vif, plus grosse, et frappe à chaque temps ; toute la barre VARIATIONS s'embrase en rouge et lance un éclair blanc au départ de chaque variation.",
+  ], ],
     [
       "2.47",
       "18 décembre 2026",
@@ -2203,6 +2206,15 @@
       b.classList.toggle('now', n === nowOn);
       b.setAttribute('aria-pressed', String(n === fill || n === loop));
     });
+    /* v2.48 : allumage franc, toute la barre s'embrase quand une variation joue, avec un éclair au départ */
+    const vBox = $('varBox');
+    let shownOn = 0;
+    const lightBox = () => {
+      if (!vBox) return;
+      vBox.classList.toggle('playing', !!nowOn);
+      if (nowOn && nowOn !== shownOn) { vBox.classList.remove('burst'); void vBox.offsetWidth; vBox.classList.add('burst'); }
+      shownOn = nowOn;
+    };
     /* Appelé par l'horloge au premier temps de chaque mesure : la variation ne part jamais entre deux temps */
     studioHooks.barPattern = (barStart) => {
       if (barStart) barN++;
@@ -2210,12 +2222,12 @@
       const chain = chainOn && barN % 4 === 0 && barN > 0 ? ((barN / 4 - 1) % 8) + 1 : 0;
       const n = loop || (fill && barN % 4 === 0 ? fill : 0) || chain;
       const delay = Math.max(0, (engine.nextNoteTime - engine.ctx.currentTime) * 1000);
-      setTimeout(() => { nowOn = n; light(); }, delay);
+      setTimeout(() => { nowOn = n; light(); lightBox(); }, delay);
       return n ? MAKE[n](pattern) : null;
     };
     studioHooks.restartBars = () => { barN = 0; };
     const prevStart = studioHooks.start;
-    studioHooks.start = function () { barN = 0; engine.barPat = null; nowOn = 0; light(); if (prevStart) return prevStart.apply(this, arguments); };
+    studioHooks.start = function () { barN = 0; engine.barPat = null; nowOn = 0; light(); lightBox(); if (prevStart) return prevStart.apply(this, arguments); };
     let lastBtn = 0;
     let lastT = 0;
     btns.forEach((b) => b.addEventListener('click', () => {
@@ -2242,6 +2254,9 @@
         led.classList.remove('beat', 'beat1');
         void led.offsetWidth;
         led.classList.add(item.loopPos % 16 === 0 ? 'beat1' : 'beat');
+        /* v2.48 : la variation qui joue frappe en rythme */
+        const on = nowOn && btns.find((b) => +b.dataset.variation === nowOn);
+        if (on) { on.classList.remove('hit'); void on.offsetWidth; on.classList.add('hit'); }
       }
     };
   })();
