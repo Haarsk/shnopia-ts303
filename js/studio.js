@@ -40,7 +40,14 @@
   let heardPos = 0;          // position de boucle qu'on entend en ce moment
   const touched = {};        // param -> dernier instant où la main (ou le MIDI) l'a tourné
   const TOUCH_MS = 450;
-  let recSteps = 0;          // pas écoulés depuis l'armement de REC
+  let recSteps = 0;          // pas écoulés depuis le premier mouvement écrit en REC (-1 = rien d'écrit encore)
+  /* v2.45 BOUCLE AUTO (allumé par défaut, réglage gardé) : REC passe en OVERDUB après un tour complet
+     depuis le premier mouvement, et chaque mouvement écrit pendant un tour est raccordé à la fin du tour
+     pour que la fin de la boucle rejoigne le début, sans coupure. */
+  const ALOOP_KEY = 'shnopia-ts303-autoloop';
+  let autoLoop = true;
+  try { autoLoop = localStorage.getItem(ALOOP_KEY) !== '0'; } catch (err) { /* allumé */ }
+  const written = new Set(); // potards écrits à la main depuis le dernier raccord
   const isTouched = (param) => performance.now() - (touched[param] || -1e9) < TOUCH_MS;
 
   /* DEL et REC par section : potards choisis (cerclés de rouge, un ou plusieurs) et cible de REC */
@@ -93,7 +100,7 @@
       else {
         const t = sec.recTargets();
         if (!t.length) return;
-        armed = 'rec'; recOnly = new Set(t); recSection = sec; recSteps = 0;
+        armed = 'rec'; recOnly = new Set(t); recSection = sec; recSteps = -1;
         if (!engine.isPlaying) flash(sec.rec, '+ PLAY', 1400);
       }
       showArmed();
@@ -204,19 +211,55 @@
       refreshAutoUI();
     }
     lane[heardPos] = val;
+    written.add(param);
+    if (armed === 'rec' && recSteps < 0) recSteps = 0;
   };
+
+  /** Raccord : si la fin de la boucle n'est pas au niveau du début, les derniers pas glissent
+      en douceur (courbe en S) vers la valeur du début. Le reste du mouvement ne bouge pas. */
+  function seamLane(lane) {
+    const len = lane.length;
+    if (len < 4) return false;
+    const vals = new Array(len);
+    for (let i = 0; i < len; i++) vals[i] = laneValueAt(lane, i);
+    const a = vals[0];
+    const b = vals[len - 1];
+    if (typeof a !== 'number' || typeof b !== 'number' || Math.abs(a - b) <= Math.abs(a) * 1e-4 + 1e-9) return false;
+    /* un temps sur 1 mesure, deux temps au-delà : assez long pour ne pas claquer, assez court pour garder le geste */
+    const n = Math.min(len - 1, len >= 32 ? 8 : 4);
+    const from = vals[len - 1 - n];
+    for (let k = 1; k <= n; k++) {
+      const x = k / (n + 1);
+      const s = x * x * (3 - 2 * x);
+      lane[len - 1 - n + k] = from + (a - from) * s;
+    }
+    if (lane[0] === undefined) lane[0] = a;
+    return true;
+  }
+  studioHooks.seamLane = seamLane;
 
   // Juste avant chaque pas : on rejoue les mouvements, ou on les écrit si le potard est tenu
   studioHooks.step = (pos, time) => {
     metronomeTick(pos, time);
-    // Comme sur une MPC : après un tour complet en REC, on passe en OVERDUB pour ne pas effacer la prise
-    if (armed === 'rec' && ++recSteps > loopLen()) { armed = 'dub'; showArmed(); if (recSection) refreshAutoUI(); }
+    // Comme sur une MPC : après un tour complet en REC, on passe en OVERDUB pour ne pas effacer la prise.
+    // v2.45 : seulement avec BOUCLE AUTO, et le tour se compte depuis le premier mouvement écrit.
+    // BOUCLE AUTO éteint : comme avant, le tour se compte depuis l'appui sur REC.
+    if (!autoLoop && armed === 'rec' && recSteps < 0) recSteps = 0;
+    if (armed === 'rec' && recSteps >= 0 && ++recSteps > loopLen()) { armed = 'dub'; showArmed(); if (recSection) refreshAutoUI(); }
+    // v2.45 : au début de chaque tour, raccord des mouvements écrits pendant le tour (sauf un potard encore tenu)
+    if (autoLoop && pos === 0 && written.size) {
+      written.forEach((param) => {
+        if (isTouched(param)) return;
+        if (lanes[param]) seamLane(lanes[param]);
+        written.delete(param);
+      });
+    }
     let changed = false;
     let wiped = false;
     for (const param in lanes) {
       const lane = lanes[param];
       if (isTouched(param)) {
-        if (armed && recWants(param)) lane[pos] = engine.params[param];
+        if (armed && recWants(param)) { lane[pos] = engine.params[param]; written.add(param); if (armed === 'rec' && recSteps < 0) recSteps = 0; }
       } else if (armed === 'rec' && recWants(param)) {
         // REC sans overdub : ce qui était enregistré s'efface au passage de la tête de lecture
         if (lane[pos] !== undefined) { lane[pos] = undefined; wiped = true; }
@@ -323,12 +366,32 @@
     /* Les boutons du TRANSPORT enregistrent tous les potards ; pendant un REC de section, ils l'arrêtent */
     armed = recOnly ? null : (armed === mode ? null : mode);
     recOnly = null; recSection = null;
-    recSteps = 0;
+    recSteps = -1;
     showArmed();
     refreshAutoUI();
     if (armed && !engine.isPlaying) flash(mode === 'rec' ? autoRecBtn : autoDubBtn, '+ PLAY', 1400);
   }
   autoRecBtn.addEventListener('click', () => arm('rec'));
+  /* v2.45 : badge « 1000 PRESETS » de la plaque : va aux presets et les fait briller */
+  const promo = $('promo1000');
+  if (promo) promo.addEventListener('click', () => {
+    const box = presetSelect.closest('.hw-module') || presetSelect;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    box.classList.remove('ps-hello'); void box.offsetWidth; box.classList.add('ps-hello');
+    setTimeout(() => { try { presetSelect.focus({ preventScroll: true }); } catch (err) { /* sans importance */ } }, 500);
+  });
+  const autoLoopBtn = $('autoLoopBtn');
+  function showAutoLoop() {
+    autoLoopBtn.classList.toggle('lit', autoLoop);
+    autoLoopBtn.setAttribute('aria-pressed', String(autoLoop));
+  }
+  autoLoopBtn.addEventListener('click', () => {
+    autoLoop = !autoLoop;
+    try { localStorage.setItem(ALOOP_KEY, autoLoop ? '1' : '0'); } catch (err) { /* sans importance */ }
+    showAutoLoop();
+  });
+  showAutoLoop();
+  studioHooks.autoLoopState = () => autoLoop;
   autoDubBtn.addEventListener('click', () => arm('dub'));
 
   // DEL du bandeau des curseurs : seulement les potards sélectionnés
@@ -1264,6 +1327,22 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.45",
+      "18 décembre 2026",
+      [
+        "Effets : nouvelle REVERB (ROOM, PLATE, HALL, SPACE, SPRING) et nouveau MULTI FX (CHORUS, FLANGER, JET FLANGER, PHASER, ENSEMBLE, VIBRATO), chacun avec son bouton REV / MFX et son potard. Les deux sont éteints et à 0 par défaut.",
+        "Par défaut, le delay (DLY MIX) et la distorsion (DRV MIX) sont à 10 % : à l'ouverture et au chargement des presets d'usine. On peut toujours les remonter à la main ; tes PAT enregistrés gardent leurs réglages.",
+        "La bande des mesures reste collée en haut de l'écran quand on fait défiler la page : on voit toujours où on en est.",
+        "Nouveau bouton LOOP VARIATION à côté des VARIATIONS (éteint par défaut) : il enchaîne les 8 variations, chacune en break sur la 4e mesure (3 mesures de mélodie, puis la variation suivante). Un double appui sur une variation (boucle) reste prioritaire.",
+        "MIXER et BOÎTE À RYTHME : les curseurs deviennent des potards au même dessin que ceux du synthé (glisser vers le haut ou le bas, molette, double appui pour remettre l'égaliseur à 0).",
+        "Couleurs flashy : chaque élément a son fond et sa couleur (transport vert, séquenceur jaune, VCO cyan, VCF rose, LFO violet, effets orange, mixer bleu, boîte à rythme jaune), chaque voie du mixer et chaque piste de la boîte à rythme aussi.",
+        "En haut, sur la plaque : un badge « 1000 PRESETS » qui mène droit aux presets.",
+        "Nouveau bouton BOUCLE AUTO dans le TRANSPORT (allumé par défaut, un appui l'éteint) : dès qu'un mouvement est enregistré, REC passe tout seul en OVERDUB quand la séquence a fait un tour complet.",
+        "Avec BOUCLE AUTO, si la fin d'un mouvement enregistré n'est pas au niveau du début, la fin de la courbe est corrigée en douceur pour faire une boucle parfaite sur le nombre de mesures : ça tourne sans coupure.",
+        "BOUCLE AUTO éteint : comme avant, les mouvements sont gardés tels quels (pas de raccord).",
+      ],
+    ],
+    [
       "2.44",
       "18 décembre 2026",
       [
@@ -2050,6 +2129,13 @@
     let loop = 0;        // double appui : la variation tourne en boucle jusqu'au prochain double appui
     let barN = 0;        // mesures jouées depuis PLAY
     let nowOn = 0;       // variation en train de jouer
+    let chainOn = false; // v2.45 LOOP VARIATION (éteint par défaut)
+    const chainBtn = $('varLoopBtn');
+    if (chainBtn) chainBtn.addEventListener('click', () => {
+      chainOn = !chainOn;
+      chainBtn.classList.toggle('lit', chainOn);
+      chainBtn.setAttribute('aria-pressed', String(chainOn));
+    });
     const copy = (pat) => pat.map((st) => Object.assign({}, st));
     const oct = (v) => Math.max(-1, Math.min(2, v));
     const MAKE = {
@@ -2092,7 +2178,9 @@
     /* Appelé par l'horloge au premier temps de chaque mesure : la variation ne part jamais entre deux temps */
     studioHooks.barPattern = (barStart) => {
       if (barStart) barN++;
-      const n = loop || (fill && barN % 4 === 0 ? fill : 0);
+      /* v2.45 LOOP VARIATION : à chaque 4e mesure, la variation suivante (1 → 8, puis on recommence) */
+      const chain = chainOn && barN % 4 === 0 && barN > 0 ? ((barN / 4 - 1) % 8) + 1 : 0;
+      const n = loop || (fill && barN % 4 === 0 ? fill : 0) || chain;
       const delay = Math.max(0, (engine.nextNoteTime - engine.ctx.currentTime) * 1000);
       setTimeout(() => { nowOn = n; light(); }, delay);
       return n ? MAKE[n](pattern) : null;
@@ -2115,7 +2203,7 @@
       }
       light();
     }));
-    window.__varState = () => ({ fill, loop, barN, nowOn });
+    window.__varState = () => ({ fill, loop, barN, nowOn, chainOn });
   })();
 
   /* -----------------------------------------------------------------------
