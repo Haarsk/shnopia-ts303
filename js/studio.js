@@ -1326,6 +1326,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.49", "18 décembre 2026", [
+    "VARIATIONS : quand une variation joue (en rouge), un appui sur une autre arrête la première (même en boucle) et enchaîne la nouvelle au 1er temps de la mesure suivante. Double appui sur la nouvelle = elle tourne en boucle.",
+  ], ],
   [ "2.48", "18 décembre 2026", [
     "VARIATIONS : allumage franc. La variation qui joue est rouge vif, plus grosse, et frappe à chaque temps ; toute la barre VARIATIONS s'embrase en rouge et lance un éclair blanc au départ de chaque variation.",
   ], ],
@@ -2156,6 +2159,7 @@
     let loop = 0;        // double appui : la variation tourne en boucle jusqu'au prochain double appui
     let barN = 0;        // mesures jouées depuis PLAY
     let nowOn = 0;       // variation en train de jouer
+    let jump = 0;        // v2.49 : variation demandée pendant qu'une autre joue, elle part au 1 de la mesure suivante
     let chainOn = true;  // v2.46 LOOP VARIATION allumé par défaut (demande de l'utilisateur)
     const chainBtn = $('varLoopBtn');
     if (chainBtn) { chainBtn.classList.add('lit'); chainBtn.setAttribute('aria-pressed', 'true'); }
@@ -2197,7 +2201,7 @@
       8: (b) => b.map((st, i) => Object.assign({}, st, { accent: st.gate && i % 4 === 2, slide: st.gate && i % 4 === 3 && b[(i + 1) % 16].gate }))
     };
     /* v2.47 : avec LOOP VARIATION, la prochaine variation est signalée (contour en pointillés) */
-    const nextChain = () => (chainOn && !loop && !fill ? (Math.floor(barN / 4) % 8) + 1 : 0);
+    const nextChain = () => jump || (chainOn && !loop && !fill ? (Math.floor(barN / 4) % 8) + 1 : 0);
     const light = () => btns.forEach((b) => {
       const n = +b.dataset.variation;
       b.classList.toggle('next', n === nextChain() && n !== nowOn && engine.isPlaying);
@@ -2220,31 +2224,42 @@
       if (barStart) barN++;
       /* v2.45 LOOP VARIATION : à chaque 4e mesure, la variation suivante (1 → 8, puis on recommence) */
       const chain = chainOn && barN % 4 === 0 && barN > 0 ? ((barN / 4 - 1) % 8) + 1 : 0;
-      const n = loop || (fill && barN % 4 === 0 ? fill : 0) || chain;
+      const j = barStart && barN > 0 ? jump : 0;
+      if (barStart) jump = 0;
+      const n = j || loop || (fill && barN % 4 === 0 ? fill : 0) || chain;
       const delay = Math.max(0, (engine.nextNoteTime - engine.ctx.currentTime) * 1000);
       setTimeout(() => { nowOn = n; light(); lightBox(); }, delay);
       return n ? MAKE[n](pattern) : null;
     };
     studioHooks.restartBars = () => { barN = 0; };
     const prevStart = studioHooks.start;
-    studioHooks.start = function () { barN = 0; engine.barPat = null; nowOn = 0; light(); lightBox(); if (prevStart) return prevStart.apply(this, arguments); };
+    studioHooks.start = function () { barN = 0; engine.barPat = null; nowOn = 0; jump = 0; light(); lightBox(); if (prevStart) return prevStart.apply(this, arguments); };
     let lastBtn = 0;
+    let swapped = false;
     let lastT = 0;
     btns.forEach((b) => b.addEventListener('click', () => {
       const n = +b.dataset.variation;
       const t = performance.now();
-      if (lastBtn === n && t - lastT < 400) {
+      if (lastBtn === n && t - lastT < 400 && swapped) {
+        /* v2.49 : double appui sur la variation qui prend la relève = elle tourne en boucle à partir de la mesure suivante */
+        jump = n; loop = n; fill = 0; lastBtn = 0; swapped = false;
+      } else if (nowOn && n !== nowOn && engine.isPlaying) {
+        /* v2.49 : une autre variation joue (en rouge) : sa boucle s'arrête et la nouvelle enchaîne au 1 de la mesure suivante */
+        jump = n; fill = 0;
+        if (loop) loop = 0;
+        lastBtn = n; lastT = t; swapped = true;
+      } else if (lastBtn === n && t - lastT < 400) {
         /* double appui : annule le simple appui qui vient d'avoir lieu, puis bascule la boucle */
         fill = fill === n ? 0 : fill;
         loop = loop === n ? 0 : n;
         lastBtn = 0;
       } else {
         fill = fill === n ? 0 : n;
-        lastBtn = n; lastT = t;
+        lastBtn = n; lastT = t; swapped = false;
       }
       light();
     }));
-    window.__varState = () => ({ fill, loop, barN, nowOn, chainOn });
+    window.__varState = () => ({ fill, loop, barN, nowOn, chainOn, jump });
     /* v2.47 : LED de tempo dans la barre VARIATIONS, en même temps que le cadre MESURE */
     const led = $('varLed');
     const prevVisual = studioHooks.visual;
