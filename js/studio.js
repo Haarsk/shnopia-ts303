@@ -1264,6 +1264,13 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.44",
+      "18 décembre 2026",
+      [
+        "Boîte à rythme : CRASH, RIDE et PERCU sont muets par défaut. Un appui sur MUET les allume.",
+      ],
+    ],
+    [
       "2.43",
       "18 décembre 2026",
       [

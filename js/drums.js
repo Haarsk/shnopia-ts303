@@ -95,9 +95,9 @@
       { tune: 0.4, decay: 0.35, tone: 0.6, level: 0.75, mute: false },
       { tune: 0.5, decay: 0.25, tone: 0.4, level: 0.6, mute: false },
       { tune: 0.5, decay: 0.4, tone: 0.4, level: 0.6, mute: false },
-      { tune: 0.5, decay: 0.55, tone: 0.5, level: 0.5, mute: false },
-      { tune: 0.5, decay: 0.45, tone: 0.5, level: 0.45, mute: false },
-      { tune: 0.5, decay: 0.35, tone: 0.3, level: 0.6, mute: false }
+      { tune: 0.5, decay: 0.55, tone: 0.5, level: 0.5, mute: true },
+      { tune: 0.5, decay: 0.45, tone: 0.5, level: 0.45, mute: true },
+      { tune: 0.5, decay: 0.35, tone: 0.3, level: 0.6, mute: true }
     ],
     rev: 0.33, size: 0.4, trash: 0.1, fuzz: false, comp: 0.38, compOn: false
   });
@@ -129,7 +129,7 @@
       d.tr.forEach((t, i) => {
         const s = src.tr[i] || {};
         ['tune', 'decay', 'tone', 'level'].forEach((k) => { t[k] = num(s[k], t[k]); });
-        t.mute = !!s.mute;
+        t.mute = s.mute === undefined ? t.mute : !!s.mute; /* v2.44 : crash, ride, percu muets par défaut */
       });
     }
     d.rev = num(src.rev, d.rev);
