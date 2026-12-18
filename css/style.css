@@ -1240,3 +1240,6 @@ button.demo-badge { cursor: pointer; }
 .mx-m .mx-eq { flex-direction: column !important; align-items: stretch; }
 .mx-m .mx-eq .dr-sl.rk { align-self: center; }
 .xcomp .dr-sl.rk { flex: none; }
+/* v2.45 : LOOP VARIATION */
+.var-loop { font-size: 10px; letter-spacing: .06em; }
+.var-loop.lit { color: #0c0f0e; background: var(--yk-ac); border-color: #7f9912; box-shadow: 0 0 10px rgba(216,255,46,.6); }

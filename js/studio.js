@@ -1333,6 +1333,7 @@
         "Effets : nouvelle REVERB (ROOM, PLATE, HALL, SPACE, SPRING) et nouveau MULTI FX (CHORUS, FLANGER, JET FLANGER, PHASER, ENSEMBLE, VIBRATO), chacun avec son bouton REV / MFX et son potard. Les deux sont éteints et à 0 par défaut.",
         "Par défaut, le delay (DLY MIX) et la distorsion (DRV MIX) sont à 10 % : à l'ouverture et au chargement des presets d'usine. On peut toujours les remonter à la main ; tes PAT enregistrés gardent leurs réglages.",
         "La bande des mesures reste collée en haut de l'écran quand on fait défiler la page : on voit toujours où on en est.",
+        "Nouveau bouton LOOP VARIATION à côté des VARIATIONS (éteint par défaut) : il enchaîne les 8 variations, chacune en break sur la 4e mesure (3 mesures de mélodie, puis la variation suivante). Un double appui sur une variation (boucle) reste prioritaire.",
         "MIXER et BOÎTE À RYTHME : les curseurs deviennent des potards au même dessin que ceux du synthé (glisser vers le haut ou le bas, molette, double appui pour remettre l'égaliseur à 0).",
         "Couleurs flashy : chaque élément a son fond et sa couleur (transport vert, séquenceur jaune, VCO cyan, VCF rose, LFO violet, effets orange, mixer bleu, boîte à rythme jaune), chaque voie du mixer et chaque piste de la boîte à rythme aussi.",
         "En haut, sur la plaque : un badge « 1000 PRESETS » qui mène droit aux presets.",
@@ -2128,6 +2129,13 @@
     let loop = 0;        // double appui : la variation tourne en boucle jusqu'au prochain double appui
     let barN = 0;        // mesures jouées depuis PLAY
     let nowOn = 0;       // variation en train de jouer
+    let chainOn = false; // v2.45 LOOP VARIATION (éteint par défaut)
+    const chainBtn = $('varLoopBtn');
+    if (chainBtn) chainBtn.addEventListener('click', () => {
+      chainOn = !chainOn;
+      chainBtn.classList.toggle('lit', chainOn);
+      chainBtn.setAttribute('aria-pressed', String(chainOn));
+    });
     const copy = (pat) => pat.map((st) => Object.assign({}, st));
     const oct = (v) => Math.max(-1, Math.min(2, v));
     const MAKE = {
@@ -2170,7 +2178,9 @@
     /* Appelé par l'horloge au premier temps de chaque mesure : la variation ne part jamais entre deux temps */
     studioHooks.barPattern = (barStart) => {
       if (barStart) barN++;
-      const n = loop || (fill && barN % 4 === 0 ? fill : 0);
+      /* v2.45 LOOP VARIATION : à chaque 4e mesure, la variation suivante (1 → 8, puis on recommence) */
+      const chain = chainOn && barN % 4 === 0 && barN > 0 ? ((barN / 4 - 1) % 8) + 1 : 0;
+      const n = loop || (fill && barN % 4 === 0 ? fill : 0) || chain;
       const delay = Math.max(0, (engine.nextNoteTime - engine.ctx.currentTime) * 1000);
       setTimeout(() => { nowOn = n; light(); }, delay);
       return n ? MAKE[n](pattern) : null;
@@ -2193,7 +2203,7 @@
       }
       light();
     }));
-    window.__varState = () => ({ fill, loop, barN, nowOn });
+    window.__varState = () => ({ fill, loop, barN, nowOn, chainOn });
   })();
 
   /* -----------------------------------------------------------------------
