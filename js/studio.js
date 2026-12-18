@@ -1132,6 +1132,23 @@
   // Si la carte n'était pas prête au démarrage, on réessaie au lancement de la lecture
   $('playBtn').addEventListener('click', () => { applyOutput(); });
 
+  /* v2.43 : compte en tête des préférences. Connecté = le portail le dit (account: true) ou version complète. */
+  const acct = (() => {
+    const a = window.TS303_ACCESS || {};
+    const login = a.loginUrl || 'https://ucinegrip.com/entrer/';
+    let out = '/entrer/';
+    try { out = new URL('/entrer/', new URL(login, location.href)).href; } catch (err) { /* adresse par défaut */ }
+    return { on: a.account === true || a.mode === 'full', login, out };
+  })();
+  function logout() {
+    /* même sortie que le portail : jeton effacé, session Supabase oubliée, retour à la page d'entrée */
+    try {
+      document.cookie = 'ugt_jeton=; path=/; max-age=0; secure; samesite=lax';
+      for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (/^sb-/.test(k)) localStorage.removeItem(k); }
+    } catch (err) { /* rien à effacer */ }
+    location.href = acct.out;
+  }
+
   async function renderPrefs(message) {
     const md = navigator.mediaDevices;
     let devices = [];
@@ -1144,6 +1161,9 @@
       `<option value="${esc(n)}"${n === cfg.input ? ' selected' : ''}>${esc(n)}</option>`).join('');
     prefsDialog.innerHTML = `
       <div class="midi-head"><h2 id="prefsTitle">PRÉFÉRENCES</h2><button class="hw-btn hw-btn-dark" data-close>FERMER</button></div>
+      <h3>COMPTE</h3>
+      ${acct.on ? '<button class="hw-btn hw-btn-dark pref-acct" data-logout>SE DÉCONNECTER</button>'
+        : '<button class="hw-btn hw-btn-accent pref-acct" data-login>SE CONNECTER</button>'}
       <h3>SORTIE AUDIO</h3>
       <select id="prefOut" class="hw-select"${canPickOutput() ? '' : ' disabled'}>${outOptions}</select>
       ${canPickOutput() ? '' : '<p class="midi-note">Ce navigateur ne permet pas de choisir la sortie : le son sort sur la sortie du système. Sur ordinateur, Chrome ou Edge le permettent.</p>'}
@@ -1167,6 +1187,8 @@
     const t = e.target;
     if (t === prefsDialog || t.dataset.close !== undefined) prefsDialog.close();
     else if (t.dataset.midi !== undefined) { prefsDialog.close(); midiBtn.click(); }
+    else if (t.dataset.login !== undefined) location.href = acct.login;
+    else if (t.dataset.logout !== undefined) logout();
     else if (t.dataset.list !== undefined) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -1241,6 +1263,16 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+    [
+      "2.43",
+      "18 décembre 2026",
+      [
+        "Préférences : « Se connecter » en premier, qui devient « Se déconnecter » quand tu es connecté.",
+        "Boîte à rythme : 3 nouvelles pistes, CRASH, RIDE et PERCU (conga ; COULEUR ajoute une cloche), avec des rythmes dans les 10 banques. Le crash tombe aussi tout seul sur le 1 après un break. Les anciens liens et fichiers sonnent comme avant.",
+        "La case jouée du séquenceur clignote en même temps et pareil que le cadre MESURE : vert sur chaque temps, rouge sur le 1.",
+        "Téléphone (Samsung S25 et petits écrans) : plus rien ne déborde du cadre. Les 8 boutons VARIATIONS se partagent la largeur, TEMPS 4 ne touche plus la diode, COMPRESSION tient dans la tranche MASTER, la banque de rythmes affiche son numéro.",
+      ],
+    ],
     [
       "2.42",
       "18 décembre 2026",
