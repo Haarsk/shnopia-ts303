@@ -3,6 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+/* V0.99.35 : format TÉLÉPHONE / TABLETTE / PC, détecté tout seul ; le bouton FORMAT permet de choisir quand même */
+(function(){var K='vtp-format';function det(){var w=innerWidth,sm=Math.min(screen.width||w,screen.height||w),t=(navigator.maxTouchPoints||0)>0&&matchMedia('(pointer: coarse)').matches,ua=navigator.userAgent||'';
+if(/iPhone|iPod|Android.*Mobile|Windows Phone/i.test(ua)||(t&&sm<600)||w<700)return'tel';if(/iPad|Android|Tablet/i.test(ua)||t||w<1024)return'tab';return'pc'}
+var c='auto';try{c=localStorage.getItem(K)||'auto'}catch(e){}if(['auto','tel','tab','pc'].indexOf(c)<0)c='auto';
+function apply(){var k=c==='auto'?det():c;document.documentElement.dataset.dev=k;document.documentElement.dataset.devAuto=c==='auto'?'1':'0';var n=document.getElementById('devN');if(n)n.textContent=(c==='auto'?'AUTO : ':'')+({tel:'TÉLÉPHONE',tab:'TABLETTE',pc:'PC'})[k]}
+window.vtpFormat={next:function(){var o=['auto','tel','tab','pc'];c=o[(o.indexOf(c)+1)%o.length];try{localStorage.setItem(K,c)}catch(e){}apply();dispatchEvent(new Event('resize'))},apply:apply,choice:function(){return c}};
+apply();addEventListener('resize',function(){if(c==='auto')apply()});document.addEventListener('DOMContentLoaded',apply)})();
+</script>
 <title>Shnopia Voice Tune Pro</title>
 <meta name="claude:search" content="Shnopia Voice Tune Pro, rack de traitement de voix dans le navigateur : correction de hauteur type auto-tune, EQ, compresseur, de-esser, réverb, delay, doubleur et mastering. On charge un fichier audio ou une voix démo et on règle tout en direct. Façade en métal brossé gravée, accents jaune acide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -128,6 +137,48 @@ body.basic .adv{display:none}
 @media (max-width:1180px){.main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ctr{grid-column:1/-1;order:-1}.pg{grid-template-columns:150px minmax(0,1fr)}.pgr{grid-column:1/-1}.pctl{grid-column:1/-1}}
 @media (max-width:700px){.main{grid-template-columns:minmax(0,1fr)}.brand b{font-size:24px}.tb button{padding:4px 10px;font-size:16px}.tr{margin-left:0}.pg{grid-template-columns:minmax(0,1fr)}#wheel{max-width:180px;justify-self:center}.pdet{justify-items:center}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* V0.99.35 : formats forcés ou détectés. PC = la mise en page qui s'adapte à la fenêtre, comme avant. */
+:root[data-dev=tab] .main,:root[data-dev=tel] .main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+:root[data-dev=tab] .ctr,:root[data-dev=tel] .ctr{grid-column:1/-1;order:-1}
+:root[data-dev=tab] .pg{grid-template-columns:150px minmax(0,1fr)}
+:root[data-dev=tab] .pgr,:root[data-dev=tab] .pctl{grid-column:1/-1}
+:root[data-dev=tab] .tb button,:root[data-dev=tel] .tb button{min-height:50px}
+:root[data-dev=tab] .bt,:root[data-dev=tel] .bt{min-height:44px;padding:6px 14px;font-size:17px}
+:root[data-dev=tab] select,:root[data-dev=tel] select{min-height:40px;font-size:17px}
+:root[data-dev=tab] .sw,:root[data-dev=tel] .sw{width:64px;height:32px;border-radius:16px;line-height:30px}
+:root[data-dev=tab] .sw::before,:root[data-dev=tel] .sw::before{width:24px;height:24px}
+:root[data-dev=tab] .sw[aria-checked=true]::before,:root[data-dev=tel] .sw[aria-checked=true]::before{left:calc(100% - 27px)}
+:root[data-dev=tab] .kn svg{width:66px;height:66px}
+:root[data-dev=tab] .kr{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
+:root[data-dev=tab] .tab{width:84px;height:72px}
+/* Téléphone : une colonne, gros doigts, onglets toujours visibles */
+:root[data-dev=tel] .main{grid-template-columns:minmax(0,1fr)}
+:root[data-dev=tel] .app{padding:6px}
+:root[data-dev=tel] .top{gap:8px}
+:root[data-dev=tel] .brand b{font-size:24px}
+:root[data-dev=tel] .meters{flex:1 1 100%;max-width:none}
+:root[data-dev=tel] .lat{flex:1 1 100%}
+:root[data-dev=tel] .tb{margin-left:0;width:100%}
+:root[data-dev=tel] .tb button{flex:1 1 0;padding:4px 6px;font-size:16px}
+:root[data-dev=tel] .sub{padding:8px 2px}
+:root[data-dev=tel] .tr{margin-left:0;width:100%}
+:root[data-dev=tel] .tr .bt{flex:1 1 auto}
+:root[data-dev=tel] .tr .nm{flex:1 1 100%;max-width:none}
+:root[data-dev=tel] .tabs{position:sticky;top:0;z-index:15;background:linear-gradient(var(--bg),rgba(2,8,20,.92));padding-top:6px}
+:root[data-dev=tel] .tab{width:78px;height:70px}
+:root[data-dev=tel] .pg{grid-template-columns:minmax(0,1fr)}
+:root[data-dev=tel] #wheel{max-width:200px;justify-self:center}
+:root[data-dev=tel] .pdet{justify-items:center}
+:root[data-dev=tel] .kr{grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
+:root[data-dev=tel] .kn svg{width:70px;height:70px}
+:root[data-dev=tel] .kl,:root[data-dev=tel] .kv{font-size:16px}
+:root[data-dev=tel] .ph h2{font-size:22px}
+:root[data-dev=tel] .eqc{height:200px}
+:root[data-dev=tel] .bs button{width:40px;height:40px}
+:root[data-dev=tel] .row .kr{flex:1 1 100%}
+:root[data-dev=tel] .plate svg{display:none}
+:root[data-dev=tel] .plate{padding:10px 20px}
+:root[data-dev=tel] .plate p{font-size:clamp(26px,9vw,40px)}
 /* Édition Yenkov : façade alu brossé, gravure, écrans sombres, jaune acide et rouge couchant */
 :root{--bg:#b9beb8;--p1:#1a1f1d;--p2:#101413;--ln:#39423c;--glow:rgba(216,255,46,.28);--ac:#d8ff2e;--mg:#ff6a45;--gd:#d8ff2e;--gn:#5fe3a1;--yl:#ffd84a;--tx:#f3f5ee;--mu:#a9b3aa;--dk:#151a18}
 :root[data-skin=studio]{--ac:#5fd8ee;--gd:#5fd8ee;--glow:rgba(95,216,238,.28);--ln:#334449}
@@ -180,7 +231,7 @@ select,.bpm input,.bs button{background:#0d1110;border-color:#465049;color:var(-
 <header class="top">
   <div class="brand">
     <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#151a18"/><g fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round"><path d="M9 17v6M14.500 12v16M20 8v24M25.500 13v14M31 17v6"/></g></svg>
-    <div><b>Shnopia Voice Tune Pro</b><small>V0.99.34 &nbsp;|&nbsp; VOCAL PROCESSING</small></div>
+    <div><b>Shnopia Voice Tune Pro</b><small>V0.99.35 &nbsp;|&nbsp; VOCAL PROCESSING</small></div>
   </div>
   <div class="meters">
     <div class="mr"><span>IN</span><div class="mt"><i id="mIn"></i></div><em id="vIn">-∞ dB</em></div>
@@ -188,6 +239,7 @@ select,.bpm input,.bs button{background:#0d1110;border-color:#465049;color:var(-
   </div>
   <div class="lat" id="lat">DSP LATENCY: —</div>
   <div class="tb">
+    <button id="bDev" title="Format de l'écran : AUTO (selon l'appareil), puis TÉLÉPHONE, TABLETTE, PC" onclick="vtpFormat.next()">FORMAT<small id="devN">AUTO</small></button>
     <button id="bTheme">THEME<small id="thN">ACID</small></button>
     <button id="bBackup">BACKUP</button>
     <button id="bDash" class="on">DASHBOARD</button>
