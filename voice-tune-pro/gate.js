@@ -47,7 +47,7 @@
   } catch (err) { /* sans importance */ }
 
   /* Pas d'import (fichier, glisser-déposer, backup), pas de sauvegarde ni d'export */
-  const LOCKED = '#bLoad, #file, #bBackup, #pSave, #bkC, #bkI';
+  const LOCKED = '#bLoad, #file, #bBackup, #pSave, #bkC, #bkI, #bRec';
   let toast = null;
   let toastTimer = 0;
   function say(text) {
@@ -95,8 +95,9 @@
     over = true;
     clearInterval(tick);
     /* Coupe le son : tous les contextes audio ouverts par l'appli */
-    (window.__vtpCtx || []).forEach((c) => { try { c.close(); } catch (err) { /* sans importance */ } });
+    (window.__vtpCtx || []).forEach((c) => { try { if (c.state !== 'closed') c.close(); } catch (err) { /* sans importance */ } });
     document.querySelectorAll('audio, video').forEach((m) => { try { m.pause(); } catch (err) { /* sans importance */ } });
+    if (window.VTP_MIC_OFF) { try { window.VTP_MIC_OFF(); } catch (err) { /* micro déjà coupé */ } }
     document.querySelectorAll('.demo-end').forEach((n) => n.remove());
     panel(true);
     const app = document.querySelector('.app');

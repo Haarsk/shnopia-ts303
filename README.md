@@ -12,6 +12,8 @@ Rack de traitement de voix dans le navigateur (correction de hauteur, EQ, compre
 
 Tout tient dans `voice-tune-pro/index.html`.
 
+Depuis la V0.99.34, c'est aussi un outil vocal temps réel : « 🎤 Micro live » corrige la voix du micro en direct (latence « Faible » ou « Qualité », retour casque, « ● REC » pour enregistrer la voix traitée ; l'enregistrement est réservé aux comptes).
+
 ## Ce qu'il y a dedans
 
 - **Séquenceur 16 pas** : note, octave, gate, accent et slide par pas, tempo de 60 à 200 BPM, swing
