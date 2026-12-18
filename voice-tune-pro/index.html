@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>
+/* V0.99.37 : outil vocal pour chanteurs, temps réel au micro en premier ; REC jusqu'à 20 secondes avec compte à rebours */
 /* V0.99.36 : 1000 presets rangés par style (USINE + 19 styles), fenêtre Presets avec styles, recherche, précédent / suivant / au hasard */
 /* V0.99.35 : format TÉLÉPHONE / TABLETTE / PC, détecté tout seul ; le bouton FORMAT permet de choisir quand même */
 (function(){var K='vtp-format';function det(){var w=innerWidth,sm=Math.min(screen.width||w,screen.height||w),t=(navigator.maxTouchPoints||0)>0&&matchMedia('(pointer: coarse)').matches,ua=navigator.userAgent||'';
@@ -14,7 +15,7 @@ window.vtpFormat={next:function(){var o=['auto','tel','tab','pc'];c=o[(o.indexOf
 apply();addEventListener('resize',function(){if(c==='auto')apply()});document.addEventListener('DOMContentLoaded',apply)})();
 </script>
 <title>Shnopia Voice Tune Pro</title>
-<meta name="claude:search" content="Shnopia Voice Tune Pro, rack de traitement de voix dans le navigateur : correction de hauteur type auto-tune, EQ, compresseur, de-esser, réverb, delay, doubleur et mastering. On charge un fichier audio ou une voix démo et on règle tout en direct. Façade en métal brossé gravée, accents jaune acide.">
+<meta name="claude:search" content="Shnopia Voice Tune Pro, outil vocal en temps réel pour chanteurs : on chante dans le micro et la voix est corrigée en direct (auto-tune, EQ, compresseur, réverbe…), avec enregistrement jusqu'à 20 secondes. Aussi : correction de hauteur type auto-tune, EQ, compresseur, de-esser, réverb, delay, doubleur et mastering. On charge un fichier audio ou une voix démo et on règle tout en direct. Façade en métal brossé gravée, accents jaune acide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -62,6 +63,15 @@ button,select,input{font:inherit;color:inherit}
 @keyframes lvb{50%{opacity:.25}}
 .bt.rec{border-color:#ff3b4e;color:#ff3b4e}
 .bt.rec.act{background:#ff3b4e;color:#fff}
+/* V0.99.37 : le micro en premier, gros bouton, barre des 20 secondes */
+.hero-live{display:flex;align-items:center;gap:14px;margin:10px 0 4px;padding:12px 14px;border:2px solid #ff3b4e;border-radius:12px;background:linear-gradient(90deg,#3a0d13,#141917 70%);box-shadow:0 0 16px rgba(255,59,78,.35)}
+.bt.mic.big{flex:none;font-size:20px;padding:12px 20px;min-height:54px;border-color:#ff3b4e;animation:micCall 1.6s ease-in-out infinite}
+.bt.mic.big.act{animation:none}
+@keyframes micCall{50%{box-shadow:0 0 18px rgba(255,59,78,.75)}}
+.hl-t{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:14px;color:#d9dfdb}.hl-t>b{color:#fff;font-size:17px}.hl-t span b{color:#ff3b4e}
+.rec-bar{flex:none;width:90px;height:8px;border-radius:4px;background:#2a1216;overflow:hidden}.rec-bar i{display:block;height:100%;width:0;background:#ff3b4e}
+.hint.tr-or{margin:0;color:#2b322e;font-weight:700}
+@media (max-width:700px){.hero-live{flex-direction:column;align-items:stretch;text-align:center;gap:8px}.bt.mic.big{width:100%}}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .sw{flex:none;width:58px;height:26px;border-radius:13px;border:1px solid #2a5a7a;background:#0b1626;color:#7f97ab;font:700 14px/24px 'Barlow Condensed','Arial Narrow',sans-serif;position:relative;cursor:pointer;padding:0 9px;text-align:right}
 .sw::before{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#56697a;transition:left .15s}
@@ -226,6 +236,11 @@ select,.bpm input,.bs button{background:#0d1110;border-color:#465049;color:var(-
 .plate svg{flex:1 1 0;max-width:430px;height:auto;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .eng{text-align:center;padding:4px 12px 24px;color:#2b322e;font:600 17px/1.3 'Barlow Condensed','Arial Narrow',sans-serif;text-shadow:0 1px 0 rgba(255,255,255,.75)}
 @media (max-width:700px){.plate{flex-direction:column;align-items:stretch;padding:16px 30px}.plate p{font-size:clamp(28px,10vw,52px);text-align:center}.plate svg{flex:none;width:100%;max-width:none}}
+
+/* V0.99.37 : un design coloré par module, comme la TS303 : chaque module a sa couleur (fond, cadre, titre, potards) */
+#pPitch{--t:#d8ff2e}#pGate{--t:#5fe3a1}#pDe{--t:#ff6ad5}#pComp{--t:#ffd84a}#pEq{--t:#4fc3ff}#pEditor{--t:#b07cff}#pSpec{--t:#2ee6d6}#pMb{--t:#ff8a3d}#pRev{--t:#7c8cff}#pDly{--t:#ff4a8a}#pDbl{--t:#ffb020}#pMaster{--t:#ff3b4e}#pFour{--t:#9dff6a}
+.pn[id]{--c:var(--t)!important;--ac:var(--t);--gd:var(--t);background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--t) 34%,#141917),color-mix(in srgb,var(--t) 10%,#0f1312) 70%)!important;border:2px solid color-mix(in srgb,var(--t) 70%,#000)!important;box-shadow:0 0 18px color-mix(in srgb,var(--t) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.12)!important}
+.pn[id] .ph h2{color:var(--t)!important;text-shadow:0 0 10px color-mix(in srgb,var(--t) 55%,transparent)!important}
 </style>
 </head>
 <body>
@@ -234,7 +249,7 @@ select,.bpm input,.bs button{background:#0d1110;border-color:#465049;color:var(-
 <header class="top">
   <div class="brand">
     <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#151a18"/><g fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round"><path d="M9 17v6M14.500 12v16M20 8v24M25.500 13v14M31 17v6"/></g></svg>
-    <div><b>Shnopia Voice Tune Pro</b><small>V0.99.36 &nbsp;|&nbsp; VOCAL PROCESSING</small></div>
+    <div><b>Shnopia Voice Tune Pro</b><small>V0.99.37 &nbsp;|&nbsp; OUTIL VOCAL TEMPS RÉEL</small></div>
   </div>
   <div class="meters">
     <div class="mr"><span>IN</span><div class="mt"><i id="mIn"></i></div><em id="vIn">-∞ dB</em></div>
@@ -255,17 +270,21 @@ select,.bpm input,.bs button{background:#0d1110;border-color:#465049;color:var(-
 <template id="plateYenkov"><svg viewBox="124 -16 496 132" role="img" aria-label="Gravure des serres de Pantin"><use href="#pnt" y="1.6" stroke="#fff"/><use href="#pnt" stroke="#2b322e"/></svg>
 <p><small>To</small>YENKOV<small class="fr">From Pantin</small></p>
 <svg viewBox="0 -16 620 132" role="img" aria-label="Gravure de Marseille : soleil vinyle, Notre-Dame de la Garde, voilier et calanques"><defs><g id="mrs"><path d="M46 96a40 40 0 0 1 80 0M56 96a30 30 0 0 1 60 0M66 96a20 20 0 0 1 40 0M80 96a6 6 0 0 1 12 0"/><path d="M146 96C190 92 212 72 238 62H334C360 72 384 92 424 96"/><path d="M244 62V20H264V62M248 20V6H260V20M254 6V-3M251 -3h6l-1-8h-4zM264 40H322V62M290 40V32H314V40M290 32a12 12 0 0 1 24 0M302 20v-6M250 32h8M250 42h8M272 62V52a4 4 0 0 1 8 0V62M286 62V52a4 4 0 0 1 8 0V62M300 62V52a4 4 0 0 1 8 0V62"/><path d="M434 98h36l-6 8h-24zM452 98V50M456 56l16 36h-16zM448 62l-12 30h12z"/><path d="M492 96L506 58 518 66 532 28 546 42 558 18 576 54 588 46 608 96M532 28l-4 34 8 14M558 18l2 36-8 18M588 46l-2 28"/><path d="M8 96H424M478 96H612M20 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 M484 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0"/></g><g id="pnt"><path d="M170 96V50L240 14L310 50L380 14L450 50L520 14L590 50V96M170 50H590M170 73H590M310 50V96M450 50V96"/><path d="M205 96V32M240 96V14M275 96V32M345 96V32M380 73V14M415 96V32M485 96V32M520 96V14M555 96V32M205 32L275 32M345 32L415 32M485 32L555 32"/><path d="M362 96V88a18 18 0 0 1 36 0V96M380 96V73M240 14v-9M380 14v-12M520 14v-9M374 2h12M234 5h12M514 5h12"/><path d="M148 96c-2-14-10-20-16-22M148 96c0-16 6-24 12-28M148 96c-1-10-6-14-10-15M602 96c-1-12 5-18 10-20M602 96c0-14-6-20-10-22"/><path d="M8 96H612M20 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0M420 108q10-7 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></g></defs><use href="#mrs" y="1.6" stroke="#fff"/><use href="#mrs" stroke="#2b322e"/></svg></template>
+<div class="hero-live" id="heroLive">
+  <button class="bt hi mic big" id="bMic" aria-pressed="false">🎤 Chanter en direct</button>
+  <div class="hl-t"><b>L'outil vocal des chanteurs, en temps réel.</b><span>Branche ton micro et chante : ta voix est corrigée et traitée en direct. <b>● REC</b> enregistre jusqu'à <b>20 secondes</b>. Casque conseillé.</span></div>
+</div>
 <div class="sub">
   <div class="tg"><span>Advanced mode</span><button class="sw" data-s="adv"></button></div>
   <div class="tg"><span>Original comparison (A/B)</span><button class="sw" data-s="ab"></button></div>
   <div class="tr">
+    <span class="hint tr-or">Sans micro, essaie :</span>
     <button class="bt" id="bLoad">Charger un fichier</button><input type="file" id="file" accept="audio/*" hidden>
     <button class="bt hi" id="bDemo">Voix démo</button>
     <button class="bt hi" id="bDemo2">Démo Fip</button>
-    <button class="bt hi mic" id="bMic" aria-pressed="false">🎤 Micro live</button>
     <button class="bt" id="bPlay" disabled>▶ Lecture</button>
     <div class="tg"><span>Boucle</span><button class="sw" data-s="loop"></button></div>
-    <span class="nm" id="tName">Lance la voix démo ou glisse un fichier audio ici</span>
+    <span class="nm" id="tName">Appuie sur 🎤 Chanter en direct, ou essaie la voix démo</span>
     <span class="pos" id="tPos">0:00</span>
   </div>
   <!-- v2 : outil vocal temps réel (micro) -->
@@ -273,7 +292,7 @@ select,.bpm input,.bs button{background:#0d1110;border-color:#465049;color:var(-
     <span class="lv-dot" aria-hidden="true"></span><b class="lv-t">LIVE</b>
     <div class="tg"><span>Retour casque</span><button class="sw" data-s="mon"></button></div>
     <label class="sl">Latence :<select data-p="liveLat"></select></label>
-    <button class="bt rec" id="bRec">● REC</button>
+    <button class="bt rec" id="bRec">● REC 20 s</button><span class="rec-bar" aria-hidden="true"><i id="recBar"></i></span>
     <span class="nm" id="liveMsg">Mets un casque pour éviter le larsen</span>
   </div>
 </div>
@@ -663,14 +682,17 @@ $('#bLoad').onclick=()=>$('#file').click();
 async function rebuild(T){if(ctx&&pitchT===T)return ensure();stop();if(ctx){const old=ctx;ctx=null;try{await old.close()}catch(e){}}pitchT=T;clipKey='';await ensure()}
 async function srcFile(){if(live)micStop();await rebuild(.1)}
 const liveT=()=>P.liveLat==='Qualité'?.1:.04;
-function liveUI(){const b=$('#bMic');b.classList.toggle('act',live);b.setAttribute('aria-pressed',live);b.textContent=live?'■ Couper le micro':'🎤 Micro live';$('#liveRow').hidden=!live;$('#bRec').classList.toggle('act',!!recM);$('#bRec').textContent=recM?'■ Stop REC':'● REC';if(live){$('#tName').textContent='Micro en direct : chante, la voix est corrigée en temps réel';$('#bPlay').disabled=true}else{$('#bPlay').disabled=!buf;$('#tName').textContent=buf?A.nm:'Lance la voix démo ou glisse un fichier audio ici';$('#tPos').textContent='0:00'}}
+function liveUI(){const b=$('#bMic');b.classList.toggle('act',live);b.setAttribute('aria-pressed',live);b.textContent=live?'■ Couper le micro':'🎤 Chanter en direct';$('#liveRow').hidden=!live;$('#bRec').classList.toggle('act',!!recM);$('#bRec').textContent=recM?'■ Stop REC '+recLeft():'● REC 20 s';if(live){$('#tName').textContent='Micro en direct : chante, la voix est corrigée en temps réel';$('#bPlay').disabled=true}else{$('#bPlay').disabled=!buf;$('#tName').textContent=buf?A.nm:'Appuie sur 🎤 Chanter en direct, ou essaie la voix démo';$('#tPos').textContent='0:00'}}
 async function micAttach(){await rebuild(liveT());if(!micStream)return;micNode=ctx.createMediaStreamSource(micStream);micNode.connect(A.src);upd()}
 async function micStart(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast('Micro indisponible ici : il faut une page en https et un navigateur récent');
  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}catch(e){return toast(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'Micro refusé : autorise-le dans le navigateur':'Aucun micro trouvé')}
  stop();micStream=st;live=true;pcLive.fill(0);rmsHist.length=0;aeq.n=0;aeq.acc.fill(0);DOC.n=0;
  st.getTracks().forEach(t=>t.onended=()=>{if(micStream===st)micStop()});
  await micAttach();liveUI();toast('Micro en direct. Mets un casque pour éviter le larsen.',3200)}
-function recStop(){if(recM&&recM.state!=='inactive')recM.stop()}
+/* V0.99.37 : un enregistrement dure au plus 20 secondes, avec compte à rebours et barre */
+const REC_MAX=20;let recT0=0,recTick=null;
+const recLeft=()=>{const s=Math.max(0,REC_MAX-Math.floor((performance.now()-recT0)/1000));return '0:'+String(s).padStart(2,'0')};
+function recStop(){clearInterval(recTick);recTick=null;const bar=$('#recBar');if(bar)bar.style.width='0';if(recM&&recM.state!=='inactive')recM.stop()}
 function micStop(){recStop();if(micNode){try{micNode.disconnect()}catch(e){}micNode=null}if(micStream){micStream.getTracks().forEach(t=>{t.onended=null;t.stop()});micStream=null}live=false;if(ctx)upd();liveUI()}
 $('#bMic').onclick=()=>live?micStop():micStart();
 $('select[data-p="liveLat"]').addEventListener('change',()=>{if(live){if(micNode){try{micNode.disconnect()}catch(e){}micNode=null}recStop();micAttach().then(liveUI)}});
@@ -679,7 +701,7 @@ $('#bRec').onclick=()=>{if(recM)return recStop();if(!live||!window.MediaRecorder
  const dst=ctx.createMediaStreamDestination(),chunks=[];A.bus.connect(dst);let m;try{m=new MediaRecorder(dst.stream)}catch(e){return toast('Enregistrement indisponible dans ce navigateur')}
  m.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
  m.onstop=()=>{try{A.bus.disconnect(dst)}catch(e){}recM=null;liveUI();if(!chunks.length)return;const ty=m.mimeType||'audio/webm',a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:ty}));a.download='voice-tune-live.'+(/mp4/.test(ty)?'m4a':/ogg/.test(ty)?'ogg':'webm');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Enregistrement téléchargé')};
- m.start();recM=m;liveUI()};
+ m.start();recM=m;recT0=performance.now();clearInterval(recTick);recTick=setInterval(()=>{const t=(performance.now()-recT0)/1000;const bar=$('#recBar');if(bar)bar.style.width=Math.min(100,t/REC_MAX*100)+'%';if(t>=REC_MAX){recStop();toast('20 secondes : enregistrement terminé')}else liveUI()},250);liveUI()};
 window.VTP_MIC_OFF=micStop;window.VTP_LIVE=()=>({live,T:pitchT,rec:!!recM,ctx});/* pour la démo (fin) et les essais */
 
 async function loadFile(f){if(!f)return;await srcFile();try{const b=await ctx.decodeAudioData(await f.arrayBuffer());setBuf(b,f.name);toast('Fichier chargé — clique sur Detect Key / BPM pour caler la tonalité')}catch(e){toast('Format audio non lisible par le navigateur')}}
@@ -839,14 +861,15 @@ function backup(){openDlg('Backup',`<p class="hint">Copie ce texte pour sauvegar
  $('#bkI').onclick=()=>{try{const o=JSON.parse($('#bk').value);if(!o||!Array.isArray(o.eq)||o.eq.length!==6)throw 0;loadPreset(o);toast('Backup importé');closeDlg()}catch(e){toast('Backup invalide')}};
  $('#bkR').onclick=()=>{loadPreset({});toast('Réglages par défaut');closeDlg()}}
 $('#bBackup').onclick=backup;
-function help(){openDlg('Aide',`<ul>
+function help(){openDlg('Aide',`<p class="hint">Shnopia Voice Tune Pro est un outil vocal pour chanteurs : il travaille en temps réel, pendant que tu chantes au micro.</p><ul>
+<li><b>Chanter en direct :</b> « 🎤 Chanter en direct » corrige ta voix en temps réel avec tous les modules (gate, de-esser, EQ, compresseur, effets). Mets un casque, sinon coupe « Retour casque ». Latence « Faible » pour chanter, « Qualité » pour un son plus propre. « ● REC 20 s » enregistre la voix traitée, 20 secondes au plus (compte à rebours sur le bouton), puis télécharge le fichier.</li>
 <li><b>Source :</b> « Voix démo » joue un chant volontairement faux en C# mineur, « Démo Fip » une voix qui chante « Fip, et les serres de Pantin », fausse elle aussi ; « Charger un fichier » ou un glisser-déposer accepte MP3, WAV, M4A…</li>
 <li><b>Boutons :</b> glisse verticalement (Maj = réglage fin), molette, flèches du clavier ; double-clic = valeur par défaut.</li>
 <li><b>Pitch Engine :</b> détection YIN + correction vers la gamme choisie. Retune = vitesse, Flex = tolérance avant correction, Strength = quantité, Humanize = adoucit les petites déviations. Le moteur ajoute ~110 ms de latence en lecture, ~30 ms en micro live.</li>
 <li><b>EQ :</b> glisse les points, molette = Q. Auto EQ écoute le signal et vise une courbe vocale équilibrée ; Live move le réajuste en continu.</li>
 <li><b>A/B :</b> compare instantanément avec le signal d’origine.</li>
 <li><b>Analyze Mix Doctor / AI Producer</b> (onglets) écoutent la lecture puis diagnostiquent ou règlent gate, compresseur, de-esser et EQ.</li>
-<li><b>Micro live :</b> « 🎤 Micro live » corrige ta voix en temps réel avec tous les modules (gate, de-esser, EQ, compresseur, effets). Mets un casque, sinon coupe « Retour casque ». Latence « Faible » pour chanter, « Qualité » pour un son plus propre. « ● REC » enregistre la voix traitée.</li></ul>`)}
+</ul>`)}
 
 syncAll();requestAnimationFrame(frame);
 }
