@@ -1748,14 +1748,19 @@ applyFxTypes(engine.params);
 /* Presets d'usine : DRV MIX et DLY MIX plafonnés à 25 % au chargement (on peut remonter ensuite à la main).
    Un preset que l'utilisateur a enregistré lui-même avec SAVE garde ses valeurs. */
 /* v2.45 : demande de l'utilisateur, tous les effets à 10 % par défaut (REVERB et MULTI FX à 0, éteints) */
-const PRESET_MIX_CAP = { driveMix: 0.1, delayMix: 0.08 }; // 10 % de la course de chaque potard
+/* v2.46 : seul PAT 1 (le réglage par défaut) reste à 10 % ; les autres presets d'usine ont leur dosage (PRESET_FX).
+   Les mouvements enregistrés de DRV MIX et DLY MIX restent plafonnés à 40 % de la course. */
+const PRESET_MIX_CAP = { driveMix: 0.4, delayMix: 0.32 };
+const DEFAULT_MIX = { driveMix: 0.1, delayMix: 0.08 }; // 10 % de la course de chaque potard
 function capPresetMix(params) {
   Object.keys(PRESET_MIX_CAP).forEach((k) => { if (Number.isFinite(params[k])) params[k] = Math.min(params[k], PRESET_MIX_CAP[k]); });
   return params;
 }
 
 function loadPreset(idx) {
-  const preset = userPresets[idx] || { ...DEFAULT_PRESETS[idx], params: capPresetMix({ ...DEFAULT_PRESETS[idx].params }) };
+  const preset = userPresets[idx] || { ...DEFAULT_PRESETS[idx], params: idx === 0
+    ? Object.assign({ ...DEFAULT_PRESETS[idx].params }, DEFAULT_MIX, { revOn: false, revMix: 0, fxOn: false, fxMix: 0 })
+    : typeof PRESET_FX !== 'function' ? { ...DEFAULT_PRESETS[idx].params } : PRESET_FX({ ...DEFAULT_PRESETS[idx].params }, null, DEFAULT_PRESETS[idx].name || 'PAT ' + (idx + 1), DEFAULT_PRESETS[idx].bpm) };
   pattern = JSON.parse(JSON.stringify(preset.pattern));
   document.querySelectorAll('.knob-wrap').forEach((wrap) => {
     const val = preset.params[wrap.dataset.param];
