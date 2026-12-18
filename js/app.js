@@ -1349,6 +1349,8 @@ function scheduleSequencer() {
   }
 
   while (engine.nextNoteTime < now + lookaheadSec) {
+    /* v2.40 : SYNC, le preset choisi pendant la lecture arrive pile sur le premier temps de la mesure */
+    if (engine.currentStep === 0 && studioHooks.barStart) studioHooks.barStart();
     const sIdx = engine.currentStep;
     /* v2.33 : VARIATIONS, la mélodie de la mesure se choisit sur son premier temps, jamais entre deux temps */
     const prevPat = engine.barPat || pattern;
@@ -1605,11 +1607,16 @@ function flashButton(btn, text, normalText) {
   btn.flashTimer = setTimeout(() => { btn.textContent = normalText; }, 1400);
 }
 
+/* Charge le preset n° idx. synced = appelé par SYNC au premier temps d'une mesure, pendant la lecture : on ne relance pas le transport */
+function applyPresetIndex(idx, synced) {
+  // Au-delà des 4 presets mémorisables : les presets animés (avec mouvements de potards)
+  if (idx >= DEFAULT_PRESETS.length) { if (studioHooks.loadMotion) studioHooks.loadMotion(idx - DEFAULT_PRESETS.length, synced); return; }
+  loadPreset(idx);
+}
 presetSelect.addEventListener('change', () => {
   const idx = parseInt(presetSelect.value, 10);
-  // Au-delà des 4 presets mémorisables : les presets animés (avec mouvements de potards)
-  if (idx >= DEFAULT_PRESETS.length) { if (studioHooks.loadMotion) studioHooks.loadMotion(idx - DEFAULT_PRESETS.length); return; }
-  loadPreset(idx);
+  if (studioHooks.presetChange && studioHooks.presetChange(idx)) return; /* v2.40 : SYNC, le changement attend le premier temps de la mesure suivante */
+  applyPresetIndex(idx);
 });
 
 // SAVE : mémorise tout dans le PAT affiché

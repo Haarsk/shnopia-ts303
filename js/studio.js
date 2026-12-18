@@ -1223,6 +1223,14 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.40",
+      "18 décembre 2026",
+      [
+        "Nouveau bouton SYNC dans PRESETS : allumé, un preset choisi pendant la lecture attend le premier temps de la mesure suivante, puis change pile sur le « 1 », sans couper la lecture. En attente, le sélecteur clignote.",
+        "SYNC éteint ou lecture arrêtée : le preset change tout de suite, comme avant. Le réglage est mémorisé.",
+      ],
+    ],
+    [
       "2.39",
       "18 décembre 2026",
       [
@@ -1779,7 +1787,7 @@
     opt.textContent = `PAT ${baseCount + i + 1}: ${m.name} ~`;
     groups[m.family].appendChild(opt);
   });
-  studioHooks.loadMotion = (i) => {
+  studioHooks.loadMotion = (i, synced) => {
     const m = MOTION_ALL[i];
     if (!m) return;
     const wasPlaying = engine.isPlaying;
@@ -1790,7 +1798,7 @@
     if (st && st.k) capPresetMix(st.k);
     if (st && st.a) Object.keys(PRESET_MIX_CAP).forEach((k) => { if (Array.isArray(st.a[k])) st.a[k].forEach((pt) => { pt[1] = Math.min(pt[1], PRESET_MIX_CAP[k]); }); });
     if (applyLoopState(st)) motionLoaded = true;
-    if (wasPlaying) startTransport(); // repart du début, calé sur les mouvements
+    if (wasPlaying && !synced) startTransport(); // repart du début, calé sur les mouvements (avec SYNC : déjà au premier temps)
   };
   /* Grand sélecteur : flèches précédent / suivant, compteur, raccourcis par style */
   const famOf = () => { const o = presetSelectEl.selectedOptions[0]; return o && o.parentElement.label ? o.parentElement.label : ''; };
@@ -1831,6 +1839,50 @@
     const seg = document.querySelector('.tp-seg[data-bars="1"]');
     if (seg) seg.click();
   };
+  /* SYNC : pendant la lecture, un nouveau preset attend le premier temps de la mesure suivante.
+     Le choix s'affiche tout de suite (en attente, il clignote), le son change pile sur le « 1 ». */
+  (() => {
+    const btn = $('presetSyncBtn');
+    if (!btn) return;
+    const KEY = 'shnopia-ts303-sync';
+    let on = false;
+    try { on = localStorage.getItem(KEY) === '1'; } catch (err) { /* sans importance */ }
+    let pending = null;
+    const sel = presetSelectEl;
+    const show = () => {
+      btn.classList.toggle('lit', on);
+      btn.setAttribute('aria-pressed', String(on));
+      sel.classList.toggle('ps-wait', pending !== null);
+      btn.classList.toggle('wait', pending !== null);
+      setLabel(btn, pending !== null ? 'SYNC ⏳' : 'SYNC');
+    };
+    const apply = (synced) => {
+      if (pending === null) return;
+      const idx = pending;
+      pending = null;
+      if (synced) engine.loopStep = 0; /* la boucle repart de sa première mesure, calée sur les mouvements */
+      applyPresetIndex(idx, synced);
+      show();
+    };
+    btn.addEventListener('click', () => {
+      on = !on;
+      try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (err) { /* sans importance */ }
+      if (!on) apply(false);
+      show();
+    });
+    studioHooks.presetChange = (idx) => {
+      if (!on || !engine.isPlaying) { pending = null; show(); return false; }
+      pending = idx; /* plusieurs appuis avant le « 1 » : seul le dernier compte */
+      show();
+      return true;
+    };
+    studioHooks.barStart = () => apply(true);
+    /* lecture arrêtée entre-temps : le preset choisi se charge tout de suite */
+    setInterval(() => { if (pending !== null && !engine.isPlaying) apply(false); }, 200);
+    window.__syncState = () => ({ on, pending });
+    show();
+  })();
+
   studioHooks.render = renderLoop; // pour les vérifications automatiques du niveau de sortie
 
   /* ----- ENREGISTRER / CHARGER : tout le preset du moment, dans un fichier ----- */

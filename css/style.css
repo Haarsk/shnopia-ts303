@@ -1143,3 +1143,10 @@ button.demo-badge { cursor: pointer; }
 /* v2.35 : RANDOM AUTOMATION, à côté de REC et DEL */
 .sa-rnd { background: linear-gradient(180deg, #b06bff, #7a2df0); border-color: #2d0a66; color: #fff; box-shadow: 0 0 10px rgba(150,80,255,.55), inset 0 1px 0 rgba(255,255,255,.35); }
 .sa-rnd[hidden] { display: none; }
+
+/* v2.40 : SYNC, le changement de preset attend le premier temps de la mesure suivante */
+.ps-sync.lit { color: var(--yk-dk); background: var(--yk-ac); border-color: #7f9912; box-shadow: 0 0 10px rgba(216,255,46,.6); }
+.ps-sync.wait { animation: psSyncWait .5s steps(2, jump-none) infinite; }
+.ps-select.ps-wait { animation: psSyncWait .5s steps(2, jump-none) infinite; border-color: #ffb020; }
+@keyframes psSyncWait { 50% { filter: brightness(1.5); box-shadow: 0 0 14px rgba(255,176,32,.8); } }
+@media (prefers-reduced-motion: reduce) { .ps-sync.wait, .ps-select.ps-wait { animation: none; } }
