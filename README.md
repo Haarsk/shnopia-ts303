@@ -2,13 +2,13 @@
 
 Synthé de basse acid et séquenceur 16 pas, jouable directement dans le navigateur, sur téléphone ou ordinateur.
 
-**▶ Jouer : https://haarsk.github.io/shnopia-ts303/**
+**▶ Jouer : https://ucinegrip.com/musique/ts303/** (portail UCineGrip, avec compte ; sans compte, démo de 10 minutes)
 
 ## Aussi dans ce dépôt : Shnopia Voice Tune Pro
 
 Rack de traitement de voix dans le navigateur (correction de hauteur, EQ, compresseur, de-esser, réverb, delay, doubleur, mastering).
 
-**▶ Ouvrir : https://haarsk.github.io/shnopia-ts303/voice-tune-pro/**
+**▶ Ouvrir : depuis le portail https://ucinegrip.com**
 
 Tout tient dans `voice-tune-pro/index.html`.
 
@@ -157,3 +157,7 @@ npm run build:css
 - **Voice Tune Pro** suit la même règle avec `voice-tune-pro/access.js` (`window.VTP_ACCESS`) et `voice-tune-pro/gate.js`.
 - La plaque Yenkov et sa dédicace sont réservées au compte Yenkov (`skin: 'yenkov'`).
 - Ce blocage est fait dans le navigateur : la vraie protection est côté portail, qui ne donne `mode: 'full'` qu'aux personnes connectées.
+
+## Adresse (règle du 18 décembre 2026)
+
+Plus aucune appli n'utilise l'adresse lightmyscreen.com, sauf Light My Screen elle-même. Ce synthé et Voice Tune Pro passent uniquement par le portail **ucinegrip.com**. Le développement continue dans ce dépôt ; la mise en ligne se fait par le portail, qui recopie `main`. L'ancienne adresse (GitHub Pages) renvoie vers le portail : c'est `access.js` qui s'en charge, et le portail sert son propre `access.js`.

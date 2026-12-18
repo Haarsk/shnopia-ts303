@@ -9,3 +9,12 @@ window.TS303_ACCESS = (function () {
   var skin = local && /[?&]skin=yenkov\b/.test(q) ? 'yenkov' : 'ts303';
   return { mode: local && !/[?&]demo\b/.test(q) ? 'full' : 'demo', skin: skin, loginUrl: 'https://ucinegrip.com', betaUrl: '' };
 })();
+/* Règle du 18/12 : plus aucune appli sur lightmyscreen.com (ni sur github.io), tout passe par le portail ucinegrip.com.
+   Ce fichier n'est jamais copié sur le portail (il sert le sien) : ici, on renvoie donc vers le portail,
+   en gardant le lien de partage éventuel (#…). */
+(function () {
+  if (/(^|\.)lightmyscreen\.com$|\.github\.io$/.test(window.location.hostname)) {
+    try { document.documentElement.style.visibility = 'hidden'; } catch (err) { /* sans importance */ }
+    window.location.replace('https://ucinegrip.com/musique/ts303/' + window.location.search + window.location.hash);
+  }
+})();
