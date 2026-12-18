@@ -1223,6 +1223,13 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.37",
+      "18 décembre 2026",
+      [
+        "8 VARIATIONS au lieu de 4 : question / réponse, dépouillée, roulement et acid nerveux s'ajoutent. Même règle : un appui = à la mesure 4, double appui = en boucle.",
+      ],
+    ],
+    [
       "2.36",
       "18 décembre 2026",
       [
@@ -1894,7 +1901,7 @@
   })();
 
   /* -----------------------------------------------------------------------
-     VARIATIONS : 4 variations de la mélodie en cours. Simple appui = jouée à la mesure 4 ; double appui = en boucle.
+     VARIATIONS : 8 variations de la mélodie en cours. Simple appui = jouée à la mesure 4 ; double appui = en boucle.
      La mélodie écrite ne change pas : la variation est calculée au premier temps de la mesure.
      ----------------------------------------------------------------------- */
   (() => {
@@ -1923,7 +1930,18 @@
         });
       },
       /* 4 : rythme syncopé, le jeu (notes jouées, accents, slides) avance de 3 pas, les notes restent */
-      4: (b) => b.map((st, i) => { const f = b[(i + 13) % 16]; return Object.assign({}, st, { gate: f.gate, accent: f.accent, slide: f.slide }); })
+      4: (b) => b.map((st, i) => { const f = b[(i + 13) % 16]; return Object.assign({}, st, { gate: f.gate, accent: f.accent, slide: f.slide }); }),
+      /* 5 : question / réponse, la 2e moitié rejoue la 1re et finit une octave au-dessus */
+      5: (b) => b.map((st, i) => (i < 8 ? Object.assign({}, st) : Object.assign({}, b[i - 8], i >= 14 ? { octave: oct(b[i - 8].octave + 1), accent: true } : {}))),
+      /* 6 : dépouillée, il ne reste que les temps, les contretemps et les notes accentuées */
+      6: (b) => b.map((st, i) => Object.assign({}, st, { gate: st.gate && (i % 2 === 0 || st.accent), slide: false })),
+      /* 7 : roulement, les silences sont remplis par la note précédente, sans accent */
+      7: (b) => {
+        let last = b.slice().reverse().find((st) => st.gate) || null;
+        return b.map((st) => { if (st.gate) { last = st; return Object.assign({}, st); } return last ? Object.assign({}, st, { gate: true, note: last.note, octave: last.octave, accent: false, slide: false }) : Object.assign({}, st); });
+      },
+      /* 8 : acid nerveux, accents sur les contretemps et slide vers chaque temps */
+      8: (b) => b.map((st, i) => Object.assign({}, st, { accent: st.gate && i % 4 === 2, slide: st.gate && i % 4 === 3 && b[(i + 1) % 16].gate }))
     };
     const light = () => btns.forEach((b) => {
       const n = +b.dataset.variation;
