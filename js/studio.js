@@ -1168,6 +1168,13 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.30",
+      "18 décembre 2026",
+      [
+        "Nouvel équilibre par défaut entre le synthé et la boîte à rythme : curseur au centre, le synthé est maintenant un peu en retrait (6 dB sous la boîte à rythme), comme avec l'ancien curseur poussé aux trois quarts vers la boîte à rythme."
+      ]
+    ],
+    [
       "2.29",
       "18 décembre 2026",
       [
