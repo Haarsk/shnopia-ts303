@@ -1223,6 +1223,13 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.36",
+      "18 décembre 2026",
+      [
+        "Sur téléphone, toucher un endroit d'un curseur agrandi le cale tout de suite sur ce point ; en gardant le doigt et en glissant, il repart de là. Le son suit.",
+      ],
+    ],
+    [
       "2.35",
       "18 décembre 2026",
       [
