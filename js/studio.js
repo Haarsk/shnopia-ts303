@@ -61,11 +61,11 @@
   const RND_AMP = { cutoff: 0.32, resonance: 0.25, envMod: 0.28, decay: 0.28, accent: 0.25, glide: 0.2, subLevel: 0.25, lfoRate: 0.25, lfoDepth: 0.25, drive: 0.22, driveMix: 0.25, delayFb: 0.15, delayMix: 0.22 };
   const RND_TOP = { delayFb: 0.8, resonance: 0.95 };      /* pas de larsen ni de sifflement permanent */
   const RND_MOVES = [
-    { n: 'MONTÉE', flip: true, f: (p, l) => p / (l - 1) },                                    /* ouverture lente sur toute la boucle */
-    { n: 'DESCENTE', flip: true, f: (p, l) => 1 - p / (l - 1) },                               /* fermeture lente */
-    { n: 'VAGUE', flip: true, f: (p, l) => 0.5 - 0.5 * Math.cos(2 * Math.PI * p / l) },        /* ouvre puis referme */
-    { n: 'VAGUE x2', flip: true, f: (p, l) => 0.5 - 0.5 * Math.cos(4 * Math.PI * p / l) },
-    { n: 'BUILD-UP', flip: false, f: (p, l) => Math.pow(p / (l - 1), 3) },                     /* tout se passe à la fin, avant le drop */
+    { n: 'MONTÉE', smooth: true, flip: true, f: (p, l) => p / (l - 1) },                                    /* ouverture lente sur toute la boucle */
+    { n: 'DESCENTE', smooth: true, flip: true, f: (p, l) => 1 - p / (l - 1) },                               /* fermeture lente */
+    { n: 'VAGUE', smooth: true, flip: true, f: (p, l) => 0.5 - 0.5 * Math.cos(2 * Math.PI * p / l) },        /* ouvre puis referme */
+    { n: 'VAGUE x2', smooth: true, flip: true, f: (p, l) => 0.5 - 0.5 * Math.cos(4 * Math.PI * p / l) },
+    { n: 'BUILD-UP', smooth: true, flip: false, f: (p, l) => Math.pow(p / (l - 1), 3) },                     /* tout se passe à la fin, avant le drop */
     { n: 'RAMPE / MESURE', flip: true, f: (p) => (p % 16) / 15 },                              /* dent de scie qui repart à chaque mesure */
     { n: 'POMPE', flip: false, f: (p) => [0.1, 0.55, 0.85, 1][p % 4] },                        /* se creuse sur chaque temps, comme un sidechain */
     { n: 'CONTRETEMPS', flip: false, f: (p) => (p % 4 === 2 ? 1 : p % 4 === 3 ? 0.55 : 0.15) },/* s'ouvre sur le « et » de chaque temps */
@@ -108,12 +108,26 @@
     });
     /* RANDOM AUTOMATION : un mouvement classique de la techno, écrit d'un coup sur la boucle */
     sec.rndTargets = () => { const ok = sec.all().filter((p) => !RND_SKIP[p]); const picked = ok.filter((p) => autoSel.has(p)); return picked.length ? picked : ok; };
+    /* v2.53 : sans sélection, RANDOM ne bouge pas toute la section : 1 ou 2 potards (rarement 3) parmi les 4 premiers */
+    sec.rndAuto = () => {
+      const ok = sec.all().filter((p) => !RND_SKIP[p]);
+      if (ok.some((p) => autoSel.has(p))) return null;
+      const pool = ok.slice(0, 4);
+      const r = Math.random();
+      const n = Math.min(pool.length, r < 0.5 ? 1 : r < 0.9 ? 2 : 3);
+      const out = [];
+      while (out.length < n) { const p = pool[Math.floor(Math.random() * pool.length)]; if (!out.includes(p)) out.push(p); }
+      return out.sort((a, b) => pool.indexOf(a) - pool.indexOf(b));
+    };
     if (!sec.rndTargets().length) sec.rnd.hidden = true;
     sec.rnd.addEventListener('click', () => {
-      const t = sec.rndTargets();
+      const auto = sec.rndAuto();
+      const t = auto || sec.rndTargets();
       if (!t.length) return;
+      /* sans sélection : seulement les mouvements fluides (montée, descente, vagues, build-up) */
+      const allowed = RND_MOVES.map((m, i) => i).filter((i) => !auto || RND_MOVES[i].smooth);
       let k;
-      do { k = Math.floor(Math.random() * RND_MOVES.length); } while (RND_MOVES.length > 1 && k === sec.lastRnd);
+      do { k = allowed[Math.floor(Math.random() * allowed.length)]; } while (allowed.length > 1 && k === sec.lastRnd);
       sec.lastRnd = k;
       const move = RND_MOVES[k];
       const len = loopLen();
@@ -123,14 +137,18 @@
         const api = knobApi[p];
         if (!api || !api.valueAt) return;
         const c = Math.max(0, Math.min(1, api.getNorm()));
-        const amp = RND_AMP[p] || 0.25;
+        /* v2.53 : pas tout en même temps, le 2e potard bouge moins fort et avec un quart de boucle de décalage, le 3e une demi-boucle */
+        const amp = (RND_AMP[p] || 0.25) * (auto && i > 0 ? 0.7 : 1);
+        const lag = auto ? Math.round(len * 0.25 * i) : 0;
         const top = Math.min(RND_TOP[p] || 1, Math.max(c + amp, 2 * amp));
         const lo = Math.max(0, top - 2 * amp);
         /* la résonance suit la coupure dans le même sens ; les autres potards peuvent partir à l'envers */
         const flip = move.flip && i > 0 && p !== 'resonance' && seed() < 0.4;
         const lane = new Array(len);
         for (let pos = 0; pos < len; pos++) {
-          let y = Math.max(0, Math.min(1, move.f(pos, len, steps)));
+          /* départ retardé : le potard attend « lag » pas puis fait tout son mouvement d'ici la fin de la boucle (pas de saut) */
+          const q = lag ? Math.max(0, (pos - lag) * (len - 1) / Math.max(1, len - 1 - lag)) : pos;
+          let y = Math.max(0, Math.min(1, move.f(q, len, steps)));
           if (flip) y = 1 - y;
           lane[pos] = api.valueAt(lo + (top - lo) * y);
         }
@@ -1326,6 +1344,10 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.53", "18 décembre 2026", [
+    "RANDOM (sans potard sélectionné) ne bouge plus toute la section : 1 ou 2 potards, rarement 3, parmi les 4 premiers, avec un mouvement fluide (montée, descente, vague, build-up). Le 2e potard bouge moins fort et en décalé, pour que tout ne change pas en même temps.",
+    "Avec des potards sélectionnés, RANDOM agit sur eux, avec tous les mouvements comme avant.",
+  ], ],
   [ "2.52", "18 décembre 2026", [
     "VARIATIONS : le cadre en pointillés de la prochaine variation clignote et tourne dans le sens des aiguilles d'une montre.",
   ], ],
