@@ -1168,6 +1168,15 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
     [
+      "2.29",
+      "18 décembre 2026",
+      [
+        "Nouvelle plaque gravée TS303 sur la façade et à l'accueil.",
+        "Version démo pour les visiteurs sans compte : 15 minutes, puis il faut rafraîchir la page et tout est perdu. Pas de sauvegarde (SAVE, fichier, lien de partage, exports WAV et MIDI), pas de clavier ni de contrôleur MIDI.",
+        "Avec un compte : tout est ouvert, sans limite de temps."
+      ]
+    ],
+    [
       "2.28",
       "18 décembre 2026",
       [
@@ -1833,10 +1842,16 @@
     introPlate.innerHTML = plate.innerHTML;
     introPlate.querySelectorAll('.plate-vol').forEach((n) => n.remove()); /* pas de bouton de volume sur la plaque d'accueil */
     const dedication = introPlate.querySelector('p');
-    const welcome = document.createElement('p');
-    welcome.className = 'intro-welcome';
-    welcome.innerHTML = '<small>Welcome to</small>Shnopia TS 303';
-    introPlate.insertBefore(welcome, dedication);
+    if (window.TS303_SKIN === 'yenkov') {
+      const welcome = document.createElement('p');
+      welcome.className = 'intro-welcome';
+      welcome.innerHTML = '<small>Welcome to</small>Shnopia TS 303';
+      introPlate.insertBefore(welcome, dedication);
+    } else if (dedication) {
+      /* Plaque TS303 : le nom y est déjà gravé, en grand sur la page d'accueil */
+      dedication.classList.add('intro-welcome');
+      dedication.querySelector('small').textContent = 'Welcome to Shnopia';
+    }
     plate.setAttribute('role', 'button');
     plate.setAttribute('tabindex', '0');
     plate.setAttribute('title', 'Plein écran : entrer ou sortir');

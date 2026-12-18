@@ -1,4 +1,4 @@
-# SHNOPIA // TS303 Bass Line — To Yenkov Edition
+# SHNOPIA // TS303 Bass Line
 
 Synthé de basse acid et séquenceur 16 pas, jouable directement dans le navigateur, sur téléphone ou ordinateur.
 
@@ -144,3 +144,13 @@ npm run build:css
 - Par piste : **tonalité**, **decay**, **couleur**, **volume**, **MUET**. Pour toute la boîte : **reverb**, **taille**, **TRASH** en DRIVE ou en FUZZ.
 - Entre le synthé et la boîte à rythme, un **mixer** : une voie par source (égaliseur 3 bandes de -12 à +12, MUTE, SOLO, fader vertical, vumètre), une voie MASTER (compresseur réglable et débrayable, réduction en dB, vumètre de sortie) et un crossfader. Quand les deux voies jouent ensemble, chacune baisse un peu toute seule pour éviter la saturation.
 - La boîte à rythme part dans l'export WAV, le lien de partage et le fichier enregistré. Elle n'est pas dans l'export MIDI.
+
+## Démo et comptes
+
+`access.js`, à la racine, dit qui est connecté : `window.TS303_ACCESS = { mode: 'demo' | 'full', skin: 'ts303' | 'yenkov', loginUrl }`. Il est chargé avant les scripts du dossier `js/` ; `js/gate.js` l'applique.
+
+- Dans ce dépôt, `access.js` donne la démo (sauf en `localhost`, où tout est ouvert ; `?demo` force la démo, `?skin=yenkov` la plaque Yenkov). Sans ce fichier : démo, plaque TS303.
+- Le portail sert sa propre version de `access.js` selon la session.
+- **Démo** : 15 minutes puis il faut rafraîchir, rien n'est sauvegardé (SAVE, fichier, lien, exports), pas de MIDI ni de clavier branché.
+- La plaque Yenkov et sa dédicace sont réservées au compte Yenkov (`skin: 'yenkov'`).
+- Ce blocage est fait dans le navigateur : la vraie protection est côté portail, qui ne donne `mode: 'full'` qu'aux personnes connectées.
