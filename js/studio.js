@@ -1326,6 +1326,18 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.51", "18 décembre 2026", [
+    "Nouveau bouton GENERATE NEW VARIATION SET à côté de GENERATE ACID LEAD THEME : il fabrique une nouvelle série de 8 variations (sauts d'octave, rythme décalé, double vitesse, roulements, slides, question / réponse…), tirées au hasard à partir de la mélodie du moment. Survoler un bouton de variation dit ce qu'il fait.",
+  ], ],
+  [ "2.50", "18 décembre 2026", [
+    "SYNC + LOOP VARIATION : un nouveau preset attend la fin du break (la 4e mesure) et démarre au 1er temps de la mesure suivante. LOOP VARIATION éteint : il part toujours au 1 de la mesure suivante.",
+  ], ],
+  [ "2.49", "18 décembre 2026", [
+    "VARIATIONS : quand une variation joue (en rouge), un appui sur une autre arrête la première (même en boucle) et enchaîne la nouvelle au 1er temps de la mesure suivante. Double appui sur la nouvelle = elle tourne en boucle.",
+  ], ],
+  [ "2.48", "18 décembre 2026", [
+    "VARIATIONS : allumage franc. La variation qui joue est rouge vif, plus grosse, et frappe à chaque temps ; toute la barre VARIATIONS s'embrase en rouge et lance un éclair blanc au départ de chaque variation.",
+  ], ],
     [
       "2.47",
       "18 décembre 2026",
@@ -2051,7 +2063,8 @@
       show();
       return true;
     };
-    studioHooks.barStart = () => apply(true);
+    /* v2.50 : avec LOOP VARIATION allumé, le preset attend la fin du break (mesure 4) et part sur le 1 de la mesure d'après */
+    studioHooks.barStart = () => { if (pending !== null && (!studioHooks.afterBreak || studioHooks.afterBreak())) apply(true); };
     /* lecture arrêtée entre-temps : le preset choisi se charge tout de suite */
     setInterval(() => { if (pending !== null && !engine.isPlaying) apply(false); }, 200);
     window.__syncState = () => ({ on, pending });
@@ -2153,6 +2166,7 @@
     let loop = 0;        // double appui : la variation tourne en boucle jusqu'au prochain double appui
     let barN = 0;        // mesures jouées depuis PLAY
     let nowOn = 0;       // variation en train de jouer
+    let jump = 0;        // v2.49 : variation demandée pendant qu'une autre joue, elle part au 1 de la mesure suivante
     let chainOn = true;  // v2.46 LOOP VARIATION allumé par défaut (demande de l'utilisateur)
     const chainBtn = $('varLoopBtn');
     if (chainBtn) { chainBtn.classList.add('lit'); chainBtn.setAttribute('aria-pressed', 'true'); }
@@ -2193,8 +2207,49 @@
       /* 8 : acid nerveux, accents sur les contretemps et slide vers chaque temps */
       8: (b) => b.map((st, i) => Object.assign({}, st, { accent: st.gate && i % 4 === 2, slide: st.gate && i % 4 === 3 && b[(i + 1) % 16].gate }))
     };
+    /* v2.51 : GENERATE NEW VARIATION SET, une nouvelle série de 8 variations tirées au hasard
+       parmi des recettes techno / acid, chacune avec ses propres réglages */
+    const ORIG = Object.assign({}, MAKE);
+    const ORIG_TITLES = btns.map((b) => b.title);
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    const rint = (a, z) => a + Math.floor(Math.random() * (z - a + 1));
+    const RECIPES = [
+      () => { const m = rint(1, 15), d = pick([1, -1]); return ['sauts d\'octave', (b) => b.map((st, i) => Object.assign({}, st, { octave: oct(st.octave + ((m >> (i % 4)) & 1 ? d : 0)) }))]; },
+      () => { const k = rint(1, 15); return ['rythme décalé de ' + k + ' pas', (b) => b.map((st, i) => { const f = b[(i + 16 - k) % 16]; return Object.assign({}, st, { gate: f.gate, accent: f.accent, slide: f.slide }); })]; },
+      () => { const k = rint(1, 7); return ['mélodie tournée de ' + k + ' notes', (b) => { const g = b.filter((st) => st.gate); let j = 0; return b.map((st) => (st.gate && g.length ? Object.assign({}, st, { note: g[(j++ + k) % g.length].note, octave: g[(j - 1 + k) % g.length].octave }) : Object.assign({}, st))); }]; },
+      () => ['à l\'envers', (b) => b.map((st, i) => Object.assign({}, b[15 - i]))],
+      () => ['double vitesse', (b) => b.map((st, i) => Object.assign({}, b[(i * 2) % 16]))],
+      () => { const o = pick([0, 8]); return ['demi-vitesse', (b) => b.map((st, i) => Object.assign({}, b[Math.floor(i / 2) + o]))]; },
+      () => { const keep = Array.from({ length: 16 }, (x, i) => i % 4 === 0 || Math.random() > 0.4); return ['dépouillée', (b) => b.map((st, i) => Object.assign({}, st, { gate: st.gate && keep[i], slide: false }))]; },
+      () => ['roulement', (b) => { let last = b.slice().reverse().find((st) => st.gate) || null; return b.map((st, i) => { if (st.gate) { last = st; return Object.assign({}, st); } return last && i % 2 === 1 ? Object.assign({}, st, { gate: true, note: last.note, octave: last.octave, accent: false }) : Object.assign({}, st); }); }],
+      () => { const ph = rint(0, 3); return ['accents sur le ' + (ph + 1) + 'e quart', (b) => b.map((st, i) => Object.assign({}, st, { accent: st.gate && i % 4 === ph }))]; },
+      () => ['tout en slides', (b) => b.map((st, i) => Object.assign({}, st, { slide: st.gate && b[(i + 1) % 16].gate }))],
+      () => { const d = pick([1, 2, -1]); return ['notes voisines', (b) => { const ns = Array.from(new Set(b.filter((st) => st.gate).map((st) => st.note))).sort((x, y) => x - y); if (!ns.length) return copy(b); return b.map((st, i) => (st.gate && i % 2 === 1 ? Object.assign({}, st, { note: ns[(ns.indexOf(st.note) + d + ns.length * 3) % ns.length] }) : Object.assign({}, st))); }]; },
+      () => ['question / réponse', (b) => b.map((st, i) => (i < 8 ? Object.assign({}, st) : Object.assign({}, b[i - 8], i >= 12 ? { octave: oct(b[i - 8].octave + pick([1, -1])), accent: i === 12 } : {})))],
+      () => ['croches sur la tonique', (b) => { const root = b.find((st) => st.gate) || b[0]; return b.map((st, i) => (i % 2 === 0 ? Object.assign({}, st, { gate: true, note: root.note, octave: root.octave, accent: i % 8 === 4, slide: false }) : Object.assign({}, st))); }],
+      () => { const n = pick([3, 4, 6]); return ['boucle de ' + n + ' pas', (b) => b.map((st, i) => Object.assign({}, b[i % n], { accent: i % 4 === 0 && b[i % n].gate }))]; },
+      () => ['octave en ping-pong', (b) => b.map((st, i) => Object.assign({}, st, { octave: oct(st.octave + (st.gate && i % 2 === 1 ? 1 : 0)), slide: false }))],
+      () => ['remplie et accentuée', (b) => b.map((st, i) => Object.assign({}, st, { gate: st.gate || i % 4 === 2, accent: i % 8 === 6 || (st.accent && i % 2 === 0) }))]
+    ];
+    const genBtn = $('varGenBtn');
+    let setN = 0;
+    if (genBtn) genBtn.addEventListener('click', () => {
+      const pool = RECIPES.slice().sort(() => Math.random() - 0.5);
+      setN++;
+      btns.forEach((b, i) => {
+        const r = pool[i % pool.length]();
+        const name = r[0];
+        const fn = r[1];
+        MAKE[i + 1] = (pat) => { try { return fn(pat); } catch (err) { return copy(pat); } };
+        b.title = 'Variation ' + (i + 1) + ' (série ' + setN + ') : ' + name + '. Un appui = à la mesure 4, double appui = en boucle';
+      });
+      const box = $('varBox');
+      if (box) { box.classList.remove('newset'); void box.offsetWidth; box.classList.add('newset'); }
+      flash(genBtn, 'NOUVELLE SÉRIE ✓');
+    });
+    window.__varReset = () => { Object.assign(MAKE, ORIG); btns.forEach((b, i) => { b.title = ORIG_TITLES[i]; }); };
     /* v2.47 : avec LOOP VARIATION, la prochaine variation est signalée (contour en pointillés) */
-    const nextChain = () => (chainOn && !loop && !fill ? (Math.floor(barN / 4) % 8) + 1 : 0);
+    const nextChain = () => jump || (chainOn && !loop && !fill ? (Math.floor(barN / 4) % 8) + 1 : 0);
     const light = () => btns.forEach((b) => {
       const n = +b.dataset.variation;
       b.classList.toggle('next', n === nextChain() && n !== nowOn && engine.isPlaying);
@@ -2203,36 +2258,58 @@
       b.classList.toggle('now', n === nowOn);
       b.setAttribute('aria-pressed', String(n === fill || n === loop));
     });
+    /* v2.48 : allumage franc, toute la barre s'embrase quand une variation joue, avec un éclair au départ */
+    const vBox = $('varBox');
+    let shownOn = 0;
+    const lightBox = () => {
+      if (!vBox) return;
+      vBox.classList.toggle('playing', !!nowOn);
+      if (nowOn && nowOn !== shownOn) { vBox.classList.remove('burst'); void vBox.offsetWidth; vBox.classList.add('burst'); }
+      shownOn = nowOn;
+    };
     /* Appelé par l'horloge au premier temps de chaque mesure : la variation ne part jamais entre deux temps */
     studioHooks.barPattern = (barStart) => {
       if (barStart) barN++;
       /* v2.45 LOOP VARIATION : à chaque 4e mesure, la variation suivante (1 → 8, puis on recommence) */
       const chain = chainOn && barN % 4 === 0 && barN > 0 ? ((barN / 4 - 1) % 8) + 1 : 0;
-      const n = loop || (fill && barN % 4 === 0 ? fill : 0) || chain;
+      const j = barStart && barN > 0 ? jump : 0;
+      if (barStart) jump = 0;
+      const n = j || loop || (fill && barN % 4 === 0 ? fill : 0) || chain;
       const delay = Math.max(0, (engine.nextNoteTime - engine.ctx.currentTime) * 1000);
-      setTimeout(() => { nowOn = n; light(); }, delay);
+      setTimeout(() => { nowOn = n; light(); lightBox(); }, delay);
       return n ? MAKE[n](pattern) : null;
     };
     studioHooks.restartBars = () => { barN = 0; };
+    /* v2.50 : vrai quand la mesure qui commence suit un break (ou si LOOP VARIATION est éteint) */
+    studioHooks.afterBreak = () => !chainOn || barN % 4 === 0;
     const prevStart = studioHooks.start;
-    studioHooks.start = function () { barN = 0; engine.barPat = null; nowOn = 0; light(); if (prevStart) return prevStart.apply(this, arguments); };
+    studioHooks.start = function () { barN = 0; engine.barPat = null; nowOn = 0; jump = 0; light(); lightBox(); if (prevStart) return prevStart.apply(this, arguments); };
     let lastBtn = 0;
+    let swapped = false;
     let lastT = 0;
     btns.forEach((b) => b.addEventListener('click', () => {
       const n = +b.dataset.variation;
       const t = performance.now();
-      if (lastBtn === n && t - lastT < 400) {
+      if (lastBtn === n && t - lastT < 400 && swapped) {
+        /* v2.49 : double appui sur la variation qui prend la relève = elle tourne en boucle à partir de la mesure suivante */
+        jump = n; loop = n; fill = 0; lastBtn = 0; swapped = false;
+      } else if (nowOn && n !== nowOn && engine.isPlaying) {
+        /* v2.49 : une autre variation joue (en rouge) : sa boucle s'arrête et la nouvelle enchaîne au 1 de la mesure suivante */
+        jump = n; fill = 0;
+        if (loop) loop = 0;
+        lastBtn = n; lastT = t; swapped = true;
+      } else if (lastBtn === n && t - lastT < 400) {
         /* double appui : annule le simple appui qui vient d'avoir lieu, puis bascule la boucle */
         fill = fill === n ? 0 : fill;
         loop = loop === n ? 0 : n;
         lastBtn = 0;
       } else {
         fill = fill === n ? 0 : n;
-        lastBtn = n; lastT = t;
+        lastBtn = n; lastT = t; swapped = false;
       }
       light();
     }));
-    window.__varState = () => ({ fill, loop, barN, nowOn, chainOn });
+    window.__varState = () => ({ fill, loop, barN, nowOn, chainOn, jump });
     /* v2.47 : LED de tempo dans la barre VARIATIONS, en même temps que le cadre MESURE */
     const led = $('varLed');
     const prevVisual = studioHooks.visual;
@@ -2242,6 +2319,9 @@
         led.classList.remove('beat', 'beat1');
         void led.offsetWidth;
         led.classList.add(item.loopPos % 16 === 0 ? 'beat1' : 'beat');
+        /* v2.48 : la variation qui joue frappe en rythme */
+        const on = nowOn && btns.find((b) => +b.dataset.variation === nowOn);
+        if (on) { on.classList.remove('hit'); void on.offsetWidth; on.classList.add('hit'); }
       }
     };
   })();
