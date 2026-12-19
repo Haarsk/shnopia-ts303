@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=98" />
-  <link rel="stylesheet" href="css/tailwind.css?v=98" />
+  <link rel="stylesheet" href="css/style.css?v=99" />
+  <link rel="stylesheet" href="css/tailwind.css?v=99" />
 </head>
 <body>
 
@@ -69,6 +69,10 @@
           <div class="lcd-main">
             <div class="lcd-cell"><small>STEP</small><b id="lcdStep">01</b></div>
             <div class="lcd-cell"><small>NOTE</small><b id="lcdNote" class="lcd-note">C2</b></div>
+            <!-- v2.78 : SAVE AS PRESET, seulement sur la version du propriétaire (access.js : owner) -->
+            <button type="button" id="raskSaveBtn" class="lcd-rask" hidden title="Enregistre la config actuelle comme nouveau preset dans Rask HDK (visible par tout le monde)">SAVE AS PRESET</button>
+            <!-- v2.78 : afficheur du nom du morceau en cours, cliquable pour le changer -->
+            <button type="button" id="lcdTitle" class="lcd-title" title="Nom du morceau en cours : clique pour le changer"><small>MORCEAU</small><b id="lcdTitleText">—</b></button>
             <div class="lcd-cell lcd-meas"><small>MESURE</small><b id="lcdBar">1/1</b></div>
           </div>
           <div class="lcd-sub">
@@ -152,7 +156,7 @@
       <div class="ps-row">
         <button id="presetPrev" class="ps-nav" aria-label="Preset précédent">◀</button>
         <select id="presetSelect" class="ps-select" aria-label="Choisir un preset">
-          <optgroup label="MES PRESETS">
+          <optgroup label="Rask HDK">
             <option value="0">PAT 1: PHUTURE 303</option>
             <option value="1">PAT 2: SHNOPIA ACID</option>
             <option value="2">PAT 3: CARCALOTTE SQUELCH</option>
@@ -577,18 +581,19 @@
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
   <script src="access.js"></script>
-  <script src="js/gate.js?v=98"></script>
-  <script src="js/presets.js?v=98"></script>
+  <script src="js/gate.js?v=99"></script>
+  <script src="js/presets.js?v=99"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=98"></script>
-  <script src="js/drums.js?v=98"></script>
-  <script src="js/knobify.js?v=98"></script>
-  <script src="js/motion-presets.js?v=98"></script>
-  <script src="js/preset-factory.js?v=98"></script>
-  <script src="js/help.js?v=98"></script>
-  <script src="js/studio.js?v=98"></script>
+  <script src="js/app.js?v=99"></script>
+  <script src="js/drums.js?v=99"></script>
+  <script src="js/knobify.js?v=99"></script>
+  <script src="js/motion-presets.js?v=99"></script>
+  <script src="js/preset-factory.js?v=99"></script>
+  <script src="js/help.js?v=99"></script>
+  <script src="js/rask-presets.js?v=99"></script>
+  <script src="js/studio.js?v=99"></script>
 </body>
 </html>

@@ -774,6 +774,32 @@ class TS303Engine {
     });
   }
 
+  /** v2.78 : 2e appui sur STOP = arrêt complet. Plus aucun son : la note tenue (même en HOLD), les échos du delay,
+      la réverb et les effets sont coupés ; le son revient tout seul au prochain PLAY (ou après 2,5 s). */
+  kill() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.vca.gain.cancelScheduledValues(now);
+    this.vca.gain.setTargetAtTime(0.0001, now, 0.004);
+    this._applied.idleGate = 'killed'; /* HOLD ne rouvre pas la note tant qu'on ne relance pas */
+    if (this.outVol) { this.outVol.gain.cancelScheduledValues(now); this.outVol.gain.setTargetAtTime(0, now, 0.006); }
+    if (this.delayFeedback) { this.delayFeedback.gain.cancelScheduledValues(now); this.delayFeedback.gain.setTargetAtTime(0, now, 0.004); }
+    clearTimeout(this._killT);
+    this._killed = true;
+    this._killT = setTimeout(() => this.unkill(), 2500); /* les échos (2 s max) sont vidés : on remet le volume */
+  }
+  unkill() {
+    clearTimeout(this._killT);
+    if (!this._killed || !this.ctx) return;
+    this._killed = false;
+    const now = this.ctx.currentTime;
+    delete this._applied.delayFb;
+    this._applied.idleGate = this.params.hold; /* la note tenue reste coupée jusqu'au prochain arrêt normal */
+    if (this.delayFeedback) this.delayFeedback.gain.cancelScheduledValues(now);
+    this.syncAllParams();
+    if (this.outVol) this.outVol.gain.setTargetAtTime(this.volume * this.volume, now, 0.01);
+  }
+
   /** Coupe le son à l'arrêt du séquenceur et annule les notes déjà programmées */
   silence() {
     if (!this.ctx) return;
@@ -1604,8 +1630,14 @@ function refreshTransportUI() {
   tpHint.textContent = engine.isPlaying ? 'LECTURE' : 'PRÊT';
 }
 
+function flashStopKill() {
+  stopBtn.classList.remove('kill'); void stopBtn.offsetWidth; stopBtn.classList.add('kill');
+  tpHint.textContent = 'TOUT COUPÉ';
+}
+
 /** PLAY : lance la lecture ; si elle tourne déjà, repart du premier pas */
 async function startTransport() {
+  engine.unkill();
   if (transportBusy) return;
   transportBusy = true;
   try {
@@ -1629,7 +1661,8 @@ async function startTransport() {
 }
 
 function stopTransport() {
-  if (!engine.isPlaying) return;
+  /* v2.78 : déjà arrêté, un nouvel appui sur STOP coupe tout ce qui sonne encore */
+  if (!engine.isPlaying) { engine.kill(); flashStopKill(); return; }
   engine.isPlaying = false;
   engine.endAt = null;
   sequencerTicker.stop();
@@ -1710,7 +1743,8 @@ try {
 
 function refreshPresetLabels() {
   userPresets.forEach((p, i) => {
-    if (p) presetSelect.options[i].textContent = `PAT ${i + 1}: PERSO ✓`;
+    const opt = presetSelect.querySelector(`option[value="${i}"]`); /* v2.78 : les presets Rask HDK passent devant, on cherche le PAT par sa valeur */
+    if (p && opt) opt.textContent = `PAT ${i + 1}: PERSO ✓`;
   });
   copyPresetsBtn.hidden = !userPresets.every(Boolean);
 }
