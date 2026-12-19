@@ -1344,6 +1344,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.69", "19 décembre 2026", [
+    "Case PRESETS : le spot devient une fente verticale de lumière rouge. Elle traverse la case de gauche à droite en une mesure et fait un cycle sur chaque temps : trait fin, large fente, trait fin, 4 fois par mesure, calé sur le tempo.",
+  ], ],
   [ "2.68", "19 décembre 2026", [
     "PRESETS : le faisceau part d'un point à gauche, s'ouvre en grand spot au centre, puis se referme en point à droite, en une mesure.",
   ], ],

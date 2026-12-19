@@ -1459,3 +1459,14 @@ button.demo-badge { cursor: pointer; }
 }
 .hw-module.presets::after { animation-name: psBeam3; animation-timing-function: ease-in-out; }
 .hw-module.presets.ps-bar::after { animation-name: psBeam4; }
+/* v2.69 : une fente verticale de lumière rouge traverse la case en une mesure ; sur chaque temps elle part d'un trait fin, s'ouvre en large fente puis se referme */
+.hw-module.presets::after { left: -9%; top: 0; width: 18%; height: 100%; opacity: 1; border-radius: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,42,61,.25) 18%, rgba(255,42,61,.8) 36%, #ff8a95 50%, rgba(255,42,61,.8) 64%, rgba(255,42,61,.25) 82%, transparent 100%);
+  transform: scaleX(.06);
+  animation: psTravel var(--ps-bar, 2s) linear infinite, psPulse calc(var(--ps-bar, 2s) / 4) ease-in-out infinite; }
+.hw-module.presets.ps-bar::after { animation-name: psTravel2, psPulse2; }
+@keyframes psTravel { 0% { left: -9%; } 100% { left: 91%; } }
+@keyframes psTravel2 { 0% { left: -9%; } 100% { left: 91%; } }
+@keyframes psPulse { 0% { transform: scaleX(.06); } 50% { transform: scaleX(1); } 100% { transform: scaleX(.06); } }
+@keyframes psPulse2 { 0% { transform: scaleX(.06); } 50% { transform: scaleX(1); } 100% { transform: scaleX(.06); } }
+@media (prefers-reduced-motion: reduce) { .hw-module.presets::after { animation: none; opacity: 0; } }
