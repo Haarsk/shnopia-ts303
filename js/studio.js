@@ -1419,6 +1419,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.75", "19 décembre 2026", [
+    "La fente qui traverse le logiciel passe maintenant sur la bonne couche : dans chaque case, juste devant la couleur de fond et derrière les boutons, potards et textes. Elle s'arrête au cadre alu qui sépare les cases.",
+  ], ],
   [ "2.74", "19 décembre 2026", [
     "PRÉFS : nouvelle partie PROFIL avec un bouton SAVE. Il garde toutes tes préférences (clavier MIDI choisi et ses boutons appris, canaux, entrée MIDI, sortie audio, volume, BOUCLE AUTO, cases WAV, SYNC, langue) dans ton profil. Avec le compte du portail, tu les retrouves sur tous tes appareils, rechargées toutes seules à l'ouverture. RECHARGER remet le dernier profil sauvegardé.",
   ], ],
@@ -2698,6 +2701,35 @@
         if (box.classList.contains('ps-bar')) { void lane.offsetWidth; lane.classList.add('ps-bar'); }
       }
     }).observe(box, { attributes: true, attributeFilter: ['class', 'style'] });
+    /* v2.75 : la fente n'est plus posée sur tout l'écran. Elle est redessinée DANS chaque case, juste devant le fond
+       coloré de la case et derrière tout le reste (boutons, potards, textes), et s'arrête au cadre alu entre les cases.
+       La bande pleine hauteur reste invisible et sert seulement de repère (position et largeur). */
+    const guide = lane.firstChild;
+    const mods = [...document.querySelectorAll('.hw-module:not(.presets)')].map((m) => {
+      const s = document.createElement('div');
+      s.className = 'mod-slit';
+      s.setAttribute('aria-hidden', 'true');
+      s.innerHTML = '<i></i>';
+      m.classList.add('has-slit');
+      m.insertBefore(s, m.firstChild);
+      return { m, i: s.firstChild, k: '' };
+    });
+    const follow = () => {
+      requestAnimationFrame(follow);
+      if (document.hidden) return;
+      const g = guide.getBoundingClientRect();
+      const vh = window.innerHeight;
+      mods.forEach((o) => {
+        const r = o.m.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > vh) return;
+        const key = Math.round(g.left - r.left) + ':' + Math.round(g.width);
+        if (key === o.k) return;
+        o.k = key;
+        o.i.style.transform = `translateX(${(g.left - r.left).toFixed(1)}px)`;
+        o.i.style.width = g.width.toFixed(1) + 'px';
+      });
+    };
+    requestAnimationFrame(follow);
   })();
 
   /* -----------------------------------------------------------------------
