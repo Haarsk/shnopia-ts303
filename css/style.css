@@ -1410,3 +1410,8 @@ button.demo-badge { cursor: pointer; }
 @media (max-width: 700px) { .var-gen-side { justify-content: center; } .var-gen-side br { display: none; } }
 .var-gen-side span { max-width: 96px; white-space: normal; }
 @media (max-width: 700px) { .var-gen-side span { max-width: none; } }
+/* v2.65 : SAVE des patterns, clignote jusqu'au choix de la case */
+.tp-pat-save { width: auto; padding: 0 8px; font-size: 10px; font-weight: 800; letter-spacing: .06em; color: #ff9a4d; }
+.tp-pat-save.arm { animation: patArm .45s steps(2) infinite; }
+@keyframes patArm { 50% { background: #ff9a4d; color: #1a1205; box-shadow: 0 0 12px rgba(255,154,77,.8); } }
+.tp-patterns.saving .tp-pat:not(.lit) { outline: 1px dashed #ff9a4d; }
