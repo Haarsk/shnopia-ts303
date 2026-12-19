@@ -1470,3 +1470,7 @@ button.demo-badge { cursor: pointer; }
 @keyframes psPulse { 0% { transform: scaleX(.06); } 50% { transform: scaleX(1); } 100% { transform: scaleX(.06); } }
 @keyframes psPulse2 { 0% { transform: scaleX(.06); } 50% { transform: scaleX(1); } 100% { transform: scaleX(.06); } }
 @media (prefers-reduced-motion: reduce) { .hw-module.presets::after { animation: none; opacity: 0; } }
+/* v2.70 : la largeur de la fente suit le vumètre (--ps-k posé par studio.js), plus de cycle sur chaque temps */
+.hw-module.presets::after { animation: psTravel var(--ps-bar, 2s) linear infinite; transform: scaleX(var(--ps-k, .06)); transition: transform .04s linear; }
+.hw-module.presets.ps-bar::after { animation-name: psTravel2; }
+@media (prefers-reduced-motion: reduce) { .hw-module.presets::after { animation: none; opacity: 0; } }
