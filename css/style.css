@@ -1386,3 +1386,27 @@ button.demo-badge { cursor: pointer; }
 .tp-pm > .tp-measures { grid-column: auto; }
 @container chassis (min-width: 1080px) { .tp-grid > .tp-pm { grid-column: auto / span 3; } }
 @container chassis (min-width: 700px) and (max-width: 1079px) { .tp-grid > .tp-pm { order: 1; } }
+/* v2.63 : PRESETS, une vague de fondu rouge vif qui traverse de gauche à droite en une mesure (plus de flash) */
+.hw-module.presets, .hw-module.presets.ps-bar { animation: none; }
+.hw-module.presets::before, .hw-module.presets.ps-bar::before {
+  opacity: 1;
+  background:
+    linear-gradient(90deg, transparent 0%, transparent 28%, rgba(255,42,61,.25) 36%, rgba(255,42,61,.75) 44%, #ff2a3d 50%, rgba(255,42,61,.75) 56%, rgba(255,42,61,.25) 64%, transparent 72%, transparent 100%),
+    linear-gradient(180deg, #4a0810, #2a050a);
+  background-size: 220% 100%, 100% 100%; background-repeat: no-repeat;
+  animation: psWave var(--ps-bar, 2s) linear infinite;
+}
+@keyframes psWave { from { background-position: 100% 0, 0 0; } to { background-position: 0% 0, 0 0; } }
+@keyframes psWave2 { from { background-position: 100% 0, 0 0; } to { background-position: 0% 0, 0 0; } }
+.hw-module.presets.ps-bar::before { animation-name: psWave2; }
+.hw-module.presets.ps-hello { animation: psHello 1.4s ease-out; }
+@media (prefers-reduced-motion: reduce) { .hw-module.presets::before, .hw-module.presets.ps-bar::before { animation: none; background-position: 50% 0, 0 0; } }
+/* v2.64 : GENERATE NEW VARIATION SET tout à droite de la ligne VARIATIONS */
+.var-gen-side { margin-left: auto; padding: 0 12px; min-height: 30px; font-size: 10px; letter-spacing: .06em; color: #fff; background: radial-gradient(circle at 50% 30%, #ffc2b5, #ff4a36 70%); border-color: #8f1d10; text-shadow: 0 1px 2px rgba(0,0,0,.5); box-shadow: 0 0 12px rgba(255,74,54,.55), inset 0 1px 0 rgba(255,255,255,.5); white-space: nowrap; }
+.gen-row .gen-btn { flex: 1 1 100%; }
+@media (max-width: 700px) { .var-gen-side { flex: 1 1 100%; margin-left: 0; min-height: 36px; } }
+.var-gen-side { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; font-size: 9px; line-height: 1.15; text-align: left; }
+.var-gen-side span { display: inline-block; }
+@media (max-width: 700px) { .var-gen-side { justify-content: center; } .var-gen-side br { display: none; } }
+.var-gen-side span { max-width: 96px; white-space: normal; }
+@media (max-width: 700px) { .var-gen-side span { max-width: none; } }
