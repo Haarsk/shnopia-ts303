@@ -1344,6 +1344,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.64", "19 décembre 2026", [
+    "Le bouton GENERATE NEW VARIATION SET passe tout à droite de la ligne VARIATIONS, après CLEAR.",
+  ], ],
   [ "2.63", "19 décembre 2026", [
     "PRESETS : plus de flash. Une vague rouge vif traverse la case de gauche à droite en une mesure, calée sur le tempo (elle repart sur chaque 1 pendant la lecture).",
   ], ],
