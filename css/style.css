@@ -1410,3 +1410,35 @@ button.demo-badge { cursor: pointer; }
 @media (max-width: 700px) { .var-gen-side { justify-content: center; } .var-gen-side br { display: none; } }
 .var-gen-side span { max-width: 96px; white-space: normal; }
 @media (max-width: 700px) { .var-gen-side span { max-width: none; } }
+/* v2.65 : SAVE des patterns, clignote jusqu'au choix de la case */
+.tp-pat-save { width: auto; padding: 0 8px; font-size: 10px; font-weight: 800; letter-spacing: .06em; color: #ff9a4d; }
+.tp-pat-save.arm { animation: patArm .45s steps(2) infinite; }
+@keyframes patArm { 50% { background: #ff9a4d; color: #1a1205; box-shadow: 0 0 12px rgba(255,154,77,.8); } }
+.tp-patterns.saving .tp-pat:not(.lit) { outline: 1px dashed #ff9a4d; }
+/* v2.66 : la vague part du sombre et finit dans le sombre, sans à-coup au rebouclage */
+.hw-module.presets::before, .hw-module.presets.ps-bar::before {
+  background:
+    linear-gradient(90deg, transparent 0%, transparent 34%, rgba(255,42,61,.18) 39%, rgba(255,42,61,.6) 45%, #ff2a3d 50%, rgba(255,42,61,.6) 55%, rgba(255,42,61,.18) 61%, transparent 66%, transparent 100%),
+    linear-gradient(180deg, #4a0810, #2a050a);
+  background-size: 300% 100%, 100% 100%; background-repeat: no-repeat;
+}
+/* v2.67 : le faisceau rouge part large et sombre à gauche, se resserre en allant à droite et devient un point en touchant le bord droit */
+.hw-module.presets::before, .hw-module.presets.ps-bar::before { background: linear-gradient(180deg, #4a0810, #2a050a); animation: none; opacity: 1; }
+.hw-module.presets::after { content: ''; position: absolute; z-index: 0; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(ellipse at center, #ff8a95 0%, #ff2a3d 22%, rgba(255,42,61,.7) 42%, rgba(255,42,61,.22) 62%, transparent 72%);
+  left: -45%; top: 0; width: 45%; height: 100%; opacity: 0;
+  animation: psBeam var(--ps-bar, 2s) linear infinite; }
+.hw-module.presets.ps-bar::after { animation-name: psBeam2; }
+@keyframes psBeam {
+  0% { left: -45%; top: 0; width: 45%; height: 100%; opacity: 0; }
+  12% { opacity: 1; }
+  97% { left: calc(100% - 14px); top: calc(50% - 7px); width: 14px; height: 14px; opacity: 1; }
+  100% { left: calc(100% - 12px); top: calc(50% - 6px); width: 12px; height: 12px; opacity: 0; }
+}
+@keyframes psBeam2 {
+  0% { left: -45%; top: 0; width: 45%; height: 100%; opacity: 0; }
+  12% { opacity: 1; }
+  97% { left: calc(100% - 14px); top: calc(50% - 7px); width: 14px; height: 14px; opacity: 1; }
+  100% { left: calc(100% - 12px); top: calc(50% - 6px); width: 12px; height: 12px; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .hw-module.presets::after { animation: none; opacity: 0; } }

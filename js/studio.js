@@ -1344,6 +1344,15 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.67", "19 décembre 2026", [
+    "PRESETS : le faisceau rouge part large dans le sombre à gauche, se resserre en allant vers la droite et devient un point quand il touche le bord droit, en une mesure.",
+  ], ],
+  [ "2.66", "19 décembre 2026", [
+    "PRESETS : la vague rouge part du sombre et finit dans le sombre, sans à-coup quand elle repart.",
+  ], ],
+  [ "2.65", "19 décembre 2026", [
+    "PATTERNS : le bouton Couper devient SAVE. Un appui le fait clignoter, puis l'appui sur une case l'enregistre avec tous les réglages du moment.",
+  ], ],
   [ "2.64", "19 décembre 2026", [
     "Le bouton GENERATE NEW VARIATION SET passe tout à droite de la ligne VARIATIONS, après CLEAR.",
   ], ],
@@ -2180,16 +2189,23 @@
       if (engine.isPlaying) { want = i; show(); return; } /* part au 1 de la mesure suivante */
       cur = i; want = -1; load(slots[i], false); store(); show();
     };
-    btns.forEach((b, i) => b.addEventListener('click', () => go(i)));
+    /* v2.65 : SAVE clignote jusqu'au choix d'une case, qui reçoit alors tous les réglages du moment */
+    let saving = false;
+    const saveBtn = $('patSave');
+    const showSave = () => { if (saveBtn) { saveBtn.classList.toggle('arm', saving); saveBtn.setAttribute('aria-pressed', String(saving)); } const box = document.querySelector('.tp-patterns'); if (box) box.classList.toggle('saving', saving); };
+    if (saveBtn) saveBtn.addEventListener('click', () => { saving = !saving; showSave(); });
+    btns.forEach((b, i) => b.addEventListener('click', () => {
+      if (saving) { saving = false; showSave(); slots[i] = snap(); cur = i; want = -1; store(); show(); flash(b, '✓', 900); return; }
+      go(i);
+    }));
     const prevBar = studioHooks.barStart;
     studioHooks.barStart = function () {
       if (want >= 0) { const i = want; want = -1; cur = i; load(slots[i], true); store(); show(); }
       if (prevBar) return prevBar.apply(this, arguments);
     };
     setInterval(() => { if (want >= 0 && !engine.isPlaying) { const i = want; want = -1; cur = i; load(slots[i], false); store(); show(); } }, 200);
-    const cut = $('patCut'), cpy = $('patCopy'), pst = $('patPaste');
+    const cpy = $('patCopy'), pst = $('patPaste');
     if (cpy) cpy.addEventListener('click', () => { clip = snap(); showTools(); flash(cpy, '✓', 900); });
-    if (cut) cut.addEventListener('click', () => { clip = snap(); slots[cur] = null; store(); show(); showTools(); flash(cut, '✓', 900); });
     if (pst) pst.addEventListener('click', () => {
       if (!clip) return;
       slots[cur] = JSON.parse(JSON.stringify(clip)); store(); show();
