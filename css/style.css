@@ -1497,3 +1497,22 @@ button.demo-badge { cursor: pointer; }
   animation: psTravel var(--ps-bar, 2s) linear infinite; }
 .bar-slit.ps-bar > i { animation-name: psTravel2; }
 @media (prefers-reduced-motion: reduce) { .bar-slit { display: none; } }
+/* v2.74 : PROFIL dans les préférences */
+.pref-prof { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pref-prof .hw-btn { min-height: 40px; font-size: 12px; letter-spacing: .08em; }
+/* v2.75 : la fente dans chaque case, devant le fond et derrière le contenu, coupée au bord de la case */
+.bar-slit { visibility: hidden; }
+.hw-module.has-slit { isolation: isolate; }
+.mod-slit { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.mod-slit > i { position: absolute; top: 0; bottom: 0; left: 0; width: 0; mix-blend-mode: multiply; will-change: transform;
+  background: linear-gradient(90deg, #fff 0%, #c9c9c9 25%, #7a7a7a 50%, #c9c9c9 75%, #fff 100%); }
+@media (prefers-reduced-motion: reduce) { .mod-slit { display: none; } }
+.mod-slit > i { mix-blend-mode: normal; background: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.18) 25%, rgba(0,0,0,.45) 50%, rgba(0,0,0,.18) 75%, transparent 100%); }
+.hw-module.has-slit > .mod-slit.mod-slit { position: absolute; z-index: -1; }
+/* sur les fonds presque noirs, un simple assombrissement ne se voit pas : la fente prend la teinte de la case (assombrie) ;
+   elle passe aussi devant les dessins de fond (courbes remplies) */
+.hw-module.has-slit > .sec-art { z-index: -2; }
+.mod-slit > i { background:
+  linear-gradient(90deg, transparent 0%, rgba(0,0,0,.2) 25%, rgba(0,0,0,.4) 50%, rgba(0,0,0,.2) 75%, transparent 100%),
+  linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--tint, #d8ff2e) 18%, transparent) 25%, color-mix(in srgb, var(--tint, #d8ff2e) 38%, transparent) 50%, color-mix(in srgb, var(--tint, #d8ff2e) 18%, transparent) 75%, transparent 100%); }
+.mod-slit > i { background: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 22%, rgba(0,0,0,.68) 50%, rgba(0,0,0,.35) 78%, transparent 100%); }
