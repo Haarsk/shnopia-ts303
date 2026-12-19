@@ -162,12 +162,12 @@
     });
     return sec;
   });
-  /* Un appui sans glisser sur un potard cerclé de rouge le sélectionne ou le désélectionne */
+  /* Un appui sans glisser sur un potard le sélectionne ou le désélectionne (pour REC, DEL et RANDOM de sa section).
+     v2.55 : tous les potards se sélectionnent, plus seulement ceux qui ont déjà un mouvement enregistré. */
   knobWraps.forEach((w) => {
     let down = null;
     const toggle = () => {
       const p = w.dataset.param;
-      if (!lanes[p]) return;
       if (autoSel.has(p)) autoSel.delete(p); else autoSel.add(p);
       refreshAutoUI();
     };
@@ -182,14 +182,12 @@
 
   function refreshAutoUI() {
     const names = Object.keys(lanes);
-    Array.from(autoSel).forEach((p) => { if (!lanes[p]) autoSel.delete(p); });
     knobWraps.forEach((w) => {
       const has = !!lanes[w.dataset.param];
       w.classList.toggle('has-auto', has);
       w.classList.toggle('auto-sel', autoSel.has(w.dataset.param));
       const body = w.querySelector('.knob-body');
-      if (has) body.title = 'Mouvement enregistré. Un appui : sélectionner pour DEL et REC de la section';
-      else body.removeAttribute('title');
+      body.title = (has ? 'Mouvement enregistré. ' : '') + 'Un appui : sélectionner pour REC, DEL et RANDOM de la section';
     });
     sections.forEach((sec) => {
       const rec = sec.wraps.filter((w) => lanes[w.dataset.param]).length;
@@ -1349,6 +1347,7 @@
   [ "2.55", "19 décembre 2026", [
     "Presets d'usine : la RESONANCE ne dépasse pas 50 % de la course sur 80 % des presets (80 % au grand maximum sur les autres). Chaque preset garde toujours le même plafond.",
     "RANDOM efface les anciens mouvements de la section avant d'écrire les nouveaux (ou ceux des potards sélectionnés).",
+    "Un appui sur n'importe quel potard le sélectionne (contour jaune) pour REC, DEL et RANDOM de sa section, même s'il n'a encore aucun mouvement.",
     "RANDOM garde une taille fixe : le nom du mouvement ne fait plus grandir le bouton ni la fenêtre du module.",
     "Le bouton LOOP VARIATION passe par 3 positions à chaque appui : OFF (pas de break automatique), LOOP 1 VARIATION et LOOP VARIATION (les 8 variations s'enchaînent, comme avant).",
     "LOOP 1 VARIATION : chaque break rejoue la variation en cours, verrouillée. Un clic sur une autre variation la remplace : elle part après le prochain break, puis c'est elle qui reste.",
