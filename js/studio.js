@@ -1344,6 +1344,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.72", "19 décembre 2026", [
+    "Le bouton LOOP VARIATION garde toujours la même taille, qu'il soit sur OFF, LOOP 1 VARIATION ou LOOP VARIATION : il ne rétrécit plus en passant à OFF.",
+  ], ],
   [ "2.71", "19 décembre 2026", [
     "Les 4 cases du synthé (VCO, VCF, LFO, effets) : le fond coloré est maintenant accroché aux courbes dessinées. Chaque courbe est remplie de la couleur de sa case, donc quand on tourne un potard et que la courbe bouge, le fond coloré bouge avec elle, sans sortir de la case. Ça marche aussi avec les mouvements enregistrés : pendant la lecture, le fond danse avec eux.",
   ], ],
@@ -2346,7 +2349,10 @@
     const chainBtn = $('varLoopBtn');
     const showMode = () => {
       if (!chainBtn) return;
-      chainBtn.textContent = MODE_LABEL[chainMode];
+      /* v2.72 : les 3 libellés sont empilés dans la même case (un seul visible), le bouton garde donc toujours
+         la largeur du plus long : il ne change plus de taille en passant à OFF */
+      if (!chainBtn.querySelector('.vl-lab')) chainBtn.innerHTML = Object.keys(MODE_LABEL).map((m) => `<span class="vl-lab" data-m="${m}">${MODE_LABEL[m]}</span>`).join('');
+      chainBtn.querySelectorAll('.vl-lab').forEach((sp) => sp.classList.toggle('on', sp.dataset.m === chainMode));
       chainBtn.title = MODE_TITLE[chainMode];
       chainBtn.classList.toggle('lit', chainMode !== 'off');
       chainBtn.classList.toggle('one', chainMode === 'one');

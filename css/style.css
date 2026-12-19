@@ -1485,3 +1485,7 @@ button.demo-badge { cursor: pointer; }
 .sec-art path.sec-fill { stroke: none; }
 .sec-art-vcf path.sec-line:nth-child(4) { stroke: var(--yk-ac); }
 .sec-art-vcf path.sec-line:nth-child(5), .sec-art-vcf path.sec-line:nth-child(6) { stroke: var(--yk-red); }
+/* v2.72 : LOOP VARIATION à largeur fixe (3 libellés empilés, un seul visible) */
+.var-loop { display: inline-grid; place-items: center; }
+.var-loop > .vl-lab { grid-area: 1 / 1; visibility: hidden; white-space: nowrap; }
+.var-loop > .vl-lab.on { visibility: visible; }
