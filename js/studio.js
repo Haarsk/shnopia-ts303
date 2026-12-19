@@ -1344,6 +1344,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.59", "19 décembre 2026", [
+    "Le fond rouge vif de la case PRESETS est calé sur le tempo : il s'allume sur le 1 de chaque mesure et s'éteint en fondu sur les 4 temps. À l'arrêt, il reprend son lent fondu.",
+  ], ],
   [ "2.58", "19 décembre 2026", [
     "Nouveau bouton ONLY VARIATION : quand il est allumé, la TS303 ne joue plus que des variations, enchaînées au hasard, toujours au 1er temps.",
     "Le bouton d'à côté règle la durée de chaque variation : chaque appui ajoute une mesure (1, 2, 3, 4, puis 1). À 4 mesures, la 4e mesure est un break joué par une autre variation.",
@@ -2426,6 +2429,21 @@
         if (on) { on.classList.remove('hit'); void on.offsetWidth; on.classList.add('hit'); }
       }
     };
+  })();
+
+  /* v2.59 : le fond rouge de la case PRESETS bat la mesure : il s'allume sur le 1 et s'éteint en fondu sur les 4 temps,
+     calé sur le tempo. À l'arrêt, il reprend son lent fondu. */
+  (() => {
+    const box = document.querySelector('.hw-module.presets');
+    if (!box) return;
+    const prevVisual = studioHooks.visual;
+    studioHooks.visual = function (item) {
+      if (prevVisual) prevVisual.apply(this, arguments);
+      if (item.loopPos % 16 !== 0) return;
+      box.style.setProperty('--ps-bar', (240 / (engine.bpm || 120)).toFixed(3) + 's');
+      box.classList.remove('ps-bar'); void box.offsetWidth; box.classList.add('ps-bar');
+    };
+    setInterval(() => { if (!engine.isPlaying && box.classList.contains('ps-bar')) box.classList.remove('ps-bar'); }, 300);
   })();
 
   /* -----------------------------------------------------------------------
