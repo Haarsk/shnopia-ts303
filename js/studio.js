@@ -1344,6 +1344,12 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.54", "19 décembre 2026", [
+    "Presets d'usine : la RESONANCE est baissée d'un quart et ne dépasse jamais 80 % de la course du potard, mouvements compris.",
+    "Presets animés : 2 potards en mouvement au plus (le CUTOFF et celui qui bouge le plus), avec des mouvements fluides, sans saut brusque.",
+    "VARIATIONS : « 1 clic : à la mesure 4 » et « 2 clics : en boucle » écrits à côté des 8 boutons.",
+    "PRESETS : SAVE passe avant SYNC, et ce que fait SYNC est écrit à côté (actif : le preset part après le prochain break ; désactivé : il démarre tout de suite).",
+  ], ],
   [ "2.53", "18 décembre 2026", [
     "RANDOM (sans potard sélectionné) ne bouge plus toute la section : 1 ou 2 potards, rarement 3, parmi les 4 premiers, avec un mouvement fluide (montée, descente, vague, build-up). Le 2e potard bouge moins fort et en décalé, pour que tout ne change pas en même temps.",
     "Avec des potards sélectionnés, RANDOM agit sur eux, avec tous les mouvements comme avant.",
