@@ -130,6 +130,8 @@
       do { k = allowed[Math.floor(Math.random() * allowed.length)]; } while (allowed.length > 1 && k === sec.lastRnd);
       sec.lastRnd = k;
       const move = RND_MOVES[k];
+      /* v2.55 : RANDOM efface d'abord les anciens mouvements (toute la section sans sélection, sinon les potards choisis), puis écrit les nouveaux */
+      (auto ? sec.all() : t).forEach((p) => { delete lanes[p]; });
       const len = loopLen();
       const seed = Math.random;
       const steps = Array.from({ length: 8 }, () => seed()); /* paliers tirés une fois pour toute la section */
@@ -160,12 +162,12 @@
     });
     return sec;
   });
-  /* Un appui sans glisser sur un potard cerclé de rouge le sélectionne ou le désélectionne */
+  /* Un appui sans glisser sur un potard le sélectionne ou le désélectionne (pour REC, DEL et RANDOM de sa section).
+     v2.55 : tous les potards se sélectionnent, plus seulement ceux qui ont déjà un mouvement enregistré. */
   knobWraps.forEach((w) => {
     let down = null;
     const toggle = () => {
       const p = w.dataset.param;
-      if (!lanes[p]) return;
       if (autoSel.has(p)) autoSel.delete(p); else autoSel.add(p);
       refreshAutoUI();
     };
@@ -180,14 +182,12 @@
 
   function refreshAutoUI() {
     const names = Object.keys(lanes);
-    Array.from(autoSel).forEach((p) => { if (!lanes[p]) autoSel.delete(p); });
     knobWraps.forEach((w) => {
       const has = !!lanes[w.dataset.param];
       w.classList.toggle('has-auto', has);
       w.classList.toggle('auto-sel', autoSel.has(w.dataset.param));
       const body = w.querySelector('.knob-body');
-      if (has) body.title = 'Mouvement enregistré. Un appui : sélectionner pour DEL et REC de la section';
-      else body.removeAttribute('title');
+      body.title = (has ? 'Mouvement enregistré. ' : '') + 'Un appui : sélectionner pour REC, DEL et RANDOM de la section';
     });
     sections.forEach((sec) => {
       const rec = sec.wraps.filter((w) => lanes[w.dataset.param]).length;
@@ -1344,6 +1344,14 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.55", "19 décembre 2026", [
+    "Presets d'usine : la RESONANCE ne dépasse pas 50 % de la course sur 80 % des presets (80 % au grand maximum sur les autres). Chaque preset garde toujours le même plafond.",
+    "RANDOM efface les anciens mouvements de la section avant d'écrire les nouveaux (ou ceux des potards sélectionnés).",
+    "Un appui sur n'importe quel potard le sélectionne (contour jaune) pour REC, DEL et RANDOM de sa section, même s'il n'a encore aucun mouvement.",
+    "RANDOM garde une taille fixe : le nom du mouvement ne fait plus grandir le bouton ni la fenêtre du module.",
+    "Le bouton LOOP VARIATION passe par 3 positions à chaque appui : OFF (pas de break automatique), LOOP 1 VARIATION et LOOP VARIATION (les 8 variations s'enchaînent, comme avant).",
+    "LOOP 1 VARIATION : chaque break rejoue la variation en cours, verrouillée. Un clic sur une autre variation la remplace : elle part après le prochain break, puis c'est elle qui reste.",
+  ], ],
   [ "2.54", "19 décembre 2026", [
     "Presets d'usine : la RESONANCE est baissée d'un quart et ne dépasse jamais 80 % de la course du potard, mouvements compris.",
     "Presets animés : 2 potards en mouvement au plus (le CUTOFF et celui qui bouge le plus), avec des mouvements fluides, sans saut brusque.",
@@ -2009,7 +2017,7 @@
     if (st) st.keepDrums = true;
     if (st && st.k) PRESET_FX(st.k, m.family, m.name, st.b);
     if (st && st.k) smoothPresetMoves(st); // v2.54 : 2 potards en mouvement au plus, de façon fluide
-    if (st && st.k) tamePresetResonance(st.k, st.a); // v2.54 : résonance baissée, 80 % de la course au grand maximum
+    if (st && st.k) tamePresetResonance(st.k, st.a, m.name); // v2.54/v2.55 : résonance baissée, 50 % max sur 80 % des presets, 80 % max sur les autres
     if (st && st.a) Object.keys(PRESET_MIX_CAP).forEach((k) => { if (Array.isArray(st.a[k])) st.a[k].forEach((pt) => { pt[1] = Math.min(pt[1], PRESET_MIX_CAP[k]); }); });
     if (applyLoopState(st)) motionLoaded = true;
     if (wasPlaying && !synced) startTransport(); // repart du début, calé sur les mouvements (avec SYNC : déjà au premier temps)
@@ -2201,12 +2209,37 @@
     let nowOn = 0;       // variation en train de jouer
     let jump = 0;        // v2.49 : variation demandée pendant qu'une autre joue, elle part au 1 de la mesure suivante
     let chainOn = true;  // v2.46 LOOP VARIATION allumé par défaut (demande de l'utilisateur)
+    /* v2.55 : le bouton passe par 3 positions à chaque appui : OFF -> LOOP 1 VARIATION -> LOOP VARIATION -> OFF.
+       LOOP VARIATION (par défaut) : les 8 variations s'enchaînent, une par break (4e mesure).
+       LOOP 1 VARIATION : le break rejoue toujours la variation en cours (verrouillée). Un clic sur une autre variation
+       la remplace : elle part après le prochain break, puis c'est elle qui reste.
+       OFF : plus de break automatique. */
+    let chainMode = 'all';
+    let lockVar = 1;     // variation verrouillée en LOOP 1 VARIATION
+    let lastOn = 0;      // dernière variation jouée
+    const MODE_NEXT = { off: 'one', one: 'all', all: 'off' };
+    const MODE_LABEL = { off: 'OFF', one: 'LOOP 1 VARIATION', all: 'LOOP VARIATION' };
+    const MODE_TITLE = {
+      off: 'OFF : pas de break automatique. Appui = LOOP 1 VARIATION',
+      one: 'LOOP 1 VARIATION : chaque break (4e mesure) rejoue la variation en cours. Un clic sur une autre variation la remplace après le prochain break. Appui = LOOP VARIATION',
+      all: 'LOOP VARIATION : enchaîne les 8 variations, une par break (mesures 1 à 3 : la mélodie, mesure 4 : la variation suivante). Appui = OFF'
+    };
     const chainBtn = $('varLoopBtn');
-    if (chainBtn) { chainBtn.classList.add('lit'); chainBtn.setAttribute('aria-pressed', 'true'); }
+    const showMode = () => {
+      if (!chainBtn) return;
+      chainBtn.textContent = MODE_LABEL[chainMode];
+      chainBtn.title = MODE_TITLE[chainMode];
+      chainBtn.classList.toggle('lit', chainMode !== 'off');
+      chainBtn.classList.toggle('one', chainMode === 'one');
+      chainBtn.setAttribute('aria-pressed', String(chainMode !== 'off'));
+    };
+    showMode();
     if (chainBtn) chainBtn.addEventListener('click', () => {
-      chainOn = !chainOn;
-      chainBtn.classList.toggle('lit', chainOn);
-      chainBtn.setAttribute('aria-pressed', String(chainOn));
+      chainMode = MODE_NEXT[chainMode];
+      chainOn = chainMode !== 'off';
+      if (chainMode === 'one') lockVar = nowOn || lastOn || 1; // verrouille la variation en cours
+      showMode();
+      light();
     });
     const copy = (pat) => pat.map((st) => Object.assign({}, st));
     const oct = (v) => Math.max(-1, Math.min(2, v));
@@ -2282,7 +2315,7 @@
     });
     window.__varReset = () => { Object.assign(MAKE, ORIG); btns.forEach((b, i) => { b.title = ORIG_TITLES[i]; }); };
     /* v2.47 : avec LOOP VARIATION, la prochaine variation est signalée (contour en pointillés) */
-    const nextChain = () => jump || (chainOn && !loop && !fill ? (Math.floor(barN / 4) % 8) + 1 : 0);
+    const nextChain = () => jump || (chainOn && !loop && !fill ? (chainMode === 'one' ? lockVar : (Math.floor(barN / 4) % 8) + 1) : 0);
     const light = () => btns.forEach((b) => {
       const n = +b.dataset.variation;
       b.classList.toggle('next', n === nextChain() && n !== nowOn && engine.isPlaying);
@@ -2304,11 +2337,12 @@
     studioHooks.barPattern = (barStart) => {
       if (barStart) barN++;
       /* v2.45 LOOP VARIATION : à chaque 4e mesure, la variation suivante (1 → 8, puis on recommence) */
-      const chain = chainOn && barN % 4 === 0 && barN > 0 ? ((barN / 4 - 1) % 8) + 1 : 0;
+      const chain = chainOn && barN % 4 === 0 && barN > 0 ? (chainMode === 'one' ? lockVar : ((barN / 4 - 1) % 8) + 1) : 0;
       const j = barStart && barN > 0 ? jump : 0;
       if (barStart) jump = 0;
       const n = j || loop || (fill && barN % 4 === 0 ? fill : 0) || chain;
       const delay = Math.max(0, (engine.nextNoteTime - engine.ctx.currentTime) * 1000);
+      if (n) lastOn = n;
       setTimeout(() => { nowOn = n; light(); lightBox(); }, delay);
       return n ? MAKE[n](pattern) : null;
     };
@@ -2323,7 +2357,12 @@
     btns.forEach((b) => b.addEventListener('click', () => {
       const n = +b.dataset.variation;
       const t = performance.now();
-      if (lastBtn === n && t - lastT < 400 && swapped) {
+      if (chainMode === 'one' && !(lastBtn === n && t - lastT < 400)) {
+        /* v2.55 LOOP 1 VARIATION : la variation choisie devient la variation verrouillée, elle part après le prochain break */
+        lockVar = n; fill = 0; jump = 0;
+        if (loop && loop !== n) loop = 0;
+        lastBtn = n; lastT = t; swapped = false;
+      } else if (lastBtn === n && t - lastT < 400 && swapped) {
         /* v2.49 : double appui sur la variation qui prend la relève = elle tourne en boucle à partir de la mesure suivante */
         jump = n; loop = n; fill = 0; lastBtn = 0; swapped = false;
       } else if (nowOn && n !== nowOn && engine.isPlaying) {
@@ -2342,7 +2381,7 @@
       }
       light();
     }));
-    window.__varState = () => ({ fill, loop, barN, nowOn, chainOn, jump });
+    window.__varState = () => ({ fill, loop, barN, nowOn, chainOn, chainMode, lockVar, jump });
     /* v2.47 : LED de tempo dans la barre VARIATIONS, en même temps que le cadre MESURE */
     const led = $('varLed');
     const prevVisual = studioHooks.visual;
