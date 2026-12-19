@@ -1419,6 +1419,12 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.78", "19 décembre 2026", [
+    "La catégorie MES 4 s'appelle maintenant Rask HDK. Elle commence par 2 nouveaux presets par défaut (RASK HDK 01 à 144 BPM, puis RASK HDK 02 à 147 BPM), joués tels quels avec leurs mouvements et leur boîte à rythme. Le synthé s'ouvre sur RASK HDK 01.",
+    "Dans l'écran du haut, un afficheur MORCEAU montre le nom du preset en cours. Un clic dessus permet de le renommer. La fente passe aussi sur l'écran.",
+    "STOP : un 2e appui, une fois arrêté, coupe tout ce qui sonne encore (note tenue, échos du delay, réverb, effets). Le son revient au prochain PLAY.",
+    "Version du propriétaire : bouton SAVE AS PRESET dans l'écran du haut. Un clic enregistre la config du moment comme nouveau preset Rask HDK, numéroté tout seul (RASK HDK 03, 04…) ou avec le nom tapé dans l'afficheur MORCEAU, sans limite, et visible par tout le monde.",
+  ], ],
   [ "2.77", "19 décembre 2026", [
     "La fente se voit aussi derrière les pistes de la boîte à rythme et les voies du mixer, en encore plus sombre, toujours derrière les pas, boutons et potards.",
   ], ],
@@ -2157,6 +2163,12 @@
     const wasPlaying = engine.isPlaying;
     // Un preset d'usine est construit à la demande, à partir de sa recette
     const st = m.state ? JSON.parse(JSON.stringify(m.state)) : m.make();
+    /* v2.78 : un preset Rask HDK est rejoué tel quel (son, mouvements, boîte à rythme), sans retouche */
+    if (m.exact) {
+      if (applyLoopState(st)) motionLoaded = true;
+      if (wasPlaying && !synced) startTransport();
+      return;
+    }
     // v2.46 : dosage des 4 effets propre au style du preset ; les mouvements de DRV MIX et DLY MIX restent plafonnés
     if (st) st.keepDrums = true;
     if (st && st.k) PRESET_FX(st.k, m.family, m.name, st.b);
@@ -2186,7 +2198,7 @@
     btn.type = 'button';
     btn.className = 'ps-fam';
     btn.dataset.fam = grp.label;
-    btn.textContent = grp.label === 'MES PRESETS' ? 'MES 4' : grp.label;
+    btn.textContent = grp.label;
     btn.title = `${grp.children.length} presets`;
     btn.addEventListener('click', () => gotoPreset(grp.children[0].index));
     presetFams.appendChild(btn);
@@ -2195,6 +2207,97 @@
   $('presetNext').addEventListener('click', () => gotoPreset(presetSelectEl.selectedIndex + 1));
   presetSelectEl.addEventListener('change', refreshPresetBar);
   refreshPresetBar();
+
+  /* v2.78 : RASK HDK (ex-MES 4). En tête de la catégorie : les 2 presets par défaut, puis ceux ajoutés par le
+     propriétaire avec SAVE AS PRESET (numérotés tout seuls, visibles par tout le monde), puis PAT 1 à 4.
+     Le portail donne raskUrl dans access.js : GET → { presets: [{ name, state }] } pour tous ;
+     POST { name, state } réservé au propriétaire (owner: true). Sans raskUrl (essais) : gardés dans ce navigateur. */
+  (() => {
+    const grp = presetSelectEl.querySelector('optgroup[label="Rask HDK"]');
+    if (!grp) return;
+    const acc = window.TS303_ACCESS || {};
+    const url = typeof acc.raskUrl === 'string' && acc.raskUrl ? acc.raskUrl : '';
+    const LOCAL = 'shnopia-ts303-rask';
+    const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const owner = acc.owner === true || (local && /[?&]owner\b/.test(location.search));
+    let count = 0;
+    let anchor = grp.firstChild; /* les presets Rask se rangent avant PAT 1 */
+    const valid = (st) => st && st.v === 1 && Array.isArray(st.p) && st.p.length === 16 && st.k && typeof st.k === 'object';
+    function add(name, state) {
+      if (!valid(state)) return null;
+      const i = MOTION_ALL.length;
+      MOTION_ALL.push({ family: 'Rask HDK', name, state, exact: true });
+      const opt = document.createElement('option');
+      opt.value = String(baseCount + i);
+      opt.textContent = `${name} · ${Math.round(state.b) || ''} BPM`;
+      grp.insertBefore(opt, anchor);
+      count++;
+      return opt;
+    }
+    (window.RASK_DEFAULTS || []).forEach((r) => add(r.name, r.state));
+    const nextName = () => `RASK HDK ${String(count + 1).padStart(2, '0')}`;
+    const readLocal = () => { try { const a = JSON.parse(localStorage.getItem(LOCAL) || '[]'); return Array.isArray(a) ? a : []; } catch (err) { return []; } };
+    const loadSaved = async () => {
+      let list = [];
+      if (url) {
+        try {
+          const r = await fetch(url, { credentials: 'include', cache: 'no-store' });
+          if (r.ok) { const j = await r.json(); if (j && Array.isArray(j.presets)) list = j.presets; }
+        } catch (err) { /* hors ligne : seulement les 2 presets par défaut */ }
+      } else list = readLocal();
+      list.forEach((r) => r && add(typeof r.name === 'string' ? r.name.slice(0, 40) : nextName(), r.state));
+      refreshPresetBar();
+    };
+    loadSaved();
+    /* au démarrage, le premier preset Rask HDK (sauf lien de partage) */
+    window.addEventListener('DOMContentLoaded', () => {
+      if (/[#&][slj]=/.test(location.hash) || !grp.firstElementChild) return;
+      gotoPreset(grp.firstElementChild.index);
+    });
+    /* Afficheur MORCEAU : nom du preset choisi ; un clic permet de le renommer (le nouveau nom sert au prochain SAVE AS PRESET) */
+    const tBtn = $('lcdTitle'), tTxt = $('lcdTitleText');
+    let custom = '';
+    const presetName = () => { const o = presetSelectEl.selectedOptions[0]; return o ? o.textContent.replace(/\s*~$/, '').replace(/^PAT \d+:\s*/, '').replace(/\s*·\s*\d+ BPM$/, '') : ''; };
+    const showTitle = () => { if (tTxt) tTxt.textContent = custom || presetName() || '—'; };
+    presetSelectEl.addEventListener('change', () => { custom = ''; showTitle(); });
+    setTimeout(showTitle, 0);
+    if (tBtn) tBtn.addEventListener('click', () => {
+      if (tBtn.querySelector('input')) return;
+      const inp = document.createElement('input');
+      inp.type = 'text'; inp.maxLength = 40; inp.value = tTxt.textContent === '—' ? '' : tTxt.textContent;
+      inp.className = 'lcd-title-in'; inp.setAttribute('aria-label', 'Nom du morceau');
+      tTxt.hidden = true; tBtn.appendChild(inp); inp.focus(); inp.select();
+      let closed = false;
+      const done = (keep) => {
+        if (closed) return;
+        closed = true;
+        const v = inp.value.replace(/[<>]/g, '').trim();
+        if (keep && v) custom = v;
+        inp.remove(); tTxt.hidden = false; showTitle();
+      };
+      inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') done(true); else if (e.key === 'Escape') done(false); });
+      inp.addEventListener('click', (e) => e.stopPropagation());
+      inp.addEventListener('blur', () => done(true));
+    });
+    const btn = $('raskSaveBtn');
+    if (!btn || !owner) return;
+    btn.hidden = false;
+    btn.addEventListener('click', async () => {
+      const name = (custom && !Array.from(grp.children).some((o) => o.textContent.startsWith(custom + ' ·'))) ? custom : nextName();
+      const state = JSON.parse(JSON.stringify(loopState()));
+      try {
+        if (url) {
+          const r = await fetch(url, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'ts303', name, state }) });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+        } else {
+          const all = readLocal(); all.push({ name, state }); localStorage.setItem(LOCAL, JSON.stringify(all));
+        }
+      } catch (err) { flash(btn, 'ÉCHEC, RÉESSAIE', 2200); return; }
+      const opt = add(name, state);
+      if (opt) { presetSelectEl.value = opt.value; refreshPresetBar(); custom = ''; showTitle(); }
+      flash(btn, `✓ ${name}`, 2200);
+    });
+  })();
 
   // En revenant à un preset simple, on retire les mouvements du preset animé
   studioHooks.presetLoaded = () => {
@@ -2717,7 +2820,7 @@
     const addSlit = (m) => {
       if (m.querySelector(':scope > .mod-slit')) return;
       const s = document.createElement('div');
-      s.className = 'mod-slit' + (m.classList.contains('hw-module') ? '' : ' deep');
+      s.className = 'mod-slit' + (m.classList.contains('lcd-screen') ? ' lcd' : m.classList.contains('hw-module') ? '' : ' deep');
       s.setAttribute('aria-hidden', 'true');
       s.innerHTML = '<i></i>';
       m.classList.add('has-slit');
@@ -2726,7 +2829,7 @@
     };
     const scan = () => {
       for (let n = mods.length - 1; n >= 0; n--) if (!mods[n].m.isConnected) mods.splice(n, 1);
-      document.querySelectorAll('.hw-module:not(.presets), .dr-row, .mx-strip').forEach(addSlit);
+      document.querySelectorAll('.hw-module:not(.presets), .dr-row, .mx-strip, .lcd-screen').forEach(addSlit);
     };
     scan();
     setInterval(scan, 1000);

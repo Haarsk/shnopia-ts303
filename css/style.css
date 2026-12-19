@@ -1535,3 +1535,25 @@ button.demo-badge { cursor: pointer; }
 /* v2.77 : la fente derrière les pistes de la boîte à rythme et les voies du mixer, plus sombre */
 .dr-row.has-slit, .mx-strip.has-slit { position: relative; isolation: isolate; }
 .mod-slit.deep > i { background: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.5) 22%, rgba(0,0,0,.85) 50%, rgba(0,0,0,.5) 78%, transparent 100%); }
+/* v2.78 : SAVE AS PRESET dans l'écran (propriétaire) */
+.lcd-rask { align-self: center; margin: 0 auto; padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(216,255,46,.55); background: rgba(216,255,46,.08);
+  color: #d8ff2e; font: 800 10px/1.15 ui-monospace, monospace; letter-spacing: .1em; text-shadow: 0 0 6px rgba(216,255,46,.6); cursor: pointer; white-space: normal; max-width: 120px; }
+.lcd-rask:hover { background: rgba(216,255,46,.18); }
+.lcd-rask:active { transform: translateY(1px); }
+.lcd-rask[hidden] { display: none; }
+/* v2.78 : afficheur MORCEAU (nom du morceau, cliquable) et fente sur l'écran */
+.lcd-title { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 2px 4px; border: 0; border-radius: 4px; background: transparent; color: inherit; text-align: left; cursor: text; line-height: 1; }
+.lcd-title small { font-size: 8px; letter-spacing: .18em; opacity: .75; }
+.lcd-title b { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.1 ui-monospace, monospace; letter-spacing: .06em; }
+.lcd-title:hover b { text-decoration: underline dotted; }
+.lcd-title-in { width: 100%; background: #000; color: #d8ff2e; border: 1px solid rgba(216,255,46,.6); border-radius: 3px; font: 700 14px/1.2 ui-monospace, monospace; padding: 1px 4px; }
+.lcd-screen.has-slit { position: relative; isolation: isolate; }
+.mod-slit.lcd > i { background: linear-gradient(90deg, transparent 0%, rgba(216,255,46,.05) 22%, rgba(216,255,46,.14) 50%, rgba(216,255,46,.05) 78%, transparent 100%); }
+@media (max-width: 640px) {
+  .lcd-main { flex-wrap: wrap; row-gap: 6px; }
+  .lcd-title { order: 5; flex-basis: 100%; padding: 2px 0; }
+  .lcd-rask { max-width: 84px; padding: 4px 6px; font-size: 9px; }
+}
+/* v2.78 : 2e appui sur STOP = tout coupé */
+#stopBtn.kill { animation: stopKill .6s ease-out; }
+@keyframes stopKill { 0% { box-shadow: 0 0 0 0 rgba(255,60,60,.9), inset 0 0 18px rgba(255,60,60,.8); } 100% { box-shadow: 0 0 0 14px rgba(255,60,60,0), inset 0 0 0 rgba(255,60,60,0); } }
