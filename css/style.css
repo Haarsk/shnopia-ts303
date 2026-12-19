@@ -1302,3 +1302,6 @@ button.demo-badge { cursor: pointer; }
 .sync-hint { display: inline-flex; flex-direction: column; gap: 1px; line-height: 1.25; }
 .sync-hint > span { opacity: .45; }
 .ps-sync.lit + .sync-hint .sh-on, .ps-sync:not(.lit) + .sync-hint .sh-off { opacity: 1; color: var(--yk-ac); }
+
+/* v2.55 : LOOP 1 VARIATION se distingue de LOOP VARIATION (contour blanc) */
+.var-loop.lit.one { box-shadow: 0 0 10px rgba(216,255,46,.6), inset 0 0 0 2px #fff; }
