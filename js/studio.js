@@ -1344,6 +1344,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.63", "19 décembre 2026", [
+    "PRESETS : plus de flash. Une vague rouge vif traverse la case de gauche à droite en une mesure, calée sur le tempo (elle repart sur chaque 1 pendant la lecture).",
+  ], ],
   [ "2.62", "19 décembre 2026", [
     "La ligne VARIATIONS (1 à 8, LOOP VARIATION, ONLY VARIATION, durée, ARP, CLEAR) se place entre les presets et les 4 modules du synthé.",
   ], ],
@@ -2514,7 +2517,10 @@
       box.style.setProperty('--ps-bar', (240 / (engine.bpm || 120)).toFixed(3) + 's');
       box.classList.remove('ps-bar'); void box.offsetWidth; box.classList.add('ps-bar');
     };
-    setInterval(() => { if (!engine.isPlaying && box.classList.contains('ps-bar')) box.classList.remove('ps-bar'); }, 300);
+    /* v2.63 : la vague tourne aussi à l'arrêt, à la durée d'une mesure du tempo affiché */
+    const setBar = () => box.style.setProperty('--ps-bar', (240 / (engine.bpm || 120)).toFixed(3) + 's');
+    setBar();
+    setInterval(() => { if (!engine.isPlaying) { setBar(); if (box.classList.contains('ps-bar')) box.classList.remove('ps-bar'); } }, 300);
   })();
 
   /* -----------------------------------------------------------------------
