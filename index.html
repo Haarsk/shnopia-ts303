@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=81" />
-  <link rel="stylesheet" href="css/tailwind.css?v=81" />
+  <link rel="stylesheet" href="css/style.css?v=83" />
+  <link rel="stylesheet" href="css/tailwind.css?v=83" />
 </head>
 <body>
 
@@ -103,10 +103,22 @@
         <button id="autoRecBtn" class="tp-btn tp-rec" aria-pressed="false" title="REC : enregistre les mouvements de potards en effaçant ce qui était enregistré au passage"><i>●</i><span>REC</span></button>
         <button id="autoDubBtn" class="tp-btn tp-dub" aria-pressed="false" title="OVERDUB : enregistre les mouvements de potards par-dessus ceux déjà enregistrés"><i>⊕</i><span>OVERDUB</span></button>
         <button id="autoDelBtn" class="tp-btn tp-del" disabled title="Effacer tous les mouvements de potards enregistrés (automation)"><i>✕</i><span>DEL AUTOMATION</span></button>
+        <!-- v2.61 : 8 PATTERNS qui mémorisent tous les réglages, + couper / copier / coller -->
+        <div class="tp-pm">
+        <div class="tp-measures tp-patterns" role="group" aria-label="Patterns">
+          <span>PATTERNS</span>
+          <div class="tp-segs tp-pats"><button type="button" class="tp-pat lit" data-pat="1" title="Pattern 1 : un appui le charge (au 1er temps de la mesure suivante pendant la lecture). Les réglages du pattern en cours y sont gardés.">1</button><button type="button" class="tp-pat" data-pat="2" title="Pattern 2 : un appui le charge (au 1er temps de la mesure suivante pendant la lecture). Les réglages du pattern en cours y sont gardés.">2</button><button type="button" class="tp-pat" data-pat="3" title="Pattern 3 : un appui le charge (au 1er temps de la mesure suivante pendant la lecture). Les réglages du pattern en cours y sont gardés.">3</button><button type="button" class="tp-pat" data-pat="4" title="Pattern 4 : un appui le charge (au 1er temps de la mesure suivante pendant la lecture). Les réglages du pattern en cours y sont gardés.">4</button><button type="button" class="tp-pat" data-pat="5" title="Pattern 5 : un appui le charge (au 1er temps de la mesure suivante pendant la lecture). Les réglages du pattern en cours y sont gardés.">5</button><button type="button" class="tp-pat" data-pat="6" title="Pattern 6 : un appui le charge (au 1er temps de la mesure suivante pendant la lecture). Les réglages du pattern en cours y sont gardés.">6</button><button type="button" class="tp-pat" data-pat="7" title="Pattern 7 : un appui le charge (au 1er temps de la mesure suivante pendant la lecture). Les réglages du pattern en cours y sont gardés.">7</button><button type="button" class="tp-pat" data-pat="8" title="Pattern 8 : un appui le charge (au 1er temps de la mesure suivante pendant la lecture). Les réglages du pattern en cours y sont gardés.">8</button></div>
+          <div class="tp-pat-tools">
+            <button type="button" id="patCut" class="tp-pat-tool" title="Couper : met le pattern en cours dans le presse-papier et vide sa case">✂</button>
+            <button type="button" id="patCopy" class="tp-pat-tool" title="Copier : met le pattern en cours dans le presse-papier">⧉</button>
+            <button type="button" id="patPaste" class="tp-pat-tool" title="Coller : remplace le pattern en cours par celui du presse-papier" disabled>⎘</button>
+          </div>
+        </div>
         <div class="tp-measures" role="group" aria-label="Nombre de mesures de la boucle">
           <span>MESURES</span>
           <div class="tp-segs"><button class="tp-seg lit" data-bars="1">1</button><button class="tp-seg" data-bars="2">2</button><button class="tp-seg" data-bars="4">4</button><button class="tp-seg" data-bars="8">8</button><button class="tp-seg" data-bars="16">16</button><button class="tp-seg" data-bars="32">32</button><button class="tp-seg" data-bars="64">64</button><button class="tp-seg" data-bars="128">128</button></div>
           <select id="barsSelect" hidden aria-hidden="true"><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32">32</option><option value="64">64</option><option value="128">128</option></select>
+        </div>
         </div>
         <!-- v2.60 : boucle auto, exports et fichiers sur une seule ligne (deux sur téléphone) -->
         <div class="tp-bar"><div class="tp-bar-in">
@@ -155,6 +167,32 @@
         <span class="ps-note">SAVE mémorise dans PAT 1 à 4</span>
         <button id="presetSyncBtn" class="hw-btn hw-btn-dark ps-sync lit" aria-pressed="true" title="SYNC : pendant la lecture, le preset choisi attend le premier temps de la mesure suivante pour changer"><span>SYNC</span></button>
         <span class="ps-note sync-hint"><span class="sh-on">Sync actif : le preset part après le prochain break</span><span class="sh-off">Sync désactivé : le preset démarre tout de suite</span></span>
+      </div>
+    </section>
+
+    <!-- v2.62 : la ligne VARIATIONS, entre les presets et les modules du synthé -->
+    <section class="hw-module mb-2.5 m-seq var-strip" aria-label="Variations">
+      <div class="module-header flex-wrap gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <div class="var-box" id="varBox" role="group" aria-label="Variations de la mélodie">
+            <i class="var-led" id="varLed" aria-hidden="true" title="Tempo : vert sur chaque temps, rouge sur le 1"></i>
+            <span>VARIATIONS</span>
+            <button type="button" class="var-btn" data-variation="1" aria-pressed="false" title="Variation 1 : sauts d'octave. Un appui = à la mesure 4, double appui = en boucle">1</button>
+            <button type="button" class="var-btn" data-variation="2" aria-pressed="false" title="Variation 2 : la mélodie à l'envers, par demi-mesure. Un appui = à la mesure 4, double appui = en boucle">2</button>
+            <button type="button" class="var-btn" data-variation="3" aria-pressed="false" title="Variation 3 : notes voisines dans la gamme, plus de slides. Un appui = à la mesure 4, double appui = en boucle">3</button>
+            <button type="button" class="var-btn" data-variation="4" aria-pressed="false" title="Variation 4 : rythme syncopé, accents déplacés. Un appui = à la mesure 4, double appui = en boucle">4</button>
+            <button type="button" class="var-btn" data-variation="5" aria-pressed="false" title="Variation 5 : question / réponse, la fin monte d'une octave. Un appui = à la mesure 4, double appui = en boucle">5</button>
+            <button type="button" class="var-btn" data-variation="6" aria-pressed="false" title="Variation 6 : dépouillée, moins de notes. Un appui = à la mesure 4, double appui = en boucle">6</button>
+            <button type="button" class="var-btn" data-variation="7" aria-pressed="false" title="Variation 7 : roulement, les silences sont remplis. Un appui = à la mesure 4, double appui = en boucle">7</button>
+            <button type="button" class="var-btn" data-variation="8" aria-pressed="false" title="Variation 8 : acid nerveux, accents sur les contretemps. Un appui = à la mesure 4, double appui = en boucle">8</button>
+            <small class="var-hint" aria-hidden="true"><b>Simple clic</b> for next transition<br><b>Double clic</b> for lock variation</small>
+          </div>
+          <button type="button" id="varLoopBtn" class="hw-btn hw-btn-dark var-loop lit" aria-pressed="true" title="LOOP VARIATION : enchaîne les 8 variations, chacune en break sur la 4e mesure (mesures 1 à 3 : la mélodie, mesure 4 : la variation suivante). Allumé par défaut.">LOOP VARIATION</button>
+          <button type="button" id="varOnlyBtn" class="hw-btn hw-btn-dark var-only" aria-pressed="false" title="ONLY VARIATION : il ne joue plus que des variations, tirées au hasard. Le bouton d'à côté choisit combien de mesures dure chacune (1 à 4 ; à 4, une autre variation fait le break sur la 4e mesure).">ONLY VARIATION</button>
+          <button type="button" id="varResBtn" class="hw-btn hw-btn-dark var-res" title="Durée de chaque variation en ONLY VARIATION : chaque appui ajoute une mesure (1, 2, 3, 4, puis 1). À 4 mesures, la 4e est un break avec une autre variation.">1 MES</button>
+          <button id="arpBtn" class="hw-btn hw-btn-dark" aria-pressed="false" title="Arpégiateur : le séquenceur garde son rythme et joue les notes du clavier">ARP</button>
+          <button id="clearPatBtn" class="hw-btn text-[9px] px-2">CLEAR</button>
+        </div>
       </div>
     </section>
 
@@ -384,24 +422,6 @@
             <button id="acidGenBtn" class="hw-btn gen-btn" title="Générer une ligne de basse Acid aléatoire">⚡ GENERATE ACID LEAD THEME</button>
             <button type="button" id="varGenBtn" class="hw-btn gen-btn var-gen-btn" title="Fabrique une nouvelle série de 8 variations à partir de la mélodie du moment">🎲 GENERATE NEW VARIATION SET</button>
           </div>
-          <div class="var-box" id="varBox" role="group" aria-label="Variations de la mélodie">
-            <i class="var-led" id="varLed" aria-hidden="true" title="Tempo : vert sur chaque temps, rouge sur le 1"></i>
-            <span>VARIATIONS</span>
-            <button type="button" class="var-btn" data-variation="1" aria-pressed="false" title="Variation 1 : sauts d'octave. Un appui = à la mesure 4, double appui = en boucle">1</button>
-            <button type="button" class="var-btn" data-variation="2" aria-pressed="false" title="Variation 2 : la mélodie à l'envers, par demi-mesure. Un appui = à la mesure 4, double appui = en boucle">2</button>
-            <button type="button" class="var-btn" data-variation="3" aria-pressed="false" title="Variation 3 : notes voisines dans la gamme, plus de slides. Un appui = à la mesure 4, double appui = en boucle">3</button>
-            <button type="button" class="var-btn" data-variation="4" aria-pressed="false" title="Variation 4 : rythme syncopé, accents déplacés. Un appui = à la mesure 4, double appui = en boucle">4</button>
-            <button type="button" class="var-btn" data-variation="5" aria-pressed="false" title="Variation 5 : question / réponse, la fin monte d'une octave. Un appui = à la mesure 4, double appui = en boucle">5</button>
-            <button type="button" class="var-btn" data-variation="6" aria-pressed="false" title="Variation 6 : dépouillée, moins de notes. Un appui = à la mesure 4, double appui = en boucle">6</button>
-            <button type="button" class="var-btn" data-variation="7" aria-pressed="false" title="Variation 7 : roulement, les silences sont remplis. Un appui = à la mesure 4, double appui = en boucle">7</button>
-            <button type="button" class="var-btn" data-variation="8" aria-pressed="false" title="Variation 8 : acid nerveux, accents sur les contretemps. Un appui = à la mesure 4, double appui = en boucle">8</button>
-            <small class="var-hint" aria-hidden="true"><b>Simple clic</b> for next transition<br><b>Double clic</b> for lock variation</small>
-          </div>
-          <button type="button" id="varLoopBtn" class="hw-btn hw-btn-dark var-loop lit" aria-pressed="true" title="LOOP VARIATION : enchaîne les 8 variations, chacune en break sur la 4e mesure (mesures 1 à 3 : la mélodie, mesure 4 : la variation suivante). Allumé par défaut.">LOOP VARIATION</button>
-          <button type="button" id="varOnlyBtn" class="hw-btn hw-btn-dark var-only" aria-pressed="false" title="ONLY VARIATION : il ne joue plus que des variations, tirées au hasard. Le bouton d'à côté choisit combien de mesures dure chacune (1 à 4 ; à 4, une autre variation fait le break sur la 4e mesure).">ONLY VARIATION</button>
-          <button type="button" id="varResBtn" class="hw-btn hw-btn-dark var-res" title="Durée de chaque variation en ONLY VARIATION : chaque appui ajoute une mesure (1, 2, 3, 4, puis 1). À 4 mesures, la 4e est un break avec une autre variation.">1 MES</button>
-          <button id="arpBtn" class="hw-btn hw-btn-dark" aria-pressed="false" title="Arpégiateur : le séquenceur garde son rythme et joue les notes du clavier">ARP</button>
-          <button id="clearPatBtn" class="hw-btn text-[9px] px-2">CLEAR</button>
         </div>
       </div>
 
@@ -558,18 +578,18 @@
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
   <script src="access.js"></script>
-  <script src="js/gate.js?v=81"></script>
-  <script src="js/presets.js?v=81"></script>
+  <script src="js/gate.js?v=83"></script>
+  <script src="js/presets.js?v=83"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=81"></script>
-  <script src="js/drums.js?v=81"></script>
-  <script src="js/knobify.js?v=81"></script>
-  <script src="js/motion-presets.js?v=81"></script>
-  <script src="js/preset-factory.js?v=81"></script>
-  <script src="js/help.js?v=81"></script>
-  <script src="js/studio.js?v=81"></script>
+  <script src="js/app.js?v=83"></script>
+  <script src="js/drums.js?v=83"></script>
+  <script src="js/knobify.js?v=83"></script>
+  <script src="js/motion-presets.js?v=83"></script>
+  <script src="js/preset-factory.js?v=83"></script>
+  <script src="js/help.js?v=83"></script>
+  <script src="js/studio.js?v=83"></script>
 </body>
 </html>

@@ -1364,3 +1364,25 @@ button.demo-badge { cursor: pointer; }
 }
 @container tpbar (max-width: 760px) { .tp-bar .tp-aloop-btn { letter-spacing: .03em; } .tp-bar .tp-wavsel label { gap: 3px; } }
 @container tpbar (min-width: 361px) and (max-width: 760px) { .tp-bar .tp-aloop-btn .l-long { display: inline; } }
+/* v2.61 : PATTERNS (même cadre que MESURES) + couper / copier / coller */
+.tp-pat { flex: 1; min-height: 40px; border-radius: 7px; cursor: pointer; font: 700 15px 'JetBrains Mono', monospace; color: var(--yk-mu); background: linear-gradient(180deg, #2c3330, #191e1c); border: 1px solid #070908; border-bottom-width: 3px; position: relative; -webkit-tap-highlight-color: transparent; }
+.tp-pat.has { color: var(--yk-tx); }
+.tp-pat.has::after { content: ''; position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: #ff9a4d; box-shadow: 0 0 4px #ff9a4d; }
+.tp-pat.lit { background: #ff9a4d; color: #1a1205; border-color: #9a5f12; box-shadow: 0 0 10px rgba(255,154,77,.6); }
+.tp-pat.lit::after { background: #1a1205; box-shadow: none; }
+.tp-pat.wait { animation: patWait .35s steps(2) infinite; }
+@keyframes patWait { 50% { background: #ff9a4d; color: #1a1205; } }
+.tp-patterns > span { color: #ff9a4d; }
+.tp-pat-tools { flex: none; display: flex; gap: 4px; align-items: stretch; }
+.tp-pat-tool { width: 30px; min-height: 40px; border-radius: 6px; cursor: pointer; font: 700 14px Inter, sans-serif; color: #ffd0a8; background: linear-gradient(180deg, #2c3330, #191e1c); border: 1px solid #070908; border-bottom-width: 3px; padding: 0; }
+.tp-pat-tool:disabled { opacity: .35; cursor: default; }
+@media (min-width: 701px) { .tp-pats { grid-template-columns: repeat(8, 1fr); } }
+@media (max-width: 700px) { .tp-pats { grid-template-columns: repeat(8, 1fr); gap: 3px; } .tp-pat { min-height: 34px; font-size: 13px; } .tp-pat-tool { min-height: 34px; width: 28px; } }
+/* v2.62 : bande VARIATIONS seule, entre PRESETS et le synthé */
+.var-strip { padding-top: 6px; padding-bottom: 6px; }
+.var-strip .module-header { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+/* v2.61 : PATTERNS au-dessus de MESURES, les deux à la place de MESURES */
+.tp-grid > .tp-pm { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tp-pm > .tp-measures { grid-column: auto; }
+@container chassis (min-width: 1080px) { .tp-grid > .tp-pm { grid-column: auto / span 3; } }
+@container chassis (min-width: 700px) and (max-width: 1079px) { .tp-grid > .tp-pm { order: 1; } }
