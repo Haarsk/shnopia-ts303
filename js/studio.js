@@ -2002,6 +2002,8 @@
     // v2.46 : dosage des 4 effets propre au style du preset ; les mouvements de DRV MIX et DLY MIX restent plafonnés
     if (st) st.keepDrums = true;
     if (st && st.k) PRESET_FX(st.k, m.family, m.name, st.b);
+    if (st && st.k) smoothPresetMoves(st); // v2.54 : 2 potards en mouvement au plus, de façon fluide
+    if (st && st.k) tamePresetResonance(st.k, st.a); // v2.54 : résonance baissée, 80 % de la course au grand maximum
     if (st && st.a) Object.keys(PRESET_MIX_CAP).forEach((k) => { if (Array.isArray(st.a[k])) st.a[k].forEach((pt) => { pt[1] = Math.min(pt[1], PRESET_MIX_CAP[k]); }); });
     if (applyLoopState(st)) motionLoaded = true;
     if (wasPlaying && !synced) startTransport(); // repart du début, calé sur les mouvements (avec SYNC : déjà au premier temps)
