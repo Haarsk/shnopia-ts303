@@ -1775,6 +1775,67 @@ function tamePresetResonance(k, a) {
   return k;
 }
 
+/* v2.54 : demande de l'utilisateur, les presets animés bougeaient trop de potards à la fois.
+   Au chargement d'un preset d'usine, ses mouvements enregistrés sont réduits à 2 potards : le CUTOFF
+   et celui qui bouge le plus parmi les autres (RESONANCE, ENV MOD, DECAY). Les potards retirés restent
+   fixes, sur leur valeur médiane. Les mouvements gardés deviennent fluides : une valeur à chaque pas,
+   liée à la suivante en ligne droite, puis adoucie (plus de saut brusque, jointure de boucle comprise). */
+const PRESET_MOVES = { max: 2, keep: 'cutoff', soft: 3, passes: 2 };
+const MOVE_ROUND = { cutoff: 1, resonance: 0.1, envMod: 10, decay: 0.01 };
+function smoothPresetMoves(st) {
+  if (!st || !st.a || !st.k) return st;
+  const len = 16 * (st.m || 1);
+  const names = Object.keys(st.a).filter((p) => Array.isArray(st.a[p]) && st.a[p].length);
+  const logOf = (p) => p === 'cutoff'; // le cutoff s'entend en octaves : on le lisse en échelle log
+  // valeur à chaque pas, en ligne droite d'un point au suivant (en boucle)
+  const dense = (p) => {
+    const pts = st.a[p].filter((pt) => pt[0] >= 0 && pt[0] < len && Number.isFinite(pt[1])).sort((x, y) => x[0] - y[0]);
+    const f = (v) => (logOf(p) ? Math.log(Math.max(1, v)) : v);
+    const out = new Array(len);
+    if (!pts.length) return null;
+    pts.forEach((pt, i) => {
+      const nx = pts[(i + 1) % pts.length];
+      const span = ((nx[0] - pt[0] + len - 1) % len) + 1;
+      for (let j = 0; j < span; j++) out[(pt[0] + j) % len] = f(pt[1]) + (f(nx[1]) - f(pt[1])) * (pts.length > 1 ? j / span : 0);
+    });
+    return out;
+  };
+  const spread = (arr) => Math.max(...arr) - Math.min(...arr);
+  const curves = {};
+  names.forEach((p) => { const d = dense(p); if (d) curves[p] = d; });
+  // importance d'un mouvement : son ampleur rapportée à la course du potard
+  const RANGE = { cutoff: Math.log(6500 / 60), resonance: 21.5, envMod: 5200, decay: 1.54 };
+  const keep = Object.keys(curves).sort((x, y) => {
+    if (x === PRESET_MOVES.keep) return -1;
+    if (y === PRESET_MOVES.keep) return 1;
+    return spread(curves[y]) / (RANGE[y] || 1) - spread(curves[x]) / (RANGE[x] || 1);
+  }).slice(0, PRESET_MOVES.max);
+  const a = {};
+  Object.keys(curves).forEach((p) => {
+    const back = (v) => (logOf(p) ? Math.exp(v) : v);
+    const step = MOVE_ROUND[p] || 0.01;
+    const rnd = (v) => Math.round(back(v) / step) * step;
+    if (!keep.includes(p)) {
+      const sorted = curves[p].slice().sort((x, y) => x - y);
+      st.k[p] = Math.round(rnd(sorted[sorted.length >> 1]) * 100) / 100; // potard retiré : fixe, sur sa valeur médiane
+      return;
+    }
+    let c = curves[p];
+    const w = PRESET_MOVES.soft;
+    for (let n = 0; n < PRESET_MOVES.passes; n++) {
+      c = c.map((_, i) => { let sum = 0; for (let j = -w; j <= w; j++) sum += c[(i + j + len) % len]; return sum / (2 * w + 1); });
+    }
+    const pts = [];
+    let last;
+    c.forEach((v, i) => { const r = Math.round(rnd(v) * 100) / 100; if (r !== last) { pts.push([i, r]); last = r; } });
+    if (pts.length && pts[0][0] !== 0) pts.unshift([0, Math.round(rnd(c[0]) * 100) / 100]);
+    a[p] = pts;
+    st.k[p] = pts[0][1];
+  });
+  st.a = a;
+  return st;
+}
+
 function loadPreset(idx) {
   const preset = userPresets[idx] || { ...DEFAULT_PRESETS[idx], params: idx === 0
     ? Object.assign({ ...DEFAULT_PRESETS[idx].params }, DEFAULT_MIX, { revOn: false, revMix: 0, fxOn: false, fxMix: 0 })
