@@ -1344,6 +1344,12 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.71", "19 décembre 2026", [
+    "Les 4 cases du synthé (VCO, VCF, LFO, effets) : le fond coloré est maintenant accroché aux courbes dessinées. Chaque courbe est remplie de la couleur de sa case, donc quand on tourne un potard et que la courbe bouge, le fond coloré bouge avec elle, sans sortir de la case. Ça marche aussi avec les mouvements enregistrés : pendant la lecture, le fond danse avec eux.",
+  ], ],
+  [ "2.70", "19 décembre 2026", [
+    "Case PRESETS : la fente rouge ne s'ouvre plus sur chaque temps. Sa largeur est maintenant un vumètre : elle s'élargit avec le volume de la musique en cours et redevient un trait fin quand c'est calme, tout en traversant la case en une mesure.",
+  ], ],
   [ "2.69", "19 décembre 2026", [
     "Case PRESETS : le spot devient une fente verticale de lumière rouge. Elle traverse la case de gauche à droite en une mesure et fait un cycle sur chaque temps : trait fin, large fente, trait fin, 4 fois par mesure, calé sur le tempo.",
   ], ],
@@ -2548,6 +2554,33 @@
     setInterval(() => { if (!engine.isPlaying) { setBar(); if (box.classList.contains('ps-bar')) box.classList.remove('ps-bar'); } }, 300);
   })();
 
+  /* v2.70 : la largeur de la fente de PRESETS est un vumètre : niveau crête du master pendant la lecture
+     (montée immédiate, retombée douce). Sans son, elle reste un trait fin. */
+  (() => {
+    const box = document.querySelector('.hw-module.presets');
+    if (!box) return;
+    const buf = new Float32Array(256);
+    let lv = 0, shown = -1;
+    const tick = () => {
+      requestAnimationFrame(tick);
+      if (document.hidden) return;
+      let now = 0;
+      if (engine.isPlaying && engine.analyser) {
+        engine.analyser.getFloatTimeDomainData(buf);
+        let pk = 0;
+        for (let i = 0; i < 256; i++) { const a = Math.abs(buf[i]); if (a > pk) pk = a; }
+        now = pk < 0.004 ? 0 : Math.max(0, Math.min(1, (20 * Math.log10(pk) + 36) / 36));
+      }
+      lv = now > lv ? now : Math.max(now, lv - 0.06);
+      const k = 0.06 + lv * lv * 0.94;
+      const key = Math.round(k * 200);
+      if (key === shown) return;
+      shown = key;
+      box.style.setProperty('--ps-k', k.toFixed(3));
+    };
+    requestAnimationFrame(tick);
+  })();
+
   /* -----------------------------------------------------------------------
      FONDS DESSINÉS : chaque section montre ce qu'elle fait, et le dessin suit les potards
      (onde du VCO, courbe du filtre et enveloppe, onde du LFO, saturation et échos).
@@ -2624,14 +2657,26 @@
     });
     function paint() {
       arts.forEach((a) => {
-        const key = KEYS[a.kind].map((k) => engine.params[k]).join('|');
+        const key = KEYS[a.kind].map((k) => (knobApi[k] ? n(k).toFixed(3) : engine.params[k])).join('|');
         if (key === a.last) return;
         a.last = key;
-        a.svg.innerHTML = DRAW[a.kind]().map(([d, o]) => `<path d="${d}" opacity="${o}"/>`).join('');
+        /* v2.71 : le fond coloré de la case est accroché aux courbes : chaque courbe principale est remplie
+           jusqu'en bas avec la couleur de la case, donc le fond bouge avec elle (toujours dans la case). */
+        const parts = DRAW[a.kind]();
+        const gid = 'secFill-' + a.kind;
+        const fills = parts.filter(([, o]) => o >= 1).map(([d]) => {
+          const x0 = parseFloat(d.slice(1));
+          return `<path class="sec-fill" d="${d}V120H${x0}Z" fill="url(#${gid})"/>`;
+        }).join('');
+        a.svg.innerHTML = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sf-a"/><stop offset="1" class="sf-b"/></linearGradient></defs>`
+          + fills + parts.map(([d, o]) => `<path class="sec-line" d="${d}" opacity="${o}"/>`).join('');
       });
     }
     paint();
-    setInterval(paint, 120);
+    /* v2.71 : redessin à chaque image (seulement si un réglage a bougé), pour que le fond suive en douceur
+       les potards tournés à la main comme les mouvements enregistrés */
+    const loop = () => { requestAnimationFrame(loop); if (!document.hidden) paint(); };
+    requestAnimationFrame(loop);
   })();
 
   /* -----------------------------------------------------------------------
