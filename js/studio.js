@@ -1419,6 +1419,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.83", "19 décembre 2026", [
+    "ONLY VARIATION : la durée est sur 4 MES par défaut (la 4e mesure fait le break).",
+  ], ],
   [ "2.82", "19 décembre 2026", [
     "L'écran LCD et la bande des pas restent collés en haut de l'écran quand on fait défiler : le haut de la machine glisse et disparaît, l'écran reste visible.",
   ], ],
@@ -2631,7 +2634,7 @@
     });
     /* v2.58 ONLY VARIATION : seulement des variations, tirées au hasard, chacune pendant « res » mesures (1 à 4).
        À 4 mesures, la 4e est un break joué par une autre variation. */
-    let onlyOn = false, onlyRes = 1, onlyCur = 0, onlyBrk = 0;
+    let onlyOn = false, onlyRes = 4, onlyCur = 0, onlyBrk = 0; /* v2.83 : 4 MES par défaut */
     const onlyBtn = $('varOnlyBtn'), resBtn = $('varResBtn');
     const showOnly = () => {
       if (onlyBtn) { onlyBtn.classList.toggle('lit', onlyOn); onlyBtn.setAttribute('aria-pressed', String(onlyOn)); }
