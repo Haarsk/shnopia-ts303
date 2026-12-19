@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=77" />
-  <link rel="stylesheet" href="css/tailwind.css?v=77" />
+  <link rel="stylesheet" href="css/style.css?v=78" />
+  <link rel="stylesheet" href="css/tailwind.css?v=78" />
 </head>
 <body>
 
@@ -155,98 +155,8 @@
       </div>
     </section>
 
-    <!-- 01. 16-STEP ACID SEQUENCER (PLACED FIRST AT THE TOP OF THE RACK) -->
-    <section class="hw-module mb-2.5 m-seq">
-      <div class="module-header flex-wrap gap-2">
-        <div class="flex items-center gap-2">
-          <span>01 // 16-STEP ACID SEQUENCER</span>
-          <span class="led" id="runLed"></span>
-        </div>
-
-        <!-- Transport & Pattern Tools -->
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <div class="gen-row">
-            <button id="acidGenBtn" class="hw-btn gen-btn" title="Générer une ligne de basse Acid aléatoire">⚡ GENERATE ACID LEAD THEME</button>
-            <button type="button" id="varGenBtn" class="hw-btn gen-btn var-gen-btn" title="Fabrique une nouvelle série de 8 variations à partir de la mélodie du moment">🎲 GENERATE NEW VARIATION SET</button>
-          </div>
-          <div class="var-box" id="varBox" role="group" aria-label="Variations de la mélodie">
-            <i class="var-led" id="varLed" aria-hidden="true" title="Tempo : vert sur chaque temps, rouge sur le 1"></i>
-            <span>VARIATIONS</span>
-            <button type="button" class="var-btn" data-variation="1" aria-pressed="false" title="Variation 1 : sauts d'octave. Un appui = à la mesure 4, double appui = en boucle">1</button>
-            <button type="button" class="var-btn" data-variation="2" aria-pressed="false" title="Variation 2 : la mélodie à l'envers, par demi-mesure. Un appui = à la mesure 4, double appui = en boucle">2</button>
-            <button type="button" class="var-btn" data-variation="3" aria-pressed="false" title="Variation 3 : notes voisines dans la gamme, plus de slides. Un appui = à la mesure 4, double appui = en boucle">3</button>
-            <button type="button" class="var-btn" data-variation="4" aria-pressed="false" title="Variation 4 : rythme syncopé, accents déplacés. Un appui = à la mesure 4, double appui = en boucle">4</button>
-            <button type="button" class="var-btn" data-variation="5" aria-pressed="false" title="Variation 5 : question / réponse, la fin monte d'une octave. Un appui = à la mesure 4, double appui = en boucle">5</button>
-            <button type="button" class="var-btn" data-variation="6" aria-pressed="false" title="Variation 6 : dépouillée, moins de notes. Un appui = à la mesure 4, double appui = en boucle">6</button>
-            <button type="button" class="var-btn" data-variation="7" aria-pressed="false" title="Variation 7 : roulement, les silences sont remplis. Un appui = à la mesure 4, double appui = en boucle">7</button>
-            <button type="button" class="var-btn" data-variation="8" aria-pressed="false" title="Variation 8 : acid nerveux, accents sur les contretemps. Un appui = à la mesure 4, double appui = en boucle">8</button>
-            <small class="var-hint" aria-hidden="true"><b>Simple clic</b> for next transition<br><b>Double clic</b> for lock variation</small>
-          </div>
-          <button type="button" id="varLoopBtn" class="hw-btn hw-btn-dark var-loop lit" aria-pressed="true" title="LOOP VARIATION : enchaîne les 8 variations, chacune en break sur la 4e mesure (mesures 1 à 3 : la mélodie, mesure 4 : la variation suivante). Allumé par défaut.">LOOP VARIATION</button>
-          <button id="arpBtn" class="hw-btn hw-btn-dark" aria-pressed="false" title="Arpégiateur : le séquenceur garde son rythme et joue les notes du clavier">ARP</button>
-          <button id="clearPatBtn" class="hw-btn text-[9px] px-2">CLEAR</button>
-        </div>
-      </div>
-
-      <!-- Tempo & Swing Bar -->
-      <div class="flex items-center justify-around gap-3 bg-black/10 rounded-lg p-2 mb-2.5 border border-black/15">
-        <div class="flex items-center gap-2 flex-1 max-w-[230px]">
-          <span class="text-[9px] font-extrabold tracking-wider" title="Vitesse, en battements par minute">TEMPO</span>
-          <input id="tempoSlider" type="range" aria-label="Tempo en BPM" min="60" max="200" value="132" class="w-full accent-amber-600 cursor-pointer" />
-          <span id="tempoReadout" class="knob-value min-w-[46px] text-center">132</span>
-        </div>
-        <div class="flex items-center gap-2 flex-1 max-w-[210px]">
-          <span class="text-[9px] font-extrabold tracking-wider">SWING</span>
-          <input id="swingSlider" type="range" aria-label="Swing" min="0" max="50" value="8" class="w-full accent-amber-600 cursor-pointer" />
-          <span id="swingReadout" class="knob-value min-w-[36px] text-center">8%</span>
-        </div>
-      </div>
-
-      <!-- Mode d'emploi en une ligne, puis aperçu de la mélodie -->
-      <div class="seq-legend" aria-label="Légende du séquenceur">
-        <span><b class="lg lg-gate">♪ JOUE</b> la note sonne</span>
-        <span><b class="lg lg-acc">ACCENT</b> plus fort</span>
-        <span><b class="lg lg-slide">SLIDE ↗</b> glisse vers la suivante</span>
-        <span><b class="lg lg-sel"></b> pas sélectionné</span>
-        <span><b class="lg lg-play"></b> pas en cours</span>
-      </div>
-      <div class="roll-wrap">
-        <span class="roll-cap">MÉLODIE · 16 PAS = 1 MESURE (4 TEMPS)</span>
-        <div id="stepRoll" class="step-roll"></div>
-      </div>
-
-      <!-- 16-Step Matrix (4x4 on Mobile, 8x2 or 16x1 on PC) -->
-      <div id="stepGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5"></div>
-
-      <!-- Live Audition & Step Note Entry Mini-Keyboard -->
-      <div class="mt-2.5 pt-2 border-t border-black/15">
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="kbd-title">CLAVIER · ÉCRIS LES NOTES ICI</span>
-          <span id="kbdHint" class="kbd-hint">① TOUCHE UN PAS  ② TOUCHE UNE NOTE</span>
-        </div>
-        <div class="relative flex w-full select-none" id="miniKeyboard">
-          <!-- White keys (C to C) -->
-          <div class="piano-key-white" data-semi="0">C</div>
-          <div class="piano-key-white" data-semi="2">D</div>
-          <div class="piano-key-white" data-semi="4">E</div>
-          <div class="piano-key-white" data-semi="5">F</div>
-          <div class="piano-key-white" data-semi="7">G</div>
-          <div class="piano-key-white" data-semi="9">A</div>
-          <div class="piano-key-white" data-semi="11">B</div>
-          <div class="piano-key-white" data-semi="12">C+</div>
-
-          <!-- Black keys positioned accurately -->
-          <div class="piano-key-black" style="left: 9.2%;" data-semi="1">C#</div>
-          <div class="piano-key-black" style="left: 21.8%;" data-semi="3">D#</div>
-          <div class="piano-key-black" style="left: 46.8%;" data-semi="6">F#</div>
-          <div class="piano-key-black" style="left: 59.3%;" data-semi="8">G#</div>
-          <div class="piano-key-black" style="left: 71.8%;" data-semi="10">A#</div>
-        </div>
-      </div>
-    </section>
-
     <!-- SYNTH ENGINE RACK GRID (Adapts dynamically between Mobile 1-Col and PC Multi-Col) -->
-    <div id="synthGrid" class="grid grid-cols-1 gap-2.5">
+    <div id="synthGrid" class="grid grid-cols-1 gap-2.5 mb-2.5">
 
       <!-- 02. VCO & SUB-OSCILLATOR MODULE -->
       <section class="hw-module m-vco">
@@ -457,6 +367,97 @@
       </section>
     </div>
 
+    <!-- 01. 16-STEP ACID SEQUENCER (PLACED FIRST AT THE TOP OF THE RACK) -->
+    <section class="hw-module mb-2.5 m-seq">
+      <div class="module-header flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+          <span>01 // 16-STEP ACID SEQUENCER</span>
+          <span class="led" id="runLed"></span>
+        </div>
+
+        <!-- Transport & Pattern Tools -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <div class="gen-row">
+            <button id="acidGenBtn" class="hw-btn gen-btn" title="Générer une ligne de basse Acid aléatoire">⚡ GENERATE ACID LEAD THEME</button>
+            <button type="button" id="varGenBtn" class="hw-btn gen-btn var-gen-btn" title="Fabrique une nouvelle série de 8 variations à partir de la mélodie du moment">🎲 GENERATE NEW VARIATION SET</button>
+          </div>
+          <div class="var-box" id="varBox" role="group" aria-label="Variations de la mélodie">
+            <i class="var-led" id="varLed" aria-hidden="true" title="Tempo : vert sur chaque temps, rouge sur le 1"></i>
+            <span>VARIATIONS</span>
+            <button type="button" class="var-btn" data-variation="1" aria-pressed="false" title="Variation 1 : sauts d'octave. Un appui = à la mesure 4, double appui = en boucle">1</button>
+            <button type="button" class="var-btn" data-variation="2" aria-pressed="false" title="Variation 2 : la mélodie à l'envers, par demi-mesure. Un appui = à la mesure 4, double appui = en boucle">2</button>
+            <button type="button" class="var-btn" data-variation="3" aria-pressed="false" title="Variation 3 : notes voisines dans la gamme, plus de slides. Un appui = à la mesure 4, double appui = en boucle">3</button>
+            <button type="button" class="var-btn" data-variation="4" aria-pressed="false" title="Variation 4 : rythme syncopé, accents déplacés. Un appui = à la mesure 4, double appui = en boucle">4</button>
+            <button type="button" class="var-btn" data-variation="5" aria-pressed="false" title="Variation 5 : question / réponse, la fin monte d'une octave. Un appui = à la mesure 4, double appui = en boucle">5</button>
+            <button type="button" class="var-btn" data-variation="6" aria-pressed="false" title="Variation 6 : dépouillée, moins de notes. Un appui = à la mesure 4, double appui = en boucle">6</button>
+            <button type="button" class="var-btn" data-variation="7" aria-pressed="false" title="Variation 7 : roulement, les silences sont remplis. Un appui = à la mesure 4, double appui = en boucle">7</button>
+            <button type="button" class="var-btn" data-variation="8" aria-pressed="false" title="Variation 8 : acid nerveux, accents sur les contretemps. Un appui = à la mesure 4, double appui = en boucle">8</button>
+            <small class="var-hint" aria-hidden="true"><b>Simple clic</b> for next transition<br><b>Double clic</b> for lock variation</small>
+          </div>
+          <button type="button" id="varLoopBtn" class="hw-btn hw-btn-dark var-loop lit" aria-pressed="true" title="LOOP VARIATION : enchaîne les 8 variations, chacune en break sur la 4e mesure (mesures 1 à 3 : la mélodie, mesure 4 : la variation suivante). Allumé par défaut.">LOOP VARIATION</button>
+          <button id="arpBtn" class="hw-btn hw-btn-dark" aria-pressed="false" title="Arpégiateur : le séquenceur garde son rythme et joue les notes du clavier">ARP</button>
+          <button id="clearPatBtn" class="hw-btn text-[9px] px-2">CLEAR</button>
+        </div>
+      </div>
+
+      <!-- Tempo & Swing Bar -->
+      <div class="flex items-center justify-around gap-3 bg-black/10 rounded-lg p-2 mb-2.5 border border-black/15">
+        <div class="flex items-center gap-2 flex-1 max-w-[230px]">
+          <span class="text-[9px] font-extrabold tracking-wider" title="Vitesse, en battements par minute">TEMPO</span>
+          <input id="tempoSlider" type="range" aria-label="Tempo en BPM" min="60" max="200" value="132" class="w-full accent-amber-600 cursor-pointer" />
+          <span id="tempoReadout" class="knob-value min-w-[46px] text-center">132</span>
+        </div>
+        <div class="flex items-center gap-2 flex-1 max-w-[210px]">
+          <span class="text-[9px] font-extrabold tracking-wider">SWING</span>
+          <input id="swingSlider" type="range" aria-label="Swing" min="0" max="50" value="8" class="w-full accent-amber-600 cursor-pointer" />
+          <span id="swingReadout" class="knob-value min-w-[36px] text-center">8%</span>
+        </div>
+      </div>
+
+      <!-- Mode d'emploi en une ligne, puis aperçu de la mélodie -->
+      <div class="seq-legend" aria-label="Légende du séquenceur">
+        <span><b class="lg lg-gate">♪ JOUE</b> la note sonne</span>
+        <span><b class="lg lg-acc">ACCENT</b> plus fort</span>
+        <span><b class="lg lg-slide">SLIDE ↗</b> glisse vers la suivante</span>
+        <span><b class="lg lg-sel"></b> pas sélectionné</span>
+        <span><b class="lg lg-play"></b> pas en cours</span>
+      </div>
+      <div class="roll-wrap">
+        <span class="roll-cap">MÉLODIE · 16 PAS = 1 MESURE (4 TEMPS)</span>
+        <div id="stepRoll" class="step-roll"></div>
+      </div>
+
+      <!-- 16-Step Matrix (4x4 on Mobile, 8x2 or 16x1 on PC) -->
+      <div id="stepGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5"></div>
+
+      <!-- Live Audition & Step Note Entry Mini-Keyboard -->
+      <div class="mt-2.5 pt-2 border-t border-black/15">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="kbd-title">CLAVIER · ÉCRIS LES NOTES ICI</span>
+          <span id="kbdHint" class="kbd-hint">① TOUCHE UN PAS  ② TOUCHE UNE NOTE</span>
+        </div>
+        <div class="relative flex w-full select-none" id="miniKeyboard">
+          <!-- White keys (C to C) -->
+          <div class="piano-key-white" data-semi="0">C</div>
+          <div class="piano-key-white" data-semi="2">D</div>
+          <div class="piano-key-white" data-semi="4">E</div>
+          <div class="piano-key-white" data-semi="5">F</div>
+          <div class="piano-key-white" data-semi="7">G</div>
+          <div class="piano-key-white" data-semi="9">A</div>
+          <div class="piano-key-white" data-semi="11">B</div>
+          <div class="piano-key-white" data-semi="12">C+</div>
+
+          <!-- Black keys positioned accurately -->
+          <div class="piano-key-black" style="left: 9.2%;" data-semi="1">C#</div>
+          <div class="piano-key-black" style="left: 21.8%;" data-semi="3">D#</div>
+          <div class="piano-key-black" style="left: 46.8%;" data-semi="6">F#</div>
+          <div class="piano-key-black" style="left: 59.3%;" data-semi="8">G#</div>
+          <div class="piano-key-black" style="left: 71.8%;" data-semi="10">A#</div>
+        </div>
+      </div>
+    </section>
+
+
     <!-- MIXER : une voie par source, master, crossfader -->
     <section class="hw-module mx" id="mixer">
       <div class="module-header"><span>MIXER // SYNTHÉ + BOÎTE À RYTHME</span></div>
@@ -552,18 +553,18 @@
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
   <script src="access.js"></script>
-  <script src="js/gate.js?v=77"></script>
-  <script src="js/presets.js?v=77"></script>
+  <script src="js/gate.js?v=78"></script>
+  <script src="js/presets.js?v=78"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=77"></script>
-  <script src="js/drums.js?v=77"></script>
-  <script src="js/knobify.js?v=77"></script>
-  <script src="js/motion-presets.js?v=77"></script>
-  <script src="js/preset-factory.js?v=77"></script>
-  <script src="js/help.js?v=77"></script>
-  <script src="js/studio.js?v=77"></script>
+  <script src="js/app.js?v=78"></script>
+  <script src="js/drums.js?v=78"></script>
+  <script src="js/knobify.js?v=78"></script>
+  <script src="js/motion-presets.js?v=78"></script>
+  <script src="js/preset-factory.js?v=78"></script>
+  <script src="js/help.js?v=78"></script>
+  <script src="js/studio.js?v=78"></script>
 </body>
 </html>

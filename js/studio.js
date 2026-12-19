@@ -1344,6 +1344,10 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.57", "19 décembre 2026", [
+    "Les 4 modules du synthé (VCO, VCF et enveloppe, LFO, Drive / Delay / Reverb / Multi FX / Master) passent au-dessus du séquenceur.",
+    "Le cadre PRESETS clignote en fondu d'un rouge beaucoup plus vif et flashy.",
+  ], ],
   [ "2.56", "19 décembre 2026", [
     "Nouvelle adresse de contact : contact@ucinegrip.com (bouton d'aide et liste des bêta-testeurs). L'objet du mail contient le nom de l'appli, SHNOPIA TS303.",
   ], ],
