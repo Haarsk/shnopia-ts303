@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=99" />
-  <link rel="stylesheet" href="css/tailwind.css?v=99" />
+  <link rel="stylesheet" href="css/style.css?v=101" />
+  <link rel="stylesheet" href="css/tailwind.css?v=101" />
 </head>
 <body>
 
@@ -71,8 +71,14 @@
             <div class="lcd-cell"><small>NOTE</small><b id="lcdNote" class="lcd-note">C2</b></div>
             <!-- v2.78 : SAVE AS PRESET, seulement sur la version du propriétaire (access.js : owner) -->
             <button type="button" id="raskSaveBtn" class="lcd-rask" hidden title="Enregistre la config actuelle comme nouveau preset dans Rask HDK (visible par tout le monde)">SAVE AS PRESET</button>
-            <!-- v2.78 : afficheur du nom du morceau en cours, cliquable pour le changer -->
-            <button type="button" id="lcdTitle" class="lcd-title" title="Nom du morceau en cours : clique pour le changer"><small>MORCEAU</small><b id="lcdTitleText">—</b></button>
+            <!-- v2.79 : écran LCD à 2 modes (SONG / PATTERN), le bouton à droite passe de l'un à l'autre -->
+            <div class="lcd-disp" id="lcdDisp">
+              <div class="lcd-lines">
+                <button type="button" class="lcd-l1" id="lcdL1" title="Clique pour renommer"><small id="lcdL1Tag">SONG</small><b id="lcdL1Text">—</b></button>
+                <div class="lcd-l2" id="lcdL2"></div>
+              </div>
+              <button type="button" class="lcd-mode" id="lcdMode" title="Écran : SONG (morceau + patterns) ou PATTERN (pattern + preset). Clique pour changer"><span data-m="song">SONG</span><span data-m="pattern">PATTERN</span></button>
+            </div>
             <div class="lcd-cell lcd-meas"><small>MESURE</small><b id="lcdBar">1/1</b></div>
           </div>
           <div class="lcd-sub">
@@ -193,7 +199,7 @@
           </div>
           <button type="button" id="varLoopBtn" class="hw-btn hw-btn-dark var-loop lit" aria-pressed="true" title="LOOP VARIATION : enchaîne les 8 variations, chacune en break sur la 4e mesure (mesures 1 à 3 : la mélodie, mesure 4 : la variation suivante). Allumé par défaut.">LOOP VARIATION</button>
           <button type="button" id="varOnlyBtn" class="hw-btn hw-btn-dark var-only" aria-pressed="false" title="ONLY VARIATION : il ne joue plus que des variations, tirées au hasard. Le bouton d'à côté choisit combien de mesures dure chacune (1 à 4 ; à 4, une autre variation fait le break sur la 4e mesure).">ONLY VARIATION</button>
-          <button type="button" id="varResBtn" class="hw-btn hw-btn-dark var-res" title="Durée de chaque variation en ONLY VARIATION : chaque appui ajoute une mesure (1, 2, 3, 4, puis 1). À 4 mesures, la 4e est un break avec une autre variation.">1 MES</button>
+          <button type="button" id="varResBtn" class="hw-btn hw-btn-dark var-res" title="Durée de chaque variation en ONLY VARIATION : chaque appui passe à 1, 2, 4 puis 8 mesures. À 4 et 8 mesures, la dernière est un break joué par une autre variation.">1 MES</button>
           <button id="arpBtn" class="hw-btn hw-btn-dark" aria-pressed="false" title="Arpégiateur : le séquenceur garde son rythme et joue les notes du clavier">ARP</button>
           <button id="clearPatBtn" class="hw-btn text-[9px] px-2">CLEAR</button>
           <button type="button" id="varGenBtn" class="hw-btn var-gen-btn var-gen-side" title="Fabrique une nouvelle série de 8 variations à partir de la mélodie du moment">🎲 <span>GENERATE NEW VARIATION SET</span></button>
@@ -581,19 +587,19 @@
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
   <script src="access.js"></script>
-  <script src="js/gate.js?v=99"></script>
-  <script src="js/presets.js?v=99"></script>
+  <script src="js/gate.js?v=101"></script>
+  <script src="js/presets.js?v=101"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=99"></script>
-  <script src="js/drums.js?v=99"></script>
-  <script src="js/knobify.js?v=99"></script>
-  <script src="js/motion-presets.js?v=99"></script>
-  <script src="js/preset-factory.js?v=99"></script>
-  <script src="js/help.js?v=99"></script>
-  <script src="js/rask-presets.js?v=99"></script>
-  <script src="js/studio.js?v=99"></script>
+  <script src="js/app.js?v=101"></script>
+  <script src="js/drums.js?v=101"></script>
+  <script src="js/knobify.js?v=101"></script>
+  <script src="js/motion-presets.js?v=101"></script>
+  <script src="js/preset-factory.js?v=101"></script>
+  <script src="js/help.js?v=101"></script>
+  <script src="js/rask-presets.js?v=101"></script>
+  <script src="js/studio.js?v=101"></script>
 </body>
 </html>

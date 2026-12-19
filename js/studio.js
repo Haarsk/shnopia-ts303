@@ -1419,6 +1419,14 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.80", "19 décembre 2026", [
+    "ONLY VARIATION : le bouton de durée passe par 1, 2, 4 et 8 mesures (plus de nombre impair). À 4 et 8 mesures, la dernière mesure est un break joué par une autre variation.",
+  ], ],
+  [ "2.79", "19 décembre 2026", [
+    "Écran LCD à 2 modes, avec le bouton SONG / PATTERN à droite (un clic passe de l'un à l'autre).",
+    "SONG : en haut le nom du morceau ; en bas le pattern en cours, avec le pattern d'avant et celui d'après de chaque côté, et des flèches pour changer. La ligne clignote quand un autre pattern va s'enchaîner.",
+    "PATTERN : en haut le nom du pattern, en bas le nom du preset. Un clic sur la ligne du haut la renomme (le morceau en SONG, le pattern en PATTERN). SAVE AS PRESET prend le nom du morceau s'il en a un.",
+  ], ],
   [ "2.78", "19 décembre 2026", [
     "La catégorie MES 4 s'appelle maintenant Rask HDK. Elle commence par 2 nouveaux presets par défaut (RASK HDK 01 à 144 BPM, puis RASK HDK 02 à 147 BPM), joués tels quels avec leurs mouvements et leur boîte à rythme. Le synthé s'ouvre sur RASK HDK 01.",
     "Dans l'écran du haut, un afficheur MORCEAU montre le nom du preset en cours. Un clic dessus permet de le renommer. La fente passe aussi sur l'écran.",
@@ -2254,36 +2262,12 @@
       if (/[#&][slj]=/.test(location.hash) || !grp.firstElementChild) return;
       gotoPreset(grp.firstElementChild.index);
     });
-    /* Afficheur MORCEAU : nom du preset choisi ; un clic permet de le renommer (le nouveau nom sert au prochain SAVE AS PRESET) */
-    const tBtn = $('lcdTitle'), tTxt = $('lcdTitleText');
-    let custom = '';
-    const presetName = () => { const o = presetSelectEl.selectedOptions[0]; return o ? o.textContent.replace(/\s*~$/, '').replace(/^PAT \d+:\s*/, '').replace(/\s*·\s*\d+ BPM$/, '') : ''; };
-    const showTitle = () => { if (tTxt) tTxt.textContent = custom || presetName() || '—'; };
-    presetSelectEl.addEventListener('change', () => { custom = ''; showTitle(); });
-    setTimeout(showTitle, 0);
-    if (tBtn) tBtn.addEventListener('click', () => {
-      if (tBtn.querySelector('input')) return;
-      const inp = document.createElement('input');
-      inp.type = 'text'; inp.maxLength = 40; inp.value = tTxt.textContent === '—' ? '' : tTxt.textContent;
-      inp.className = 'lcd-title-in'; inp.setAttribute('aria-label', 'Nom du morceau');
-      tTxt.hidden = true; tBtn.appendChild(inp); inp.focus(); inp.select();
-      let closed = false;
-      const done = (keep) => {
-        if (closed) return;
-        closed = true;
-        const v = inp.value.replace(/[<>]/g, '').trim();
-        if (keep && v) custom = v;
-        inp.remove(); tTxt.hidden = false; showTitle();
-      };
-      inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') done(true); else if (e.key === 'Escape') done(false); });
-      inp.addEventListener('click', (e) => e.stopPropagation());
-      inp.addEventListener('blur', () => done(true));
-    });
     const btn = $('raskSaveBtn');
     if (!btn || !owner) return;
     btn.hidden = false;
     btn.addEventListener('click', async () => {
-      const name = (custom && !Array.from(grp.children).some((o) => o.textContent.startsWith(custom + ' ·'))) ? custom : nextName();
+      const song = studioHooks.songName ? studioHooks.songName() : ''; /* v2.79 : le nom du morceau (écran SONG) s'il a été donné */
+      const name = (song && !Array.from(grp.children).some((o) => o.textContent.startsWith(song + ' ·'))) ? song : nextName();
       const state = JSON.parse(JSON.stringify(loopState()));
       try {
         if (url) {
@@ -2294,7 +2278,7 @@
         }
       } catch (err) { flash(btn, 'ÉCHEC, RÉESSAIE', 2200); return; }
       const opt = add(name, state);
-      if (opt) { presetSelectEl.value = opt.value; refreshPresetBar(); custom = ''; showTitle(); }
+      if (opt) { presetSelectEl.value = opt.value; presetSelectEl.dispatchEvent(new Event('change')); }
       flash(btn, `✓ ${name}`, 2200);
     });
   })();
@@ -2367,9 +2351,10 @@
     if (!btns.length) return;
     const KEY = 'shnopia-ts303-patterns';
     let slots = new Array(8).fill(null), cur = 0, want = -1, clip = null;
-    try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && Array.isArray(o.s) && o.s.length === 8) { slots = o.s; cur = Math.max(0, Math.min(7, o.c | 0)); } } catch (err) { /* sans importance */ }
+    let names = new Array(8).fill(''); /* v2.79 : nom de chaque pattern (écran LCD) */
+    try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && Array.isArray(o.s) && o.s.length === 8) { slots = o.s; cur = Math.max(0, Math.min(7, o.c | 0)); if (Array.isArray(o.n)) names = names.map((x, i) => (typeof o.n[i] === 'string' ? o.n[i].slice(0, 30) : '')); } } catch (err) { /* sans importance */ }
     const snap = () => JSON.parse(JSON.stringify(loopState()));
-    const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ s: slots, c: cur })); } catch (err) { /* sans importance */ } };
+    const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ s: slots, c: cur, n: names })); } catch (err) { /* sans importance */ } };
     const keep = () => { slots[cur] = snap(); };
     const show = () => btns.forEach((b, i) => {
       b.classList.toggle('lit', i === cur);
@@ -2424,7 +2409,86 @@
     window.addEventListener('pagehide', () => { keep(); store(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); store(); } });
     window.__patState = () => ({ cur, want, has: slots.map((x) => !!x), clip: !!clip });
+    studioHooks.patterns = {
+      state: () => ({ cur, want, has: slots.map((x) => !!x) }),
+      name: (i) => names[i] || `PATTERN ${i + 1}`,
+      rename: (i, v) => { names[i] = String(v || '').replace(/[<>]/g, '').trim().slice(0, 30); store(); },
+      go: (i) => btns[i] && btns[i].click()
+    };
     show(); showTools();
+  })();
+
+  /* v2.79 : ÉCRAN LCD à 2 modes, le bouton à droite passe de l'un à l'autre (mode gardé).
+     SONG : en haut le nom du morceau ; en bas ◀ pattern d'avant · PATTERN EN COURS · pattern d'après ▶,
+     qui clignote quand un autre pattern va s'enchaîner. PATTERN : en haut le nom du pattern, en bas le nom du preset.
+     Un clic sur la ligne du haut la renomme (morceau en SONG, pattern en PATTERN). Les flèches changent de pattern. */
+  (() => {
+    const disp = $('lcdDisp'), l1 = $('lcdL1'), l1t = $('lcdL1Text'), tag = $('lcdL1Tag'), l2 = $('lcdL2'), modeBtn = $('lcdMode');
+    const PT = studioHooks.patterns;
+    if (!disp || !l1 || !l2 || !modeBtn || !PT) return;
+    const MKEY = 'shnopia-ts303-lcdmode', SKEY = 'shnopia-ts303-song';
+    let mode = 'song', song = '';
+    try { mode = localStorage.getItem(MKEY) === 'pattern' ? 'pattern' : 'song'; song = (localStorage.getItem(SKEY) || '').slice(0, 40); } catch (err) { /* sans importance */ }
+    studioHooks.songName = () => song;
+    const sel = $('presetSelect');
+    const presetName = () => { const o = sel && sel.selectedOptions[0]; return o ? o.textContent.replace(/\s*~$/, '').replace(/^PAT \d+:\s*/, '').replace(/\s*·\s*\d+ BPM$/, '') : '—'; };
+    const esc2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let last = '';
+    function render() {
+      const st = PT.state();
+      const nxt = st.want >= 0 ? st.want : (st.cur + 1) % 8;
+      const prv = (st.cur + 7) % 8;
+      const key = [mode, song, st.cur, st.want, PT.name(prv), PT.name(st.cur), PT.name(nxt), presetName()].join('|');
+      if (key === last) return;
+      last = key;
+      modeBtn.querySelectorAll('span').forEach((x) => x.classList.toggle('on', x.dataset.m === mode));
+      disp.classList.toggle('m-pattern', mode === 'pattern');
+      disp.classList.toggle('chain', st.want >= 0);
+      if (mode === 'song') {
+        tag.textContent = 'SONG';
+        l1t.textContent = song || presetName();
+        l2.innerHTML = `<button type="button" class="lcd-arr" data-go="${prv}" aria-label="Pattern d'avant">◀</button>`
+          + `<span class="lcd-p dim">${esc2(PT.name(prv))}</span><span class="lcd-p now">${esc2(PT.name(st.cur))}</span>`
+          + `<span class="lcd-p dim${st.want >= 0 ? ' next' : ''}">${esc2(PT.name(nxt))}</span>`
+          + `<button type="button" class="lcd-arr" data-go="${nxt}" aria-label="Pattern d'après">▶</button>`;
+      } else {
+        tag.textContent = 'PATTERN';
+        l1t.textContent = PT.name(st.cur);
+        l2.innerHTML = `<small>PRESET</small><span class="lcd-p now">${esc2(presetName())}</span>`;
+      }
+    }
+    modeBtn.addEventListener('click', () => {
+      mode = mode === 'song' ? 'pattern' : 'song';
+      try { localStorage.setItem(MKEY, mode); } catch (err) { /* sans importance */ }
+      render();
+    });
+    l2.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) PT.go(+b.dataset.go); });
+    l1.addEventListener('click', () => {
+      if (l1.querySelector('input')) return;
+      const st = PT.state();
+      const inp = document.createElement('input');
+      inp.type = 'text'; inp.maxLength = mode === 'song' ? 40 : 30;
+      inp.value = mode === 'song' ? song : PT.name(st.cur);
+      inp.className = 'lcd-title-in'; inp.setAttribute('aria-label', mode === 'song' ? 'Nom du morceau' : 'Nom du pattern');
+      l1t.hidden = true; l1.appendChild(inp); inp.focus(); inp.select();
+      let closed = false;
+      const done = (keepIt) => {
+        if (closed) return;
+        closed = true;
+        const v = inp.value.replace(/[<>]/g, '').trim();
+        if (keepIt) {
+          if (mode === 'song') { song = v.slice(0, 40); try { localStorage.setItem(SKEY, song); } catch (err) { /* sans importance */ } }
+          else PT.rename(st.cur, v);
+        }
+        inp.remove(); l1t.hidden = false; last = ''; render();
+      };
+      inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') done(true); else if (e.key === 'Escape') done(false); });
+      inp.addEventListener('keyup', (e) => e.stopPropagation());
+      inp.addEventListener('click', (e) => e.stopPropagation());
+      inp.addEventListener('blur', () => done(true));
+    });
+    render();
+    setInterval(render, 150);
   })();
 
   studioHooks.render = renderLoop; // pour les vérifications automatiques du niveau de sortie
@@ -2569,13 +2633,13 @@
     };
     const rndVar = (not) => { let v; do { v = 1 + Math.floor(Math.random() * 8); } while (v === not); return v; };
     if (onlyBtn) onlyBtn.addEventListener('click', () => { onlyOn = !onlyOn; onlyCur = 0; showOnly(); light(); });
-    if (resBtn) resBtn.addEventListener('click', () => { onlyRes = onlyRes % 4 + 1; showOnly(); });
+    if (resBtn) resBtn.addEventListener('click', () => { onlyRes = { 1: 2, 2: 4, 4: 8, 8: 1 }[onlyRes] || 1; showOnly(); }); /* v2.80 : 1, 2, 4, 8 mesures (pas d'impair) */
     showOnly();
     /* Variation à jouer sur la mesure barN (comptée depuis 1) */
     const onlyPick = () => {
       const pos = (barN - 1) % onlyRes;      /* place de la mesure dans le bloc */
       if (pos === 0 || !onlyCur) { onlyCur = rndVar(onlyCur); onlyBrk = rndVar(onlyCur); }
-      return onlyRes === 4 && pos === 3 ? onlyBrk : onlyCur;
+      return onlyRes >= 4 && pos === onlyRes - 1 ? onlyBrk : onlyCur; /* à 4 et 8 mesures : la dernière est un break par une autre variation */
     };
     const copy = (pat) => pat.map((st) => Object.assign({}, st));
     const oct = (v) => Math.max(-1, Math.min(2, v));

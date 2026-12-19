@@ -1557,3 +1557,45 @@ button.demo-badge { cursor: pointer; }
 /* v2.78 : 2e appui sur STOP = tout coupé */
 #stopBtn.kill { animation: stopKill .6s ease-out; }
 @keyframes stopKill { 0% { box-shadow: 0 0 0 0 rgba(255,60,60,.9), inset 0 0 18px rgba(255,60,60,.8); } 100% { box-shadow: 0 0 0 14px rgba(255,60,60,0), inset 0 0 0 rgba(255,60,60,0); } }
+/* v2.79 : écran LCD à 2 modes (SONG / PATTERN) */
+.lcd-disp { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 8px; }
+.lcd-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.lcd-l1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: text; }
+.lcd-l1 small { font-size: 8px; letter-spacing: .18em; opacity: .7; flex: none; }
+.lcd-l1 b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.1 ui-monospace, monospace; letter-spacing: .06em; }
+.lcd-l1:hover b { text-decoration: underline dotted; }
+.lcd-l2 { display: flex; align-items: center; gap: 6px; min-width: 0; font: 600 11px/1.2 ui-monospace, monospace; letter-spacing: .05em; }
+.lcd-l2 small { font-size: 8px; letter-spacing: .18em; opacity: .7; flex: none; }
+.lcd-p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lcd-p.dim { opacity: .45; flex: 1 1 0; }
+.lcd-p.now { flex: 0 1 auto; padding: 0 5px; border: 1px solid rgba(216,255,46,.5); border-radius: 3px; }
+.lcd-arr { flex: none; padding: 0 3px; border: 0; background: transparent; color: inherit; font-size: 11px; cursor: pointer; opacity: .8; }
+.lcd-arr:hover { opacity: 1; }
+.lcd-disp.chain .lcd-l2 { animation: lcdChain .5s steps(2) infinite; }
+.lcd-disp.chain .lcd-p.next { opacity: 1; color: #ff9a4d; }
+@keyframes lcdChain { 50% { opacity: .25; } }
+.lcd-mode { flex: none; align-self: center; display: flex; flex-direction: column; gap: 2px; padding: 3px 5px; border-radius: 5px; border: 1px solid rgba(216,255,46,.4); background: rgba(216,255,46,.05); color: inherit; font: 800 8px/1.2 ui-monospace, monospace; letter-spacing: .12em; cursor: pointer; }
+.lcd-mode span { opacity: .35; }
+.lcd-mode span.on { opacity: 1; text-shadow: 0 0 6px rgba(216,255,46,.8); }
+@media (max-width: 640px) {
+  .lcd-disp { order: 5; flex-basis: 100%; }
+  .lcd-l1 b { font-size: 13px; }
+}
+.lcd-main { flex-wrap: wrap; row-gap: 6px; }
+.lcd-disp { min-width: 250px; }
+.lcd-p.now { max-width: 60%; }
+@media (max-width: 640px) {
+  .lcd-disp { min-width: 0; }
+  .lcd-p.dim { display: none; }
+  .lcd-disp.chain .lcd-p.next { display: block; flex: 0 1 auto; }
+  .lcd-p.now { max-width: none; }
+}
+@media (max-width: 480px) { #scopeCanvas { display: none; } }
+/* écran LCD : les patterns voisins disparaissent quand la place manque */
+.lcd-lines { container-type: inline-size; }
+@container (max-width: 420px) {
+  .lcd-p.dim { display: none; }
+  .lcd-disp.chain .lcd-p.next { display: block; flex: 0 1 auto; }
+  .lcd-p.now { max-width: none; }
+}
+.lcd-p.dim { flex: 0 1 auto; }
