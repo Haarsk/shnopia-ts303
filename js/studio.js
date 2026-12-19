@@ -1344,6 +1344,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.68", "19 décembre 2026", [
+    "PRESETS : le faisceau part d'un point à gauche, s'ouvre en grand spot au centre, puis se referme en point à droite, en une mesure.",
+  ], ],
   [ "2.67", "19 décembre 2026", [
     "PRESETS : le faisceau rouge part large dans le sombre à gauche, se resserre en allant vers la droite et devient un point quand il touche le bord droit, en une mesure.",
   ], ],

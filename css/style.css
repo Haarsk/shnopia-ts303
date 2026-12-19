@@ -1442,3 +1442,20 @@ button.demo-badge { cursor: pointer; }
   100% { left: calc(100% - 12px); top: calc(50% - 6px); width: 12px; height: 12px; opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .hw-module.presets::after { animation: none; opacity: 0; } }
+/* v2.68 : le faisceau part d'un point à gauche, s'élargit en grand spot au centre, et finit en point à droite */
+@keyframes psBeam3 {
+  0% { left: 0; top: calc(50% - 6px); width: 12px; height: 12px; opacity: 0; }
+  3% { opacity: 1; }
+  50% { left: 27.5%; top: 0; width: 45%; height: 100%; opacity: 1; }
+  97% { left: calc(100% - 12px); top: calc(50% - 6px); width: 12px; height: 12px; opacity: 1; }
+  100% { left: calc(100% - 12px); top: calc(50% - 6px); width: 12px; height: 12px; opacity: 0; }
+}
+@keyframes psBeam4 {
+  0% { left: 0; top: calc(50% - 6px); width: 12px; height: 12px; opacity: 0; }
+  3% { opacity: 1; }
+  50% { left: 27.5%; top: 0; width: 45%; height: 100%; opacity: 1; }
+  97% { left: calc(100% - 12px); top: calc(50% - 6px); width: 12px; height: 12px; opacity: 1; }
+  100% { left: calc(100% - 12px); top: calc(50% - 6px); width: 12px; height: 12px; opacity: 0; }
+}
+.hw-module.presets::after { animation-name: psBeam3; animation-timing-function: ease-in-out; }
+.hw-module.presets.ps-bar::after { animation-name: psBeam4; }
