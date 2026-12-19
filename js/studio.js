@@ -1344,6 +1344,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.66", "19 décembre 2026", [
+    "PRESETS : la vague rouge part du sombre et finit dans le sombre, sans à-coup quand elle repart.",
+  ], ],
   [ "2.65", "19 décembre 2026", [
     "PATTERNS : le bouton Couper devient SAVE. Un appui le fait clignoter, puis l'appui sur une case l'enregistre avec tous les réglages du moment.",
   ], ],

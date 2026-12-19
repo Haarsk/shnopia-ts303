@@ -1415,3 +1415,10 @@ button.demo-badge { cursor: pointer; }
 .tp-pat-save.arm { animation: patArm .45s steps(2) infinite; }
 @keyframes patArm { 50% { background: #ff9a4d; color: #1a1205; box-shadow: 0 0 12px rgba(255,154,77,.8); } }
 .tp-patterns.saving .tp-pat:not(.lit) { outline: 1px dashed #ff9a4d; }
+/* v2.66 : la vague part du sombre et finit dans le sombre, sans à-coup au rebouclage */
+.hw-module.presets::before, .hw-module.presets.ps-bar::before {
+  background:
+    linear-gradient(90deg, transparent 0%, transparent 34%, rgba(255,42,61,.18) 39%, rgba(255,42,61,.6) 45%, #ff2a3d 50%, rgba(255,42,61,.6) 55%, rgba(255,42,61,.18) 61%, transparent 66%, transparent 100%),
+    linear-gradient(180deg, #4a0810, #2a050a);
+  background-size: 300% 100%, 100% 100%; background-repeat: no-repeat;
+}
