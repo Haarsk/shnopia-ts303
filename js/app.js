@@ -1757,10 +1757,29 @@ function capPresetMix(params) {
   return params;
 }
 
+/* v2.54 : demande de l'utilisateur, les presets d'usine poussaient trop la RESONANCE.
+   Au chargement, elle est baissée d'un quart (0.5 + (r - 0.5) * 0.75) et ne dépasse jamais 80 % de la course du potard
+   (0.5..22 -> 17.7 au grand maximum), mouvements enregistrés compris. On peut toujours remonter ensuite à la main ;
+   un preset enregistré par l'utilisateur avec SAVE garde ses valeurs. */
+const PRESET_RES = { min: 0.5, max: 22, scale: 0.75, cap: 0.8 };
+function tamePresetRes(v) {
+  if (!Number.isFinite(v)) return v;
+  const { min, max, scale, cap } = PRESET_RES;
+  const r = min + (v - min) * scale;
+  return Math.round(Math.max(min, Math.min(min + (max - min) * cap, r)) * 10) / 10;
+}
+/** Baisse la résonance d'un preset d'usine : réglage k (ou params) et, s'il y en a, son mouvement enregistré a.resonance */
+function tamePresetResonance(k, a) {
+  if (k && Number.isFinite(k.resonance)) k.resonance = tamePresetRes(k.resonance);
+  if (a && Array.isArray(a.resonance)) a.resonance.forEach((pt) => { pt[1] = tamePresetRes(pt[1]); });
+  return k;
+}
+
 function loadPreset(idx) {
   const preset = userPresets[idx] || { ...DEFAULT_PRESETS[idx], params: idx === 0
     ? Object.assign({ ...DEFAULT_PRESETS[idx].params }, DEFAULT_MIX, { revOn: false, revMix: 0, fxOn: false, fxMix: 0 })
     : typeof PRESET_FX !== 'function' ? { ...DEFAULT_PRESETS[idx].params } : PRESET_FX({ ...DEFAULT_PRESETS[idx].params }, null, DEFAULT_PRESETS[idx].name || 'PAT ' + (idx + 1), DEFAULT_PRESETS[idx].bpm) };
+  if (!userPresets[idx]) tamePresetResonance(preset.params); // preset d'usine : copie, l'original ne bouge pas
   pattern = JSON.parse(JSON.stringify(preset.pattern));
   document.querySelectorAll('.knob-wrap').forEach((wrap) => {
     const val = preset.params[wrap.dataset.param];
