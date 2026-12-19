@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=102" />
-  <link rel="stylesheet" href="css/tailwind.css?v=102" />
+  <link rel="stylesheet" href="css/style.css?v=103" />
+  <link rel="stylesheet" href="css/tailwind.css?v=103" />
 </head>
 <body>
 
@@ -61,6 +61,8 @@
       <div class="plate-vol" id="plateVol"><div class="knob-dial-ring"><div class="knob-body" id="plateVolKnob"><div class="knob-cap"><div class="knob-indicator"></div></div></div></div><span class="pv-label">VOLUME</span><span class="pv-value" id="plateVolVal">100%</span></div>
     </div>
 
+    <!-- v2.82 : l'écran LCD et la bande des pas restent collés en haut quand on fait défiler -->
+    <div class="lcd-dock" id="lcdDock">
     <div class="yk-row">
 
       <!-- Real-Time Oscilloscope & Status LCD -->
@@ -94,6 +96,7 @@
     <div id="loopStrip" class="loop-strip" role="progressbar" aria-label="Position dans la boucle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <div class="loop-segs" id="loopSegs"></div>
       <div class="loop-line"><i id="loopLine"></i></div>
+    </div>
     </div>
 
     <!-- 00. TRANSPORT : gros boutons lumineux, comme sur une vraie machine -->
@@ -587,19 +590,19 @@
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
   <script src="access.js"></script>
-  <script src="js/gate.js?v=102"></script>
-  <script src="js/presets.js?v=102"></script>
+  <script src="js/gate.js?v=103"></script>
+  <script src="js/presets.js?v=103"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=102"></script>
-  <script src="js/drums.js?v=102"></script>
-  <script src="js/knobify.js?v=102"></script>
-  <script src="js/motion-presets.js?v=102"></script>
-  <script src="js/preset-factory.js?v=102"></script>
-  <script src="js/help.js?v=102"></script>
-  <script src="js/rask-presets.js?v=102"></script>
-  <script src="js/studio.js?v=102"></script>
+  <script src="js/app.js?v=103"></script>
+  <script src="js/drums.js?v=103"></script>
+  <script src="js/knobify.js?v=103"></script>
+  <script src="js/motion-presets.js?v=103"></script>
+  <script src="js/preset-factory.js?v=103"></script>
+  <script src="js/help.js?v=103"></script>
+  <script src="js/rask-presets.js?v=103"></script>
+  <script src="js/studio.js?v=103"></script>
 </body>
 </html>

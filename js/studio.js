@@ -1419,6 +1419,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.82", "19 décembre 2026", [
+    "L'écran LCD et la bande des pas restent collés en haut de l'écran quand on fait défiler : le haut de la machine glisse et disparaît, l'écran reste visible.",
+  ], ],
   [ "2.81", "19 décembre 2026", [
     "Rask HDK : les 2 presets par défaut sont inversés. RASK HDK 01 est maintenant le 147 BPM, RASK HDK 02 le 144 BPM. Le synthé s'ouvre sur le 147 BPM.",
   ], ],
