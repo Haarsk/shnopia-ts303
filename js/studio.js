@@ -1230,6 +1230,68 @@
     location.href = acct.out;
   }
 
+  /* v2.74 : PROFIL. SAVE range toutes les préférences (MIDI : clavier choisi, boutons appris, canaux, entrée ;
+     sortie audio ; volume ; BOUCLE AUTO ; cases WAV ; SYNC ; langue) dans le profil du compte.
+     Le portail donne profileUrl dans access.js : GET renvoie { prefs }, PUT reçoit { prefs } (compte connecté).
+     Sans profileUrl, le profil est gardé dans ce navigateur. Au démarrage, le profil du compte est rechargé
+     (la page se relance une fois si ses réglages diffèrent de ceux du navigateur). */
+  const PROFILE_KEYS = ['shnopia-ts303-midi', 'shnopia-ts303-volume', 'shnopia-ts303-autoloop', 'shnopia-ts303-wavparts', 'shnopia-ts303-sync2', 'shnopia-ts303-lang'];
+  const profile = (() => {
+    const a = window.TS303_ACCESS || {};
+    const url = typeof a.profileUrl === 'string' && a.profileUrl ? a.profileUrl : '';
+    const LOCAL = 'shnopia-ts303-profile';
+    const collect = () => {
+      const prefs = {};
+      PROFILE_KEYS.forEach((k) => { try { const v = localStorage.getItem(k); if (v !== null) prefs[k] = v; } catch (err) { /* sans importance */ } });
+      return prefs;
+    };
+    const apply = (prefs) => {
+      let changed = false;
+      PROFILE_KEYS.forEach((k) => {
+        if (!prefs || typeof prefs[k] !== 'string') return;
+        try { if (localStorage.getItem(k) !== prefs[k]) { localStorage.setItem(k, prefs[k]); changed = true; } } catch (err) { /* sans importance */ }
+      });
+      return changed;
+    };
+    const canSave = () => !window.TS303_DEMO;
+    async function save() {
+      const prefs = collect();
+      const when = new Date().toISOString();
+      if (url) {
+        const r = await fetch(url, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'ts303', prefs, when }) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+      }
+      try { localStorage.setItem(LOCAL, JSON.stringify({ prefs, when })); } catch (err) { /* sans importance */ }
+      return when;
+    }
+    async function fetchRemote() {
+      if (!url) return null;
+      const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'app=ts303', { credentials: 'include', cache: 'no-store' });
+      if (!r.ok) return null;
+      const j = await r.json();
+      return j && j.prefs && typeof j.prefs === 'object' ? j : null;
+    }
+    async function restore() {
+      const remote = await fetchRemote().catch(() => null);
+      if (remote) return { from: 'compte', changed: apply(remote.prefs), when: remote.when || '' };
+      let loc = null;
+      try { loc = JSON.parse(localStorage.getItem(LOCAL) || 'null'); } catch (err) { /* rien */ }
+      if (loc && loc.prefs) return { from: 'navigateur', changed: apply(loc.prefs), when: loc.when || '' };
+      return null;
+    }
+    const last = () => { try { const o = JSON.parse(localStorage.getItem(LOCAL) || 'null'); return o && o.when ? o.when : ''; } catch (err) { return ''; } };
+    /* au démarrage : profil du compte, relance une seule fois par session si quelque chose a changé */
+    if (url && canSave()) {
+      fetchRemote().then((remote) => {
+        if (!remote || !apply(remote.prefs)) return;
+        try { if (sessionStorage.getItem('ts303-profile-reload')) return; sessionStorage.setItem('ts303-profile-reload', '1'); } catch (err) { return; }
+        location.reload();
+      }).catch(() => { /* hors ligne : réglages du navigateur */ });
+    }
+    return { save, restore, last, canSave, remote: !!url };
+  })();
+  const fmtWhen = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (err) { return ''; } };
+
   async function renderPrefs(message) {
     const md = navigator.mediaDevices;
     let devices = [];
@@ -1245,6 +1307,10 @@
       <h3>COMPTE</h3>
       ${acct.on ? '<button class="hw-btn hw-btn-dark pref-acct" data-logout>SE DÉCONNECTER</button>'
         : '<button class="hw-btn hw-btn-accent pref-acct" data-login>SE CONNECTER</button>'}
+      <h3>PROFIL</h3>
+      ${profile.canSave() ? `<div class="pref-prof"><button class="hw-btn hw-btn-accent" data-psave>SAVE</button><button class="hw-btn hw-btn-dark" data-pload>RECHARGER</button></div>
+      <p class="midi-note">SAVE garde tes préférences (clavier MIDI et ses boutons appris, sortie audio, volume, langue…) dans ${profile.remote ? 'ton compte : tu les retrouves sur tous tes appareils' : 'ce navigateur'}.${profile.last() ? ' Dernier SAVE : ' + esc(fmtWhen(profile.last())) + '.' : ''}</p>`
+        : '<p class="midi-note">Version démo : pas de sauvegarde. Connecte-toi pour garder tes préférences.</p>'}
       <h3>SORTIE AUDIO</h3>
       <select id="prefOut" class="hw-select"${canPickOutput() ? '' : ' disabled'}>${outOptions}</select>
       ${canPickOutput() ? '' : '<p class="midi-note">Ce navigateur ne permet pas de choisir la sortie : le son sort sur la sortie du système. Sur ordinateur, Chrome ou Edge le permettent.</p>'}
@@ -1270,6 +1336,15 @@
     else if (t.dataset.midi !== undefined) { prefsDialog.close(); midiBtn.click(); }
     else if (t.dataset.login !== undefined) location.href = acct.login;
     else if (t.dataset.logout !== undefined) logout();
+    else if (t.dataset.psave !== undefined) {
+      try { await profile.save(); renderPrefs('Préférences sauvegardées.'); }
+      catch (err) { renderPrefs('Sauvegarde impossible (connexion ?). Réessaie dans un moment.'); }
+    } else if (t.dataset.pload !== undefined) {
+      const r = await profile.restore();
+      if (!r) renderPrefs('Aucun profil sauvegardé pour l\'instant : règle tout puis appuie sur SAVE.');
+      else if (r.changed) location.reload();
+      else renderPrefs('Le profil est déjà en place.');
+    }
     else if (t.dataset.list !== undefined) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -1344,6 +1419,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.74", "19 décembre 2026", [
+    "PRÉFS : nouvelle partie PROFIL avec un bouton SAVE. Il garde toutes tes préférences (clavier MIDI choisi et ses boutons appris, canaux, entrée MIDI, sortie audio, volume, BOUCLE AUTO, cases WAV, SYNC, langue) dans ton profil. Avec le compte du portail, tu les retrouves sur tous tes appareils, rechargées toutes seules à l'ouverture. RECHARGER remet le dernier profil sauvegardé.",
+  ], ],
   [ "2.73", "19 décembre 2026", [
     "La fente de PRESETS traverse maintenant tout le logiciel, de haut en bas : sur chaque élément elle prend sa couleur en plus sombre, sans gêner les clics. Même trajet en une mesure et même largeur vumètre : on voit la mesure partout.",
   ], ],

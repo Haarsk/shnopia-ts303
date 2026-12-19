@@ -1497,3 +1497,6 @@ button.demo-badge { cursor: pointer; }
   animation: psTravel var(--ps-bar, 2s) linear infinite; }
 .bar-slit.ps-bar > i { animation-name: psTravel2; }
 @media (prefers-reduced-motion: reduce) { .bar-slit { display: none; } }
+/* v2.74 : PROFIL dans les préférences */
+.pref-prof { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pref-prof .hw-btn { min-height: 40px; font-size: 12px; letter-spacing: .08em; }
