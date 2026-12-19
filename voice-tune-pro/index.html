@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>
+/* V1.0 : première version 1.0 ; sur téléphone, le haut (nom, vumètres IN/OUT, latence) reste collé en haut de l'écran quand on descend */
 /* V0.99.37 : outil vocal pour chanteurs, temps réel au micro en premier ; REC jusqu'à 20 secondes avec compte à rebours */
 /* V0.99.36 : 1000 presets rangés par style (USINE + 19 styles), fenêtre Presets avec styles, recherche, précédent / suivant / au hasard */
 /* V0.99.35 : format TÉLÉPHONE / TABLETTE / PC, détecté tout seul ; le bouton FORMAT permet de choisir quand même */
@@ -13,6 +14,8 @@ var c='auto';try{c=localStorage.getItem(K)||'auto'}catch(e){}if(['auto','tel','t
 function apply(){var k=c==='auto'?det():c;document.documentElement.dataset.dev=k;document.documentElement.dataset.devAuto=c==='auto'?'1':'0';var n=document.getElementById('devN');if(n)n.textContent=(c==='auto'?'AUTO : ':'')+({tel:'TÉLÉPHONE',tab:'TABLETTE',pc:'PC'})[k]}
 window.vtpFormat={next:function(){var o=['auto','tel','tab','pc'];c=o[(o.indexOf(c)+1)%o.length];try{localStorage.setItem(K,c)}catch(e){}apply();dispatchEvent(new Event('resize'))},apply:apply,choice:function(){return c}};
 apply();addEventListener('resize',function(){if(c==='auto')apply()});document.addEventListener('DOMContentLoaded',apply)})();
+/* V1.0 : hauteur du haut collé (téléphone), pour que les onglets se collent juste dessous */
+document.addEventListener('DOMContentLoaded',function(){var e=document.querySelector('.hdr');if(!e)return;function s(){document.documentElement.style.setProperty('--hdrH',(document.documentElement.dataset.dev==='tel'?e.offsetHeight:0)+'px')}s();addEventListener('resize',s);if(window.ResizeObserver)new ResizeObserver(s).observe(e)});
 </script>
 <title>Shnopia Voice Tune Pro</title>
 <meta name="claude:search" content="Shnopia Voice Tune Pro, outil vocal en temps réel pour chanteurs : on chante dans le micro et la voix est corrigée en direct (auto-tune, EQ, compresseur, réverbe…), avec enregistrement jusqu'à 20 secondes. Aussi : correction de hauteur type auto-tune, EQ, compresseur, de-esser, réverb, delay, doubleur et mastering. On charge un fichier audio ou une voix démo et on règle tout en direct. Façade en métal brossé gravée, accents jaune acide.">
@@ -41,6 +44,7 @@ button,select,input{font:inherit;color:inherit}
 .mt i{position:absolute;right:0;top:0;bottom:0;background:rgba(3,10,20,.88);width:100%}
 .mr em{font-style:normal;text-align:right;white-space:nowrap}
 .lat{font:600 15px 'Barlow Condensed','Arial Narrow',sans-serif;color:var(--mu);white-space:nowrap}
+.hdr{display:contents}
 .tb{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
 .tb button{min-height:44px;padding:4px 18px;background:linear-gradient(#0e1e33,#08121f);border:1px solid #3a536b;border-radius:6px;font:700 18px/1 'Barlow Condensed','Arial Narrow',sans-serif;cursor:pointer;display:grid;place-items:center}
 .tb button small{font-size:13px;color:var(--mu)}
@@ -177,7 +181,10 @@ body.basic .adv{display:none}
 :root[data-dev=tel] .tr{margin-left:0;width:100%}
 :root[data-dev=tel] .tr .bt{flex:1 1 auto}
 :root[data-dev=tel] .tr .nm{flex:1 1 100%;max-width:none}
-:root[data-dev=tel] .tabs{position:sticky;top:0;z-index:15;background:linear-gradient(var(--bg),rgba(2,8,20,.92));padding-top:6px}
+:root[data-dev=tel] .top{display:contents}
+:root[data-dev=tel] .hdr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;position:sticky;top:0;z-index:20;margin:0 -6px;padding:6px 10px 6px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,transparent 1px 3px,rgba(0,0,0,.035) 3px 4px,transparent 4px 7px),#b9beb8;box-shadow:0 3px 8px rgba(0,0,0,.22);color:var(--dk)}
+:root[data-dev=tel] .tb{margin:8px 0}
+:root[data-dev=tel] .tabs{position:sticky;top:var(--hdrH,0px);z-index:15;background:linear-gradient(var(--bg),rgba(2,8,20,.92));padding-top:6px}
 :root[data-dev=tel] .tab{width:78px;height:70px}
 :root[data-dev=tel] .pg{grid-template-columns:minmax(0,1fr)}
 :root[data-dev=tel] #wheel{max-width:200px;justify-self:center}
@@ -247,15 +254,17 @@ select,.bpm input,.bs button{background:#0d1110;border-color:#465049;color:var(-
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="kg" cx="40%" cy="32%" r="75%"><stop offset="0" stop-color="#46505e"/><stop offset=".5" stop-color="#161c25"/><stop offset="1" stop-color="#06080c"/></radialGradient></defs></svg>
 <div class="app">
 <header class="top">
+  <div class="hdr">
   <div class="brand">
     <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#151a18"/><g fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round"><path d="M9 17v6M14.500 12v16M20 8v24M25.500 13v14M31 17v6"/></g></svg>
-    <div><b>Shnopia Voice Tune Pro</b><small>V0.99.37 &nbsp;|&nbsp; OUTIL VOCAL TEMPS RÉEL</small></div>
+    <div><b>Shnopia Voice Tune Pro</b><small>V1.0 &nbsp;|&nbsp; OUTIL VOCAL TEMPS RÉEL</small></div>
   </div>
   <div class="meters">
     <div class="mr"><span>IN</span><div class="mt"><i id="mIn"></i></div><em id="vIn">-∞ dB</em></div>
     <div class="mr"><span>OUT</span><div class="mt"><i id="mOut"></i></div><em id="vOut">-∞ dB</em></div>
   </div>
   <div class="lat" id="lat">DSP LATENCY: —</div>
+  </div>
   <div class="tb">
     <button id="bDev" title="Format de l'écran : AUTO (selon l'appareil), puis TÉLÉPHONE, TABLETTE, PC" onclick="vtpFormat.next()">FORMAT<small id="devN">AUTO</small></button>
     <button id="bTheme">THEME<small id="thN">ACID</small></button>
