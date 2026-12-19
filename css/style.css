@@ -1296,7 +1296,7 @@ button.demo-badge { cursor: pointer; }
 /* v2.54 : à côté des 8 variations, ce que font le simple et le double clic */
 .var-hint { flex: none; margin-left: 4px; font: 700 8px/1.25 Inter, sans-serif; letter-spacing: .03em; color: var(--yk-mu); white-space: nowrap; }
 .var-hint b { color: var(--yk-ac); font-weight: 800; }
-@media (max-width: 700px) { .var-hint { font-size: 7px; margin-left: 2px; letter-spacing: 0; } }
+@media (max-width: 700px) { .var-box { flex-wrap: wrap; } .var-hint { flex: 1 1 100%; margin: 1px 0 0; font-size: 8px; text-align: center; } .var-hint br { display: none; } .var-hint b:last-of-type { margin-left: 8px; } }
 
 /* v2.54 : SAVE puis SYNC ; à côté de SYNC, ce que fait chaque position (celle qui est active ressort) */
 .sync-hint { display: inline-flex; flex-direction: column; gap: 1px; line-height: 1.25; }
