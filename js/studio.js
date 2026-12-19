@@ -1345,7 +1345,7 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
   [ "2.69", "19 décembre 2026", [
-    "Case PRESETS : pendant la lecture, le spot rouge bat au rythme de la musique comme un vumètre. Il grossit et s'illumine sur chaque coup et retombe entre les coups, tout en continuant son trajet de gauche à droite (point, grand spot au centre, point).",
+    "Case PRESETS : le spot devient une fente verticale de lumière rouge. Elle traverse la case de gauche à droite en une mesure et fait un cycle sur chaque temps : trait fin, large fente, trait fin, 4 fois par mesure, calé sur le tempo.",
   ], ],
   [ "2.68", "19 décembre 2026", [
     "PRESETS : le faisceau part d'un point à gauche, s'ouvre en grand spot au centre, puis se referme en point à droite, en une mesure.",
@@ -2546,34 +2546,6 @@
     const setBar = () => box.style.setProperty('--ps-bar', (240 / (engine.bpm || 120)).toFixed(3) + 's');
     setBar();
     setInterval(() => { if (!engine.isPlaying) { setBar(); if (box.classList.contains('ps-bar')) box.classList.remove('ps-bar'); } }, 300);
-  })();
-
-  /* v2.69 : pendant la lecture, le spot de la case PRESETS bat au son de la musique comme un vumètre
-     (niveau crête du master : il grossit et s'illumine sur les coups, retombe entre eux). À l'arrêt, taille normale. */
-  (() => {
-    const box = document.querySelector('.hw-module.presets');
-    if (!box) return;
-    const buf = new Float32Array(256);
-    let lv = 0, shown = -1;
-    const tick = () => {
-      requestAnimationFrame(tick);
-      if (document.hidden) return;
-      let k = 1, g = 1;
-      if (engine.isPlaying && engine.analyser) {
-        engine.analyser.getFloatTimeDomainData(buf);
-        let pk = 0;
-        for (let i = 0; i < 256; i++) { const a = Math.abs(buf[i]); if (a > pk) pk = a; }
-        const now = pk < 0.004 ? 0 : Math.max(0, Math.min(1, (20 * Math.log10(pk) + 36) / 36));
-        lv = now > lv ? now : Math.max(now, lv - 0.08);
-        const e = lv * lv; k = 0.45 + e * 0.95; g = 0.55 + e * 1.0;
-      } else lv = 0;
-      const key = Math.round(k * 100);
-      if (key === shown) return;
-      shown = key;
-      box.style.setProperty('--ps-k', k.toFixed(3));
-      box.style.setProperty('--ps-g', g.toFixed(3));
-    };
-    requestAnimationFrame(tick);
   })();
 
   /* -----------------------------------------------------------------------
