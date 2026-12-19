@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=78" />
-  <link rel="stylesheet" href="css/tailwind.css?v=78" />
+  <link rel="stylesheet" href="css/style.css?v=79" />
+  <link rel="stylesheet" href="css/tailwind.css?v=79" />
 </head>
 <body>
 
@@ -395,6 +395,8 @@
             <small class="var-hint" aria-hidden="true"><b>Simple clic</b> for next transition<br><b>Double clic</b> for lock variation</small>
           </div>
           <button type="button" id="varLoopBtn" class="hw-btn hw-btn-dark var-loop lit" aria-pressed="true" title="LOOP VARIATION : enchaîne les 8 variations, chacune en break sur la 4e mesure (mesures 1 à 3 : la mélodie, mesure 4 : la variation suivante). Allumé par défaut.">LOOP VARIATION</button>
+          <button type="button" id="varOnlyBtn" class="hw-btn hw-btn-dark var-only" aria-pressed="false" title="ONLY VARIATION : il ne joue plus que des variations, tirées au hasard. Le bouton d'à côté choisit combien de mesures dure chacune (1 à 4 ; à 4, une autre variation fait le break sur la 4e mesure).">ONLY VARIATION</button>
+          <button type="button" id="varResBtn" class="hw-btn hw-btn-dark var-res" title="Durée de chaque variation en ONLY VARIATION : chaque appui ajoute une mesure (1, 2, 3, 4, puis 1). À 4 mesures, la 4e est un break avec une autre variation.">1 MES</button>
           <button id="arpBtn" class="hw-btn hw-btn-dark" aria-pressed="false" title="Arpégiateur : le séquenceur garde son rythme et joue les notes du clavier">ARP</button>
           <button id="clearPatBtn" class="hw-btn text-[9px] px-2">CLEAR</button>
         </div>
@@ -553,18 +555,18 @@
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
   <script src="access.js"></script>
-  <script src="js/gate.js?v=78"></script>
-  <script src="js/presets.js?v=78"></script>
+  <script src="js/gate.js?v=79"></script>
+  <script src="js/presets.js?v=79"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=78"></script>
-  <script src="js/drums.js?v=78"></script>
-  <script src="js/knobify.js?v=78"></script>
-  <script src="js/motion-presets.js?v=78"></script>
-  <script src="js/preset-factory.js?v=78"></script>
-  <script src="js/help.js?v=78"></script>
-  <script src="js/studio.js?v=78"></script>
+  <script src="js/app.js?v=79"></script>
+  <script src="js/drums.js?v=79"></script>
+  <script src="js/knobify.js?v=79"></script>
+  <script src="js/motion-presets.js?v=79"></script>
+  <script src="js/preset-factory.js?v=79"></script>
+  <script src="js/help.js?v=79"></script>
+  <script src="js/studio.js?v=79"></script>
 </body>
 </html>

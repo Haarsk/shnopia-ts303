@@ -1318,3 +1318,8 @@ button.demo-badge { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .hw-module.presets { animation: none; } .hw-module.presets::before { animation: none; opacity: .5; } }
 .hw-module.presets.ps-hello { animation: psHello 1.4s ease-out; }
 @media (max-width: 400px) { .var-hint { white-space: normal; min-width: 0; } .var-hint b:last-of-type { margin-left: 0; } }
+/* v2.58 : ONLY VARIATION + durée en mesures */
+.var-only, .var-res { font-size: 10px; letter-spacing: .06em; }
+.var-res { min-width: 56px; }
+.var-only.lit { color: #fff; background: radial-gradient(circle at 50% 35%, #ff8a6b, #ff2d1a 70%); border-color: #8f1d10; box-shadow: 0 0 12px rgba(255,74,54,.7); }
+.var-res.lit { color: #ff2d1a; border-color: #ff4a36; box-shadow: 0 0 8px rgba(255,74,54,.5); }

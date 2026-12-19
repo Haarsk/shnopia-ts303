@@ -1344,6 +1344,10 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.58", "19 décembre 2026", [
+    "Nouveau bouton ONLY VARIATION : quand il est allumé, la TS303 ne joue plus que des variations, enchaînées au hasard, toujours au 1er temps.",
+    "Le bouton d'à côté règle la durée de chaque variation : chaque appui ajoute une mesure (1, 2, 3, 4, puis 1). À 4 mesures, la 4e mesure est un break joué par une autre variation.",
+  ], ],
   [ "2.57", "19 décembre 2026", [
     "Les 4 modules du synthé (VCO, VCF et enveloppe, LFO, Drive / Delay / Reverb / Multi FX / Master) passent au-dessus du séquenceur.",
     "Le cadre PRESETS clignote en fondu d'un rouge beaucoup plus vif et flashy.",
@@ -2248,6 +2252,24 @@
       showMode();
       light();
     });
+    /* v2.58 ONLY VARIATION : seulement des variations, tirées au hasard, chacune pendant « res » mesures (1 à 4).
+       À 4 mesures, la 4e est un break joué par une autre variation. */
+    let onlyOn = false, onlyRes = 1, onlyCur = 0, onlyBrk = 0;
+    const onlyBtn = $('varOnlyBtn'), resBtn = $('varResBtn');
+    const showOnly = () => {
+      if (onlyBtn) { onlyBtn.classList.toggle('lit', onlyOn); onlyBtn.setAttribute('aria-pressed', String(onlyOn)); }
+      if (resBtn) { resBtn.textContent = onlyRes + ' MES'; resBtn.classList.toggle('lit', onlyOn); }
+    };
+    const rndVar = (not) => { let v; do { v = 1 + Math.floor(Math.random() * 8); } while (v === not); return v; };
+    if (onlyBtn) onlyBtn.addEventListener('click', () => { onlyOn = !onlyOn; onlyCur = 0; showOnly(); light(); });
+    if (resBtn) resBtn.addEventListener('click', () => { onlyRes = onlyRes % 4 + 1; showOnly(); });
+    showOnly();
+    /* Variation à jouer sur la mesure barN (comptée depuis 1) */
+    const onlyPick = () => {
+      const pos = (barN - 1) % onlyRes;      /* place de la mesure dans le bloc */
+      if (pos === 0 || !onlyCur) { onlyCur = rndVar(onlyCur); onlyBrk = rndVar(onlyCur); }
+      return onlyRes === 4 && pos === 3 ? onlyBrk : onlyCur;
+    };
     const copy = (pat) => pat.map((st) => Object.assign({}, st));
     const oct = (v) => Math.max(-1, Math.min(2, v));
     const MAKE = {
@@ -2322,7 +2344,7 @@
     });
     window.__varReset = () => { Object.assign(MAKE, ORIG); btns.forEach((b, i) => { b.title = ORIG_TITLES[i]; }); };
     /* v2.47 : avec LOOP VARIATION, la prochaine variation est signalée (contour en pointillés) */
-    const nextChain = () => jump || (chainOn && !loop && !fill ? (chainMode === 'one' ? lockVar : (Math.floor(barN / 4) % 8) + 1) : 0);
+    const nextChain = () => jump || (!onlyOn && chainOn && !loop && !fill ? (chainMode === 'one' ? lockVar : (Math.floor(barN / 4) % 8) + 1) : 0);
     const light = () => btns.forEach((b) => {
       const n = +b.dataset.variation;
       b.classList.toggle('next', n === nextChain() && n !== nowOn && engine.isPlaying);
@@ -2347,7 +2369,8 @@
       const chain = chainOn && barN % 4 === 0 && barN > 0 ? (chainMode === 'one' ? lockVar : ((barN / 4 - 1) % 8) + 1) : 0;
       const j = barStart && barN > 0 ? jump : 0;
       if (barStart) jump = 0;
-      const n = j || loop || (fill && barN % 4 === 0 ? fill : 0) || chain;
+      const only = onlyOn && barStart && barN > 0 && !j && !loop ? onlyPick() : 0;
+      const n = j || loop || only || (onlyOn && !barStart ? nowOn : 0) || (fill && barN % 4 === 0 ? fill : 0) || chain;
       const delay = Math.max(0, (engine.nextNoteTime - engine.ctx.currentTime) * 1000);
       if (n) lastOn = n;
       setTimeout(() => { nowOn = n; light(); lightBox(); }, delay);
@@ -2355,9 +2378,9 @@
     };
     studioHooks.restartBars = () => { barN = 0; };
     /* v2.50 : vrai quand la mesure qui commence suit un break (ou si LOOP VARIATION est éteint) */
-    studioHooks.afterBreak = () => !chainOn || barN % 4 === 0;
+    studioHooks.afterBreak = () => (onlyOn ? barN % onlyRes === 0 : !chainOn || barN % 4 === 0);
     const prevStart = studioHooks.start;
-    studioHooks.start = function () { barN = 0; engine.barPat = null; nowOn = 0; jump = 0; light(); lightBox(); if (prevStart) return prevStart.apply(this, arguments); };
+    studioHooks.start = function () { barN = 0; engine.barPat = null; nowOn = 0; jump = 0; onlyCur = 0; light(); lightBox(); if (prevStart) return prevStart.apply(this, arguments); };
     let lastBtn = 0;
     let swapped = false;
     let lastT = 0;
@@ -2388,7 +2411,7 @@
       }
       light();
     }));
-    window.__varState = () => ({ fill, loop, barN, nowOn, chainOn, chainMode, lockVar, jump });
+    window.__varState = () => ({ fill, loop, barN, nowOn, chainOn, chainMode, lockVar, jump, onlyOn, onlyRes, onlyCur, onlyBrk });
     /* v2.47 : LED de tempo dans la barre VARIATIONS, en même temps que le cadre MESURE */
     const led = $('varLed');
     const prevVisual = studioHooks.visual;
