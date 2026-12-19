@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=96" />
-  <link rel="stylesheet" href="css/tailwind.css?v=96" />
+  <link rel="stylesheet" href="css/style.css?v=98" />
+  <link rel="stylesheet" href="css/tailwind.css?v=98" />
 </head>
 <body>
 
@@ -426,18 +426,10 @@
         </div>
       </div>
 
-      <!-- Tempo & Swing Bar -->
-      <div class="flex items-center justify-around gap-3 bg-black/10 rounded-lg p-2 mb-2.5 border border-black/15">
-        <div class="flex items-center gap-2 flex-1 max-w-[230px]">
-          <span class="text-[9px] font-extrabold tracking-wider" title="Vitesse, en battements par minute">TEMPO</span>
-          <input id="tempoSlider" type="range" aria-label="Tempo en BPM" min="60" max="200" value="132" class="w-full accent-amber-600 cursor-pointer" />
-          <span id="tempoReadout" class="knob-value min-w-[46px] text-center">132</span>
-        </div>
-        <div class="flex items-center gap-2 flex-1 max-w-[210px]">
-          <span class="text-[9px] font-extrabold tracking-wider">SWING</span>
-          <input id="swingSlider" type="range" aria-label="Swing" min="0" max="50" value="8" class="w-full accent-amber-600 cursor-pointer" />
-          <span id="swingReadout" class="knob-value min-w-[36px] text-center">8%</span>
-        </div>
+      <!-- v2.76 : le curseur TEMPO est retiré (le tempo se règle en haut, dans le transport) ; il reste caché pour le moteur -->
+      <div hidden>
+        <input id="tempoSlider" type="range" aria-label="Tempo en BPM" min="60" max="200" value="132" tabindex="-1" />
+        <span id="tempoReadout">132</span>
       </div>
 
       <!-- Mode d'emploi en une ligne, puis aperçu de la mélodie -->
@@ -447,6 +439,12 @@
         <span><b class="lg lg-slide">SLIDE ↗</b> glisse vers la suivante</span>
         <span><b class="lg lg-sel"></b> pas sélectionné</span>
         <span><b class="lg lg-play"></b> pas en cours</span>
+        <!-- v2.76 : SWING sur la ligne de la légende, avec un fader dans le style de la machine -->
+        <label class="swing-ctl" title="SWING : retarde un pas sur deux pour donner du groove (0 = droit)">
+          <em>SWING</em>
+          <span class="swing-track"><input id="swingSlider" type="range" aria-label="Swing" min="0" max="50" value="8" class="swing-fader" /></span>
+          <span id="swingReadout" class="knob-value swing-val">8%</span>
+        </label>
       </div>
       <div class="roll-wrap">
         <span class="roll-cap">MÉLODIE · 16 PAS = 1 MESURE (4 TEMPS)</span>
@@ -579,18 +577,18 @@
   <p class="credit"><span aria-hidden="true">🎬</span> Rossignol Grip Vibe Coding <span aria-hidden="true">🎥</span></p>
 
   <script src="access.js"></script>
-  <script src="js/gate.js?v=96"></script>
-  <script src="js/presets.js?v=96"></script>
+  <script src="js/gate.js?v=98"></script>
+  <script src="js/presets.js?v=98"></script>
   <dialog id="midiDialog" aria-labelledby="midiTitle"></dialog>
   <dialog id="kbdDialog" aria-labelledby="kbdTitle"></dialog>
   <dialog id="prefsDialog" aria-labelledby="prefsTitle"></dialog>
 
-  <script src="js/app.js?v=96"></script>
-  <script src="js/drums.js?v=96"></script>
-  <script src="js/knobify.js?v=96"></script>
-  <script src="js/motion-presets.js?v=96"></script>
-  <script src="js/preset-factory.js?v=96"></script>
-  <script src="js/help.js?v=96"></script>
-  <script src="js/studio.js?v=96"></script>
+  <script src="js/app.js?v=98"></script>
+  <script src="js/drums.js?v=98"></script>
+  <script src="js/knobify.js?v=98"></script>
+  <script src="js/motion-presets.js?v=98"></script>
+  <script src="js/preset-factory.js?v=98"></script>
+  <script src="js/help.js?v=98"></script>
+  <script src="js/studio.js?v=98"></script>
 </body>
 </html>
