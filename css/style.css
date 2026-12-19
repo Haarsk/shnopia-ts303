@@ -1459,3 +1459,5 @@ button.demo-badge { cursor: pointer; }
 }
 .hw-module.presets::after { animation-name: psBeam3; animation-timing-function: ease-in-out; }
 .hw-module.presets.ps-bar::after { animation-name: psBeam4; }
+/* v2.69 : le spot bat au son (vumètre) : --ps-k = taille, --ps-g = éclat, posés par studio.js pendant la lecture */
+.hw-module.presets::after { transform: scale(var(--ps-k, 1)); filter: brightness(var(--ps-g, 1)); transition: transform .05s linear, filter .05s linear; }
