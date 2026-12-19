@@ -1344,6 +1344,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.73", "19 décembre 2026", [
+    "La fente de PRESETS traverse maintenant tout le logiciel, de haut en bas : sur chaque élément elle prend sa couleur en plus sombre, sans gêner les clics. Même trajet en une mesure et même largeur vumètre : on voit la mesure partout.",
+  ], ],
   [ "2.72", "19 décembre 2026", [
     "Le bouton LOOP VARIATION garde toujours la même taille, qu'il soit sur OFF, LOOP 1 VARIATION ou LOOP VARIATION : il ne rétrécit plus en passant à OFF.",
   ], ],
@@ -2585,6 +2588,38 @@
       box.style.setProperty('--ps-k', k.toFixed(3));
     };
     requestAnimationFrame(tick);
+  })();
+
+  /* v2.73 : la fente de PRESETS se prolonge sur toute la hauteur du logiciel : une bande verticale qui assombrit
+     ce qu'elle traverse (même couleur, en plus sombre), sans bloquer les clics. Même trajet et même largeur
+     (vumètre) que la fente rouge de PRESETS : on voit la mesure partout. */
+  (() => {
+    const box = document.querySelector('.hw-module.presets');
+    if (!box) return;
+    const lane = document.createElement('div');
+    lane.className = 'bar-slit';
+    lane.setAttribute('aria-hidden', 'true');
+    lane.innerHTML = '<i></i>';
+    document.body.appendChild(lane);
+    const place = () => {
+      const r = box.getBoundingClientRect();
+      lane.style.left = r.left + 'px';
+      lane.style.width = r.width + 'px';
+    };
+    place();
+    window.addEventListener('resize', place);
+    setInterval(place, 1000);
+    const copy = () => {
+      ['--ps-bar', '--ps-k'].forEach((v) => { const x = box.style.getPropertyValue(v); if (x) lane.style.setProperty(v, x); });
+    };
+    copy();
+    new MutationObserver((recs) => {
+      copy();
+      if (recs.some((r) => r.attributeName === 'class')) {
+        lane.classList.remove('ps-bar');
+        if (box.classList.contains('ps-bar')) { void lane.offsetWidth; lane.classList.add('ps-bar'); }
+      }
+    }).observe(box, { attributes: true, attributeFilter: ['class', 'style'] });
   })();
 
   /* -----------------------------------------------------------------------

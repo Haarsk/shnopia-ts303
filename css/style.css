@@ -1489,3 +1489,11 @@ button.demo-badge { cursor: pointer; }
 .var-loop { display: inline-grid; place-items: center; }
 .var-loop > .vl-lab { grid-area: 1 / 1; visibility: hidden; white-space: nowrap; }
 .var-loop > .vl-lab.on { visibility: visible; }
+/* v2.73 : la fente sur toute la hauteur du logiciel (assombrit ce qu'elle traverse) */
+.bar-slit { position: fixed; top: 0; bottom: 0; z-index: 60; pointer-events: none; mix-blend-mode: multiply; overflow: hidden; }
+.bar-slit > i { position: absolute; top: 0; bottom: 0; left: -9%; width: 18%;
+  background: linear-gradient(90deg, #fff 0%, #c9c9c9 25%, #7a7a7a 50%, #c9c9c9 75%, #fff 100%);
+  transform: scaleX(var(--ps-k, .06)); transition: transform .04s linear;
+  animation: psTravel var(--ps-bar, 2s) linear infinite; }
+.bar-slit.ps-bar > i { animation-name: psTravel2; }
+@media (prefers-reduced-motion: reduce) { .bar-slit { display: none; } }
