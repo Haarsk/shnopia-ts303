@@ -65,7 +65,7 @@
   /* 10 minutes, puis tout s'arrête ; invitation à devenir bêta-testeur */
   const okUrl = (u) => typeof u === 'string' && /^(https:\/\/|\/(?!\/))/.test(u);
   const betaUrl = okUrl(a.betaUrl) ? a.betaUrl
-    : 'mailto:rossignol.p@gmail.com?subject=' + encodeURIComponent('Bêta-testeur Shnopia Voice Tune Pro') + '&body=' + encodeURIComponent("Bonjour, je voudrais m'inscrire sur la liste des bêta-testeurs.");
+    : 'mailto:contact@ucinegrip.com?subject=' + encodeURIComponent('Bêta-testeur Shnopia Voice Tune Pro') + '&body=' + encodeURIComponent("Bonjour, je voudrais m'inscrire sur la liste des bêta-testeurs.");
   let over = false;
   function panel(ended) {
     const box = document.createElement('div');

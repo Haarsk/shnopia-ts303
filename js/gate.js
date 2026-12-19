@@ -75,7 +75,7 @@
   /* Adresse d'inscription des bêta-testeurs : donnée par le portail, sinon un e-mail prêt à envoyer */
   const okUrl = (u) => typeof u === 'string' && /^(https:\/\/|\/(?!\/))/.test(u);
   const betaUrl = okUrl(a.betaUrl) ? a.betaUrl
-    : 'mailto:rossignol.p@gmail.com?subject=' + encodeURIComponent('Bêta-testeur SHNOPIA TS303') + '&body=' + encodeURIComponent("Bonjour, je voudrais m'inscrire sur la liste des bêta-testeurs.");
+    : 'mailto:contact@ucinegrip.com?subject=' + encodeURIComponent('Bêta-testeur SHNOPIA TS303') + '&body=' + encodeURIComponent("Bonjour, je voudrais m'inscrire sur la liste des bêta-testeurs.");
   function panel(ended) {
     const box = document.createElement('div');
     box.className = 'demo-end';

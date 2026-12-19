@@ -1310,3 +1310,11 @@ button.demo-badge { cursor: pointer; }
 .sa-rnd { flex: none; width: 132px; letter-spacing: .02em; padding-left: 6px; padding-right: 6px; justify-content: center; overflow: hidden; white-space: nowrap; }
 .sa-rnd span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .knob-wrap .knob-body, .knob-wrap .knob-label { cursor: pointer; } /* v2.55 : tous les potards se sélectionnent */
+/* v2.57 : le cadre PRESETS clignote en fondu d'un rouge beaucoup plus vif et flashy */
+.hw-module.presets::before { background: radial-gradient(120% 140% at 50% 50%, #ff2a3d 0%, #e0001f 55%, #8a0014 100%); animation: psFade2 5s ease-in-out infinite; }
+@keyframes psFade2 { 0%, 100% { opacity: .08; } 50% { opacity: .92; } }
+.hw-module.presets { animation: psFrame 5s ease-in-out infinite; }
+@keyframes psFrame { 0%, 100% { border-color: #0a0d0c; box-shadow: inset 0 0 0 1px #39423c, 0 1px 0 rgba(255,255,255,.55); } 50% { border-color: #ff2a3d; box-shadow: inset 0 0 0 1px #ff6b78, 0 0 22px #ff1a2e, 0 0 44px rgba(255,26,46,.6); } }
+@media (prefers-reduced-motion: reduce) { .hw-module.presets { animation: none; } .hw-module.presets::before { animation: none; opacity: .5; } }
+.hw-module.presets.ps-hello { animation: psHello 1.4s ease-out; }
+@media (max-width: 400px) { .var-hint { white-space: normal; min-width: 0; } .var-hint b:last-of-type { margin-left: 0; } }

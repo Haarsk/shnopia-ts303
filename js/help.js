@@ -2,8 +2,8 @@
    NOTICE en 5 langues, dédicace, et « Yenkov would love to add » (demande par e-mail)
    ========================================================================= */
 const Help = (() => {
-  const MAIL = 'rossignol.p@gmail.com';
-  const SUBJECT = window.TS303_SKIN === 'yenkov' ? 'Yenkov would love to add' : 'TS303 : I would love to add';
+  const MAIL = 'contact@ucinegrip.com'; /* v2.56 : adresse de contact UCineGrip */
+  const SUBJECT = window.TS303_SKIN === 'yenkov' ? 'SHNOPIA TS303 Yenkov : I would love to add' : 'SHNOPIA TS303 : I would love to add';
   const LANGS = { fr: 'Français', en: 'English', es: 'Español', it: 'Italiano', de: 'Deutsch' };
   const UI = {
     fr: { language: 'Langue', notice: 'Notice', title: "Mode d'emploi", wish: 'Yenkov aimerait ajouter…', ph: "Écris ici ce que tu aimerais voir dans l'appli…", ask: 'Demander', close: 'Fermer',
