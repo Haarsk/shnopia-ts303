@@ -1344,6 +1344,19 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.62", "19 décembre 2026", [
+    "La ligne VARIATIONS (1 à 8, LOOP VARIATION, ONLY VARIATION, durée, ARP, CLEAR) se place entre les presets et les 4 modules du synthé.",
+  ], ],
+  [ "2.61", "19 décembre 2026", [
+    "Nouveau cadre PATTERNS au-dessus de MESURES : 8 cases qui gardent chacune tous les réglages (pas, son, effets, tempo, mesures, mouvements, boîte à rythme). Un appui change de pattern ; en lecture, il part au 1er temps de la mesure suivante. Une case vide reçoit une copie du pattern en cours.",
+    "Trois petits boutons : ✂ couper, ⧉ copier, ⎘ coller, pour déplacer ou dupliquer un pattern d'une case à l'autre.",
+  ], ],
+  [ "2.60", "19 décembre 2026", [
+    "BOUCLE AUTO, WAV, MIDI, les cases de l'export WAV, ENREGISTRER, CHARGER et PARTAGER tiennent sur une seule ligne (deux sur téléphone) : plus de place.",
+  ], ],
+  [ "2.59", "19 décembre 2026", [
+    "Le fond rouge vif de la case PRESETS est calé sur le tempo : il s'allume sur le 1 de chaque mesure et s'éteint en fondu sur les 4 temps. À l'arrêt, il reprend son lent fondu.",
+  ], ],
   [ "2.58", "19 décembre 2026", [
     "Nouveau bouton ONLY VARIATION : quand il est allumé, la TS303 ne joue plus que des variations, enchaînées au hasard, toujours au 1er temps.",
     "Le bouton d'à côté règle la durée de chaque variation : chaque appui ajoute une mesure (1, 2, 3, 4, puis 1). À 4 mesures, la 4e mesure est un break joué par une autre variation.",
@@ -2123,6 +2136,67 @@
     show();
   })();
 
+  /* v2.61 : 8 PATTERNS. Chaque case garde tous les réglages (pas, son, effets, tempo, mesures, mouvements, boîte à rythme).
+     Changer de case garde d'abord le pattern en cours dans sa case, puis charge l'autre (au 1 de la mesure suivante en lecture).
+     Une case vide reçoit une copie du pattern en cours. ✂ ⧉ ⎘ = couper, copier, coller. */
+  (() => {
+    const btns = Array.from(document.querySelectorAll('.tp-pat'));
+    if (!btns.length) return;
+    const KEY = 'shnopia-ts303-patterns';
+    let slots = new Array(8).fill(null), cur = 0, want = -1, clip = null;
+    try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && Array.isArray(o.s) && o.s.length === 8) { slots = o.s; cur = Math.max(0, Math.min(7, o.c | 0)); } } catch (err) { /* sans importance */ }
+    const snap = () => JSON.parse(JSON.stringify(loopState()));
+    const store = () => { try { localStorage.setItem(KEY, JSON.stringify({ s: slots, c: cur })); } catch (err) { /* sans importance */ } };
+    const keep = () => { slots[cur] = snap(); };
+    const show = () => btns.forEach((b, i) => {
+      b.classList.toggle('lit', i === cur);
+      b.classList.toggle('has', !!slots[i]);
+      b.classList.toggle('wait', i === want);
+      b.setAttribute('aria-pressed', String(i === cur));
+    });
+    const showTools = () => { const pb = $('patPaste'); if (pb) pb.disabled = !clip; };
+    const load = (st, synced) => {
+      const s = JSON.parse(JSON.stringify(st));
+      if (tempoLocked) s.b = engine.bpm; /* LOCK TEMPO garde le tempo */
+      const wasPlaying = engine.isPlaying;
+      if (synced) {
+        engine.loopStep = 0;
+        if (studioHooks.restartBars) studioHooks.restartBars();
+        if (window.Drums && Drums.restartBars) Drums.restartBars();
+      }
+      applyLoopState(s);
+      if (wasPlaying && !synced) startTransport();
+    };
+    const go = (i) => {
+      if (i === cur && want < 0) return;
+      if (want < 0) keep();
+      if (!slots[i]) { slots[i] = snap(); cur = i; want = -1; store(); show(); return; }
+      if (engine.isPlaying) { want = i; show(); return; } /* part au 1 de la mesure suivante */
+      cur = i; want = -1; load(slots[i], false); store(); show();
+    };
+    btns.forEach((b, i) => b.addEventListener('click', () => go(i)));
+    const prevBar = studioHooks.barStart;
+    studioHooks.barStart = function () {
+      if (want >= 0) { const i = want; want = -1; cur = i; load(slots[i], true); store(); show(); }
+      if (prevBar) return prevBar.apply(this, arguments);
+    };
+    setInterval(() => { if (want >= 0 && !engine.isPlaying) { const i = want; want = -1; cur = i; load(slots[i], false); store(); show(); } }, 200);
+    const cut = $('patCut'), cpy = $('patCopy'), pst = $('patPaste');
+    if (cpy) cpy.addEventListener('click', () => { clip = snap(); showTools(); flash(cpy, '✓', 900); });
+    if (cut) cut.addEventListener('click', () => { clip = snap(); slots[cur] = null; store(); show(); showTools(); flash(cut, '✓', 900); });
+    if (pst) pst.addEventListener('click', () => {
+      if (!clip) return;
+      slots[cur] = JSON.parse(JSON.stringify(clip)); store(); show();
+      if (engine.isPlaying) { want = cur; show(); } else load(slots[cur], false);
+      flash(pst, '✓', 900);
+    });
+    /* le pattern en cours est gardé quand on quitte la page */
+    window.addEventListener('pagehide', () => { keep(); store(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); store(); } });
+    window.__patState = () => ({ cur, want, has: slots.map((x) => !!x), clip: !!clip });
+    show(); showTools();
+  })();
+
   studioHooks.render = renderLoop; // pour les vérifications automatiques du niveau de sortie
 
   /* ----- ENREGISTRER / CHARGER : tout le preset du moment, dans un fichier ----- */
@@ -2426,6 +2500,21 @@
         if (on) { on.classList.remove('hit'); void on.offsetWidth; on.classList.add('hit'); }
       }
     };
+  })();
+
+  /* v2.59 : le fond rouge de la case PRESETS bat la mesure : il s'allume sur le 1 et s'éteint en fondu sur les 4 temps,
+     calé sur le tempo. À l'arrêt, il reprend son lent fondu. */
+  (() => {
+    const box = document.querySelector('.hw-module.presets');
+    if (!box) return;
+    const prevVisual = studioHooks.visual;
+    studioHooks.visual = function (item) {
+      if (prevVisual) prevVisual.apply(this, arguments);
+      if (item.loopPos % 16 !== 0) return;
+      box.style.setProperty('--ps-bar', (240 / (engine.bpm || 120)).toFixed(3) + 's');
+      box.classList.remove('ps-bar'); void box.offsetWidth; box.classList.add('ps-bar');
+    };
+    setInterval(() => { if (!engine.isPlaying && box.classList.contains('ps-bar')) box.classList.remove('ps-bar'); }, 300);
   })();
 
   /* -----------------------------------------------------------------------
