@@ -1474,3 +1474,14 @@ button.demo-badge { cursor: pointer; }
 .hw-module.presets::after { animation: psTravel var(--ps-bar, 2s) linear infinite; transform: scaleX(var(--ps-k, .06)); transition: transform .04s linear; }
 .hw-module.presets.ps-bar::after { animation-name: psTravel2; }
 @media (prefers-reduced-motion: reduce) { .hw-module.presets::after { animation: none; opacity: 0; } }
+/* v2.71 : fond coloré des 4 cases du synthé accroché aux courbes (remplissage sous chaque courbe, couleur de la case) */
+.m-vco.has-art, .m-vcf.has-art, .m-lfo.has-art, .m-fx.has-art { background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 8%, #121615) 0%, #0d1110 100%); }
+.hw-module .sec-art { opacity: 1; }
+.sec-art .sec-line { stroke-opacity: .55; }
+.sec-art-vcf .sec-line { stroke-opacity: .7; }
+.sec-art .sec-fill { stroke: none; }
+.sec-art .sf-a { stop-color: var(--tint, #d8ff2e); stop-opacity: .5; }
+.sec-art .sf-b { stop-color: var(--tint, #d8ff2e); stop-opacity: .06; }
+.sec-art path.sec-fill { stroke: none; }
+.sec-art-vcf path.sec-line:nth-child(4) { stroke: var(--yk-ac); }
+.sec-art-vcf path.sec-line:nth-child(5), .sec-art-vcf path.sec-line:nth-child(6) { stroke: var(--yk-red); }

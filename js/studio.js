@@ -1344,6 +1344,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.71", "19 décembre 2026", [
+    "Les 4 cases du synthé (VCO, VCF, LFO, effets) : le fond coloré est maintenant accroché aux courbes dessinées. Chaque courbe est remplie de la couleur de sa case, donc quand on tourne un potard et que la courbe bouge, le fond coloré bouge avec elle, sans sortir de la case. Ça marche aussi avec les mouvements enregistrés : pendant la lecture, le fond danse avec eux.",
+  ], ],
   [ "2.70", "19 décembre 2026", [
     "Case PRESETS : la fente rouge ne s'ouvre plus sur chaque temps. Sa largeur est maintenant un vumètre : elle s'élargit avec le volume de la musique en cours et redevient un trait fin quand c'est calme, tout en traversant la case en une mesure.",
   ], ],
@@ -2654,14 +2657,26 @@
     });
     function paint() {
       arts.forEach((a) => {
-        const key = KEYS[a.kind].map((k) => engine.params[k]).join('|');
+        const key = KEYS[a.kind].map((k) => (knobApi[k] ? n(k).toFixed(3) : engine.params[k])).join('|');
         if (key === a.last) return;
         a.last = key;
-        a.svg.innerHTML = DRAW[a.kind]().map(([d, o]) => `<path d="${d}" opacity="${o}"/>`).join('');
+        /* v2.71 : le fond coloré de la case est accroché aux courbes : chaque courbe principale est remplie
+           jusqu'en bas avec la couleur de la case, donc le fond bouge avec elle (toujours dans la case). */
+        const parts = DRAW[a.kind]();
+        const gid = 'secFill-' + a.kind;
+        const fills = parts.filter(([, o]) => o >= 1).map(([d]) => {
+          const x0 = parseFloat(d.slice(1));
+          return `<path class="sec-fill" d="${d}V120H${x0}Z" fill="url(#${gid})"/>`;
+        }).join('');
+        a.svg.innerHTML = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sf-a"/><stop offset="1" class="sf-b"/></linearGradient></defs>`
+          + fills + parts.map(([d, o]) => `<path class="sec-line" d="${d}" opacity="${o}"/>`).join('');
       });
     }
     paint();
-    setInterval(paint, 120);
+    /* v2.71 : redessin à chaque image (seulement si un réglage a bougé), pour que le fond suive en douceur
+       les potards tournés à la main comme les mouvements enregistrés */
+    const loop = () => { requestAnimationFrame(loop); if (!document.hidden) paint(); };
+    requestAnimationFrame(loop);
   })();
 
   /* -----------------------------------------------------------------------
