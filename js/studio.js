@@ -1419,6 +1419,9 @@
      WHAT'S NEW : nouveautés de la version et historique complet
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
+  [ "2.76", "19 décembre 2026", [
+    "Séquenceur : le curseur TEMPO est retiré (le tempo se règle déjà en haut, dans le transport). Le SWING passe sur la ligne de la légende, avec un vrai fader dans le style de la machine (glissière creusée, remplissage lumineux, bouton alu).",
+  ], ],
   [ "2.75", "19 décembre 2026", [
     "La fente qui traverse le logiciel passe maintenant sur la bonne couche : dans chaque case, juste devant la couleur de fond et derrière les boutons, potards et textes. Elle s'arrête au cadre alu qui sépare les cases.",
   ], ],
@@ -2730,6 +2733,16 @@
       });
     };
     requestAnimationFrame(follow);
+  })();
+
+  /* v2.76 : le fader SWING remplit sa glissière jusqu'au bouton */
+  (() => {
+    const sw = document.getElementById('swingSlider');
+    if (!sw) return;
+    const fill = () => sw.style.setProperty('--pct', ((+sw.value - +sw.min) / ((+sw.max - +sw.min) || 1) * 100).toFixed(1) + '%');
+    sw.addEventListener('input', fill);
+    fill();
+    setInterval(fill, 500); /* un preset peut changer le swing sans passer par la souris */
   })();
 
   /* -----------------------------------------------------------------------

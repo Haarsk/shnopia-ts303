@@ -1516,3 +1516,19 @@ button.demo-badge { cursor: pointer; }
   linear-gradient(90deg, transparent 0%, rgba(0,0,0,.2) 25%, rgba(0,0,0,.4) 50%, rgba(0,0,0,.2) 75%, transparent 100%),
   linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--tint, #d8ff2e) 18%, transparent) 25%, color-mix(in srgb, var(--tint, #d8ff2e) 38%, transparent) 50%, color-mix(in srgb, var(--tint, #d8ff2e) 18%, transparent) 75%, transparent 100%); }
 .mod-slit > i { background: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.35) 22%, rgba(0,0,0,.68) 50%, rgba(0,0,0,.35) 78%, transparent 100%); }
+/* v2.76 : SWING sur la ligne de la légende, fader dans le style de la machine */
+.swing-ctl { margin-left: auto; display: inline-flex !important; align-items: center; gap: 10px; cursor: pointer; }
+.swing-ctl em { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .12em; color: var(--tint, #d8ff2e); text-shadow: 0 0 8px color-mix(in srgb, var(--tint, #d8ff2e) 50%, transparent); }
+.swing-track { position: relative; display: block; width: 170px; height: 30px; }
+.swing-fader { --pct: 16%; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; touch-action: none; }
+.swing-fader::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; border: 1px solid #454f48;
+  background: linear-gradient(90deg, var(--tint, #d8ff2e) 0 var(--pct), #1b211e var(--pct) 100%);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.7), 0 0 8px color-mix(in srgb, var(--tint, #d8ff2e) 35%, transparent); }
+.swing-fader::-moz-range-track { height: 8px; border-radius: 4px; border: 1px solid #454f48; background: #1b211e; box-shadow: inset 0 1px 3px rgba(0,0,0,.7); }
+.swing-fader::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--tint, #d8ff2e); }
+.swing-fader::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 28px; margin-top: -11px; border-radius: 4px;
+  background: linear-gradient(180deg, #cfd4cd 0 42%, #20262a 42% 58%, #cfd4cd 58%); border: 1px solid #757c76; box-shadow: 0 2px 5px rgba(0,0,0,.6); }
+.swing-fader::-moz-range-thumb { width: 18px; height: 28px; border-radius: 4px; background: linear-gradient(180deg, #cfd4cd 0 42%, #20262a 42% 58%, #cfd4cd 58%); border: 1px solid #757c76; }
+.swing-fader:focus-visible { outline: 2px solid var(--tint, #d8ff2e); outline-offset: 2px; border-radius: 6px; }
+.swing-val { min-width: 40px; text-align: center; }
+@media (max-width: 520px) { .swing-ctl { margin-left: 0; width: 100%; } .swing-track { flex: 1; width: auto; } }
