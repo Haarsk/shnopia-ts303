@@ -130,6 +130,8 @@
       do { k = allowed[Math.floor(Math.random() * allowed.length)]; } while (allowed.length > 1 && k === sec.lastRnd);
       sec.lastRnd = k;
       const move = RND_MOVES[k];
+      /* v2.55 : RANDOM efface d'abord les anciens mouvements (toute la section sans sélection, sinon les potards choisis), puis écrit les nouveaux */
+      (auto ? sec.all() : t).forEach((p) => { delete lanes[p]; });
       const len = loopLen();
       const seed = Math.random;
       const steps = Array.from({ length: 8 }, () => seed()); /* paliers tirés une fois pour toute la section */
@@ -1345,6 +1347,9 @@
      ----------------------------------------------------------------------- */
   const CHANGELOG = [
   [ "2.55", "19 décembre 2026", [
+    "Presets d'usine : la RESONANCE ne dépasse pas 50 % de la course sur 80 % des presets (80 % au grand maximum sur les autres). Chaque preset garde toujours le même plafond.",
+    "RANDOM efface les anciens mouvements de la section avant d'écrire les nouveaux (ou ceux des potards sélectionnés).",
+    "RANDOM garde une taille fixe : le nom du mouvement ne fait plus grandir le bouton ni la fenêtre du module.",
     "Le bouton LOOP VARIATION passe par 3 positions à chaque appui : OFF (pas de break automatique), LOOP 1 VARIATION et LOOP VARIATION (les 8 variations s'enchaînent, comme avant).",
     "LOOP 1 VARIATION : chaque break rejoue la variation en cours, verrouillée. Un clic sur une autre variation la remplace : elle part après le prochain break, puis c'est elle qui reste.",
   ], ],
@@ -2013,7 +2018,7 @@
     if (st) st.keepDrums = true;
     if (st && st.k) PRESET_FX(st.k, m.family, m.name, st.b);
     if (st && st.k) smoothPresetMoves(st); // v2.54 : 2 potards en mouvement au plus, de façon fluide
-    if (st && st.k) tamePresetResonance(st.k, st.a); // v2.54 : résonance baissée, 80 % de la course au grand maximum
+    if (st && st.k) tamePresetResonance(st.k, st.a, m.name); // v2.54/v2.55 : résonance baissée, 50 % max sur 80 % des presets, 80 % max sur les autres
     if (st && st.a) Object.keys(PRESET_MIX_CAP).forEach((k) => { if (Array.isArray(st.a[k])) st.a[k].forEach((pt) => { pt[1] = Math.min(pt[1], PRESET_MIX_CAP[k]); }); });
     if (applyLoopState(st)) motionLoaded = true;
     if (wasPlaying && !synced) startTransport(); // repart du début, calé sur les mouvements (avec SYNC : déjà au premier temps)

@@ -1768,10 +1768,33 @@ function tamePresetRes(v) {
   const r = min + (v - min) * scale;
   return Math.round(Math.max(min, Math.min(min + (max - min) * cap, r)) * 10) / 10;
 }
+/* v2.55 : demande de l'utilisateur, 80 % des presets d'usine plafonnent la RESONANCE à 50 % de la course (11.2),
+   les autres gardent le plafond de 80 %. Le tirage dépend du nom du preset : toujours le même pour un preset donné.
+   Si le mouvement dépasse le plafond, il est resserré vers le bas (même forme, plus de palier écrasé en haut). */
+const PRESET_RES_LOW = { cap: 0.5, share: 0.8 };
+function presetResCap(name) {
+  let h = 2166136261;
+  const s = String(name || '') + '|res';
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const low = ((h >>> 0) % 1000) / 1000 < PRESET_RES_LOW.share;
+  const { min, max, cap } = PRESET_RES;
+  return min + (max - min) * (low ? PRESET_RES_LOW.cap : cap);
+}
 /** Baisse la résonance d'un preset d'usine : réglage k (ou params) et, s'il y en a, son mouvement enregistré a.resonance */
-function tamePresetResonance(k, a) {
-  if (k && Number.isFinite(k.resonance)) k.resonance = tamePresetRes(k.resonance);
-  if (a && Array.isArray(a.resonance)) a.resonance.forEach((pt) => { pt[1] = tamePresetRes(pt[1]); });
+function tamePresetResonance(k, a, name) {
+  if (!k) return k;
+  const lane = a && Array.isArray(a.resonance) ? a.resonance : [];
+  if (Number.isFinite(k.resonance)) k.resonance = tamePresetRes(k.resonance);
+  lane.forEach((pt) => { pt[1] = tamePresetRes(pt[1]); });
+  const capV = presetResCap(name);
+  const { min } = PRESET_RES;
+  const top = Math.max(Number.isFinite(k.resonance) ? k.resonance : min, ...lane.map((pt) => pt[1]));
+  if (top > capV) {
+    const f = (capV - min) / (top - min);
+    const sq = (v) => Math.round((min + (v - min) * f) * 10) / 10;
+    if (Number.isFinite(k.resonance)) k.resonance = sq(k.resonance);
+    lane.forEach((pt) => { pt[1] = sq(pt[1]); });
+  }
   return k;
 }
 
@@ -1840,7 +1863,7 @@ function loadPreset(idx) {
   const preset = userPresets[idx] || { ...DEFAULT_PRESETS[idx], params: idx === 0
     ? Object.assign({ ...DEFAULT_PRESETS[idx].params }, DEFAULT_MIX, { revOn: false, revMix: 0, fxOn: false, fxMix: 0 })
     : typeof PRESET_FX !== 'function' ? { ...DEFAULT_PRESETS[idx].params } : PRESET_FX({ ...DEFAULT_PRESETS[idx].params }, null, DEFAULT_PRESETS[idx].name || 'PAT ' + (idx + 1), DEFAULT_PRESETS[idx].bpm) };
-  if (!userPresets[idx]) tamePresetResonance(preset.params); // preset d'usine : copie, l'original ne bouge pas
+  if (!userPresets[idx]) tamePresetResonance(preset.params, null, DEFAULT_PRESETS[idx].name || 'PAT ' + (idx + 1)); // preset d'usine : copie, l'original ne bouge pas
   pattern = JSON.parse(JSON.stringify(preset.pattern));
   document.querySelectorAll('.knob-wrap').forEach((wrap) => {
     const val = preset.params[wrap.dataset.param];
